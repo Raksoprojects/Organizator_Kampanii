@@ -1,11 +1,13 @@
 import { categories, esc, icon, dialog, icons, toast } from './common.js'
 import { fold } from './links.js'
+import { confirmed } from './dates.js'
 
 const statuses = {
   wątek: ['aktywny', 'wstrzymany', 'zamknięty'],
   sesja: ['planowana', 'rozegrana'],
-  wydarzenie: ['planowane', 'rozegrane', 'odwołane'],
+  wydarzenie: ['planowane', 'propozycja', 'rozegrane', 'potwierdzone'],
   konsekwencja: ['oczekująca', 'w toku', 'rozstrzygnięta'],
+  bn: ['nieustalone', 'żyje', 'zaginiony', 'nie żyje'],
 }
 const compare = new Intl.Collator('pl', { numeric: true }).compare
 const button = (action, symbol, label, compact = false) =>
@@ -32,7 +34,7 @@ function choose(title, entries, accept, preferredKind) {
       if (item.name.startsWith(query)) groups[0].push(item.e)
       else if (item.name.includes(query)) groups[1].push(item.e)
       else if (item.fields.includes(query)) groups[2].push(item.e)
-      else if ((item.text ??= fold(item.e.body)).includes(query)) groups[3].push(item.e)
+      else if ((item.text ??= fold([item.e.body, item.e.summary, item.e.appearance, item.e.development].join(' '))).includes(query)) groups[3].push(item.e)
     }
     const matches = groups.flat()
     message.textContent = matches.length ? '' : 'Brak pasujących wpisów.'
@@ -75,6 +77,14 @@ function markup(scope, e, templates) {
       <div class="ke-grid">
         <div class="stack">
           <label>Tytuł<input name="title" maxlength="350" required autofocus placeholder="Nazwa wpisu"></label>
+          <details class="ke-section">
+            <summary>${icon('notebook-text')} Krótka karta</summary>
+            <div class="stack">
+              <label>Krótki opis<textarea name="summary" rows="2" placeholder="Co warto pamiętać przy stole?"></textarea></label>
+              <label>Wygląd<textarea name="appearance" rows="2" placeholder="Charakterystyczne cechy i szczegóły"></textarea></label>
+              <label>Rozwój<textarea name="development" rows="3" placeholder="Co zmieniło się w trakcie kampanii?"></textarea></label>
+            </div>
+          </details>
           <div class="ke-content">
             <div class="ke-tools">
               ${button('bold', 'bold', 'Pogrubienie (Ctrl+B)', true)}
@@ -82,11 +92,36 @@ function markup(scope, e, templates) {
               ${button('heading', 'heading-2', 'Nagłówek', true)}
               ${button('list', 'list', 'Lista', true)}
               ${button('link', 'link', 'Wstaw link')}
+              ${button('image', 'image-plus', 'Dodaj ilustracje', true)}
               ${templates ? button('template', 'files', 'Wstaw szablon') : ''}
             </div>
             <textarea name="body" aria-label="Treść wpisu" rows="12" placeholder="Treść wpisu…"></textarea>
             <small class="muted">Markdown · [[Nazwa wpisu]] · Ctrl+K wstawia link w polu tekstowym</small>
           </div>
+          <details class="ke-section ke-gallery">
+            <summary>${icon('images')} Ilustracje <span data-image-count></span></summary>
+            <div class="stack">
+              <input type="file" name="images" aria-label="Pliki ilustracji" multiple hidden
+                accept="image/jpeg,image/png,image/webp,image/gif">
+              <button type="button" class="ke-drop">${icon('upload')} Wybierz pliki lub przeciągnij je tutaj</button>
+              <small>JPG, PNG, WebP lub GIF do 8 MiB na plik. Pierwsza ilustracja jest okładką.
+                Usunięcie z galerii zachowuje linki w treści.</small>
+              <div role="status" data-progress></div>
+              <div role="alert" data-upload-error></div>
+              <div class="ke-images"></div>
+            </div>
+          </details>
+          <details class="ke-section ke-private">
+            <summary>${icon('key-round')} Wiedza graczy i sekrety MG <span data-reveal-count></span></summary>
+            <div class="stack">
+              <small>Wszystkie pola widzi tylko MG. Odblokowanie sekretu nie udostępnia go graczom.</small>
+              <label>Potwierdzona wiedza graczy<textarea name="known" rows="3"
+                placeholder="Wpisz tylko to, czego gracze już się dowiedzieli."></textarea></label>
+              <label>Sekret MG<textarea name="gm" rows="3" placeholder="Informacje wyłącznie dla Ciebie"></textarea></label>
+              <div class="ke-reveals"></div>
+              <button type="button" data-add-reveal>${icon('plus')} Dodaj sekret z warunkiem</button>
+            </div>
+          </details>
           <label>Następny krok<textarea rows="2" name="next" placeholder="Co powinno się wydarzyć?"></textarea></label>
           <label>Konsekwencje<textarea rows="3" name="notes" placeholder="Co zmieniło się po decyzjach graczy?"></textarea></label>
         </div>
@@ -95,9 +130,23 @@ function markup(scope, e, templates) {
             `<option value="${k}">${c[2]}</option>`).join('')}</select></label>
           <label>Status<input name="status" list="ke-statuses" placeholder="Wybierz lub wpisz własny"></label>
           <datalist id="ke-statuses"></datalist>
+          <div class="ke-status" hidden>
+            <div class="row">${statuses.wydarzenie.map(s => `<button type="button" data-status="${s}">${s}</button>`).join('')}</div>
+            <small>Tylko wydarzenia rozegrane i potwierdzone są faktami. Pozostałe trafiają do propozycji.</small>
+          </div>
           <label>Data w świecie<input name="date" placeholder="Data lub opis czasu"></label>
+          <div class="ke-placement stack" hidden>
+            <label>Pozycja na osi<select name="placement">
+              <option value="date">Automatycznie według daty</option>
+              <option value="before">Przed wybraną sceną</option>
+              <option value="after">Po wybranej scenie</option>
+              <option value="manual">Ręcznie według numeru</option>
+            </select></label>
+            <small>Wpisz datę w formacie RRRR-MM-DD lub np. 3 Czasu Zbiorów 2523. Niejasne daty pozostaną bez pozycji.</small>
+            <label>Scena odniesienia<select name="target"></select></label>
+          </div>
           <div class="ke-dates">
-            <label><span data-order></span><input name="order" type="number" step="any" placeholder="—"></label>
+            <label><span data-order></span><input name="order" type="number" min="0" max="100000000" step="1" placeholder="—"></label>
             <label>Data sesji<input name="realDate" placeholder="RRRR-MM-DD"></label>
           </div>
           <div class="ke-relations">
@@ -122,6 +171,203 @@ function markup(scope, e, templates) {
   </form>`
 }
 
+function revealFields(form, initial) {
+  const rows = form.querySelector('.ke-reveals')
+  const add = form.querySelector('[data-add-reveal]')
+  function count() {
+    const n = rows.childElementCount
+    form.querySelector('[data-reveal-count]').textContent = n ? `${n} / 100` : ''
+    add.disabled = n >= 100
+  }
+  function append(item) {
+    const row = document.createElement('div')
+    row.className = 'ke-reveal'
+    row.innerHTML = `
+      <label>Warunek odblokowania<textarea data-condition rows="2" maxlength="50000"
+        placeholder="Kiedy drużyna może poznać ten sekret?"></textarea></label>
+      <label>Treść sekretu<textarea data-text rows="3" maxlength="50000"></textarea></label>
+      <div class="row"><label><input type="checkbox"> Odblokowany</label>
+        <button type="button" class="danger">Usuń sekret</button></div>`
+    row.querySelector('[data-condition]').value = item.condition || ''
+    row.querySelector('[data-text]').value = item.text || ''
+    row.querySelector('input').checked = !!item.unlocked
+    row.querySelector('button').onclick = () => { row.remove(); count() }
+    rows.append(row)
+    return row
+  }
+  initial.forEach(append)
+  count()
+  add.onclick = () => {
+    const row = append({})
+    count()
+    row.querySelector('[data-condition]').focus()
+  }
+  return () => Array.from(rows.children, row => ({
+    text: row.querySelector('[data-text]').value,
+    condition: row.querySelector('[data-condition]').value,
+    unlocked: row.querySelector('input').checked,
+  }))
+}
+
+function gallery(form, initial, upload) {
+  const box = form.querySelector('.ke-gallery')
+  const rows = box.querySelector('.ke-images')
+  const files = box.querySelector('input')
+  const drop = box.querySelector('.ke-drop')
+  const progress = box.querySelector('[data-progress]')
+  const body = form.elements.namedItem('body')
+  const save = form.querySelector('[type=submit]')
+  const dialog = form.closest('dialog')
+  const limit = 50
+  let busy = false
+  function count() {
+    form.querySelector('[data-image-count]').textContent = rows.childElementCount ? `${rows.childElementCount} / ${limit}` : ''
+    drop.disabled = busy || rows.childElementCount >= limit
+    save.disabled = busy
+  }
+  function append(item) {
+    const row = document.createElement('div')
+    const url = '/api/image?file=' + encodeURIComponent(item.file)
+    row.dataset.file = item.file
+    row.className = 'ke-image'
+    row.innerHTML = `<div><img src="${url}" alt="" loading="lazy"><small>Okładka</small></div>
+      <div>
+        <label>Podpis<input maxlength="1024" placeholder="Co przedstawia ilustracja?"></label>
+        <div class="row">
+          <button type="button" data-insert>Wstaw w treści</button>
+          <button type="button" data-cover>Ustaw jako okładkę</button>
+          <button type="button" class="danger" data-remove>Usuń z galerii</button>
+        </div>
+      </div>`
+    const caption = row.querySelector('input')
+    caption.value = item.caption || ''
+    row.querySelector('[data-insert]').onclick = () => {
+      const alt = caption.value.replace(/[\\[\]|]/g, c => '\\' + c)
+      const at = body.selectionEnd
+      body.setRangeText(`![${alt}](${url})`, at, at, 'end')
+      body.focus()
+    }
+    row.querySelector('[data-cover]').onclick = () => rows.prepend(row)
+    row.querySelector('[data-remove]').onclick = () => { row.remove(); count() }
+    rows.append(row)
+  }
+  initial.forEach(append)
+  count()
+  async function add(list) {
+    if (!list.length || busy) return
+    box.open = true
+    const errors = []
+    const error = box.querySelector('[data-upload-error]')
+    error.textContent = ''
+    busy = true
+    count()
+    try {
+      for (const [i, file] of list.entries()) {
+        if (!dialog.open) break
+        if (rows.childElementCount >= limit) {
+          errors.push('W galerii może być maksymalnie 50 ilustracji.')
+          break
+        }
+        progress.textContent = `Dodawanie ilustracji ${i + 1} z ${list.length}…`
+        try {
+          const valid = file.type ? /^image\/(jpeg|png|webp|gif)$/i.test(file.type) : /\.(jpe?g|png|webp|gif)$/i.test(file.name)
+          if (!valid) throw new Error('Wybierz JPG, PNG, WebP lub GIF.')
+          if (file.size > 8 * 1024 * 1024) throw new Error('Plik przekracza 8 MiB.')
+          const name = await upload(file)
+          if (dialog.open) append({ file: name })
+        } catch (err) {
+          errors.push(file.name + ' · ' + (err.message || 'Nie udało się dodać ilustracji.'))
+        }
+      }
+    } finally {
+      busy = false
+      count()
+      progress.textContent = ''
+      error.textContent = errors.join('\n')
+    }
+  }
+  drop.onclick = () => files.click()
+  files.onchange = () => { add(Array.from(files.files)); files.value = '' }
+  form.ondragover = event => {
+    if (!event.dataTransfer?.types.includes('Files')) return
+    event.preventDefault()
+    form.classList.add('ke-drag')
+    event.dataTransfer.dropEffect = busy ? 'none' : 'copy'
+  }
+  form.ondragleave = event => {
+    if (!form.contains(event.relatedTarget)) form.classList.remove('ke-drag')
+  }
+  form.ondrop = event => {
+    form.classList.remove('ke-drag')
+    if (!event.dataTransfer?.files.length) return
+    event.preventDefault()
+    add(Array.from(event.dataTransfer.files))
+  }
+  return {
+    busy: () => busy,
+    pick() { box.open = true; drop.focus(); drop.click() },
+    read: () => Array.from(rows.children, row => ({ file: row.dataset.file, caption: row.querySelector('input').value })),
+  }
+}
+
+function scenePlacement(form, e, entries) {
+  const panel = form.querySelector('.ke-placement')
+  const options = form.querySelector('.ke-status')
+  const { placement, target, order, kind, date, status } = form.elements
+  const scenes = entries.filter(item => item.kind === 'wydarzenie' && item.order)
+    .sort((a, b) => a.order - b.order || compare(a.title, b.title))
+  const isFact = () => confirmed({ kind: 'wydarzenie', status: status.value })
+  const original = e.placement || { mode: e.id && e.kind === 'wydarzenie' ? 'manual' : 'date' }
+  placement.value = original.mode
+  const relative = () => ['before', 'after'].includes(placement.value)
+  let group
+  function listTargets() {
+    const previous = group === undefined ? original.target : target.value
+    group = isFact()
+    const matches = scenes.filter(item => confirmed(item) === group)
+    target.innerHTML = '<option value="">Wybierz scenę</option>' + matches.map(item =>
+      `<option value="${esc(item.id)}">${esc(item.order)} · ${esc(item.title)}</option>`).join('')
+    if (matches.some(item => item.id === previous)) target.value = previous
+    for (const option of placement.options) {
+      if (['before', 'after'].includes(option.value)) option.disabled = !matches.length
+    }
+    if (!matches.length && relative()) placement.value = 'date'
+  }
+  function refresh() {
+    const event = kind.value === 'wydarzenie'
+    options.hidden = panel.hidden = !event
+    if (event) {
+      if (group !== isFact()) listTargets()
+      for (const button of options.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', button.dataset.status === status.value.trim().toLowerCase())
+      }
+    }
+    panel.querySelector('small').hidden = placement.value !== 'date'
+    target.closest('label').hidden = !relative()
+    target.required = event && relative()
+    order.closest('label').hidden = order.disabled = event && placement.value !== 'manual'
+  }
+  placement.onchange = refresh
+  options.onclick = event => {
+    const button = event.target.closest('[data-status]')
+    if (!button) return
+    status.value = button.dataset.status
+    status.dispatchEvent(new window.Event('input', { bubbles: true }))
+  }
+  const changed = () => kind.value === 'wydarzenie' && (
+    placement.value !== original.mode || (relative() && target.value !== (original.target || ''))
+  )
+  function patch(data) {
+    if (kind.value !== 'wydarzenie') return
+    if (order.disabled) delete data.order
+    if (!e.id || e.kind !== 'wydarzenie' || changed() || 'order' in data ||
+        (placement.value === 'date' && date.value !== (e.date || ''))) {
+      data.placement = { mode: placement.value, target: relative() ? target.value : '' }
+    }
+  }
+  return { refresh, changed, patch }
+}
+
 export function editor(e, ctx) {
   const entries = ctx.entries.filter(item => !item.deleted && item.id !== e.id)
   const templates = entries.filter(item => item.kind === 'szablon' && item.body)
@@ -129,7 +375,7 @@ export function editor(e, ctx) {
   d.classList.add('ke-dialog')
   const form = d.querySelector('form')
   const field = key => form.elements.namedItem(key)
-  const error = form.querySelector('[role=alert]')
+  const error = form.querySelector('.ke-footer [role=alert]')
   const body = field('body')
   const related = new Set(e.related || [])
   const meta = e.meta || {}
@@ -144,6 +390,7 @@ export function editor(e, ctx) {
   const values = {
     title: e.title, kind: e.kind, status: e.status || (!e.id && statuses[e.kind]?.[0]) || '',
     body: e.body, next: e.next, notes: e.notes, date: e.date, realDate: e.realDate ?? meta.data_realna,
+    summary: e.summary, appearance: e.appearance, development: e.development, known: e.known, gm: e.gm,
     order: e.order || '', aliases: e.aliases?.join('\n'), tags: e.tags?.join('\n'), meta: JSON.stringify(extra, null, 2),
   }
   for (const [k, value] of Object.entries(values)) {
@@ -152,6 +399,11 @@ export function editor(e, ctx) {
     initial[k] = field(k).value
   }
 
+  const placement = scenePlacement(form, e, entries)
+  const reveals = revealFields(form, e.reveals || [])
+  const images = gallery(form, e.images || [], ctx.upload)
+  const oldReveals = JSON.stringify(reveals())
+  const oldImages = JSON.stringify(images.read())
   let automatic = !e.id && !e.status
   function refreshKind() {
     const kind = field('kind').value
@@ -159,10 +411,11 @@ export function editor(e, ctx) {
     if (automatic) field('status').value = options[0] || ''
     form.querySelector('datalist').innerHTML = options.map(v => `<option value="${v}"></option>`).join('')
     form.querySelector('[data-order]').textContent = kind === 'sesja' ? 'Numer sesji' : 'Kolejność sceny'
+    placement.refresh()
   }
   refreshKind()
   field('kind').onchange = refreshKind
-  field('status').oninput = () => { automatic = false }
+  field('status').oninput = () => { automatic = false; placement.refresh() }
 
   const chips = form.querySelector('.ke-chips')
   function showRelated() {
@@ -195,6 +448,7 @@ export function editor(e, ctx) {
     })
   }
   function tool(action) {
+    if (action === 'image') return images.pick()
     if (action === 'related') {
       choose('Dodaj powiązanie', entries.filter(item => !related.has(item.id)), item => {
         related.add(item.id)
@@ -229,6 +483,7 @@ export function editor(e, ctx) {
   const changed = key => field(key).value !== initial[key]
   const linksChanged = () => related.size !== (e.related || []).length || (e.related || []).some(id => !related.has(id))
   const dirty = () => (!e.id && !!e.body?.trim()) || linksChanged() || Object.keys(values).some(changed)
+    || placement.changed() || images.busy() || JSON.stringify(images.read()) !== oldImages || JSON.stringify(reveals()) !== oldReveals
   let saving = false
   function cancel() {
     if (saving) return
@@ -249,7 +504,7 @@ export function editor(e, ctx) {
     const key = event.key.toLowerCase()
     if (key === 's') form.requestSubmit()
     else if (event.target === body && ['b', 'i'].includes(key)) tool(key === 'b' ? 'bold' : 'italic')
-    else if (key === 'k' && [body, field('next'), field('notes')].includes(event.target)) link(event.target)
+    else if (key === 'k' && event.target.matches('textarea:not([name=meta])')) link(event.target)
     else return
     event.preventDefault()
     event.stopPropagation()
@@ -265,12 +520,17 @@ export function editor(e, ctx) {
       else data[key] = raw
     }
     if (!e.id || linksChanged()) data.related = [...related]
+    placement.patch(data)
+    const secrets = reveals()
+    const photos = images.read()
+    if (!e.id || JSON.stringify(secrets) !== oldReveals) data.reveals = secrets
+    if (!e.id || JSON.stringify(photos) !== oldImages) data.images = photos
     if (changed('meta') || !e.id || Object.entries(managed).some(([k, name]) => Object.hasOwn(meta, k) && changed(name))) {
       let updated
       try { updated = JSON.parse(field('meta').value) } catch {}
       if (!updated || typeof updated !== 'object' || Array.isArray(updated)
           || Object.keys(updated).some(k => Object.hasOwn(managed, k))) {
-        form.querySelector('details').open = true
+        field('meta').closest('details').open = true
         field('meta').focus()
         throw new Error('Podaj obiekt JSON bez pól edytowanych powyżej.')
       }
@@ -283,7 +543,7 @@ export function editor(e, ctx) {
   }
   form.onsubmit = async event => {
     event.preventDefault()
-    if (saving) return
+    if (saving || images.busy()) return
     error.textContent = ''
     try {
       const changes = patch()

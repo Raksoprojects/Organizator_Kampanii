@@ -1,3 +1,6 @@
+import { categories, clean, dialog } from './common.js'
+import { fold } from './links.js'
+
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
   ['01 Kampania/Wątki', 'wątek'], ['02 Sesje', 'sesja'], ['03 Drużyna', 'bg'],
@@ -7,12 +10,47 @@ const folders = new Map([
 ])
 const collator = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' })
 const kindName = kind => ['bn', 'bg'].includes(kind) ? kind.toUpperCase() : kind
+const status = e => e.status?.trim() || (e.kind === 'wydarzenie' ? 'Nieustalone' : '')
+const photos = e => (e.images || []).filter(p => /^[a-f0-9]{64}\.(?:png|jpg|webp|gif)$/.test(p?.file))
+const imageUrl = p => '/api/image?file=' + p.file
+
+function photoButton(p, i, esc, style = '') {
+  const alt = p.caption || 'Ilustracja ' + (i + 1)
+  return `<button class="ed-photo ${style}" data-photo="${i}" aria-label="Powiększ · ${esc(alt)}">
+    <img src="${imageUrl(p)}" alt="${esc(alt)}" ${i ? 'loading="lazy"' : ''}>
+    ${p.caption ? `<span>${esc(p.caption)}</span>` : ''}
+  </button>`
+}
+
+function openGallery(images, i, { icon, esc }) {
+  const d = dialog('Ilustracje · tylko MG', `<div class="ed-zoom"><img alt="">
+    <div class="row"><button aria-label="Poprzednia">${icon('arrow-left')}</button>
+    <span aria-live="polite"></span><button aria-label="Następna">${icon('arrow-right')}</button></div></div>`)
+  d.classList.add('ed-lightbox')
+  const img = d.querySelector('img')
+  function show(step) {
+    i = (i + step + images.length) % images.length
+    const p = images[i]
+    img.src = imageUrl(p)
+    img.alt = p.caption || 'Ilustracja ' + (i + 1)
+    d.querySelector('.ed-zoom span').textContent = [`${i + 1} / ${images.length}`, p.caption].filter(Boolean).join(' · ')
+  }
+  d.querySelectorAll('.ed-zoom button').forEach((b, n) => {
+    b.hidden = images.length < 2
+    b.onclick = () => show(n ? 1 : -1)
+  })
+  d.onkeydown = ev => {
+    if (ev.key === 'ArrowLeft') show(-1)
+    if (ev.key === 'ArrowRight') show(1)
+  }
+  show(0)
+}
 
 function field(e, name) {
   switch (name) {
     case 'file.name': return e.title
     case 'typ': return e.kind
-    case 'status': return e.status
+    case 'status': return status(e)
     case 'nastepny_krok': return e.next
     case 'data_swiata': return e.date
     case 'data_realna': return e.realDate ?? e.meta?.data_realna
@@ -94,6 +132,7 @@ function query(source, entry, ctx) {
 
 function makeReader(entry, ctx) {
   const { esc, index } = ctx
+  const images = photos(entry)
   const md = window.markdownit({ html: false, linkify: false })
   function wiki(raw, from) {
     const [target, alias] = raw.replace(/\\\|/g, '|').split('|')
@@ -102,8 +141,7 @@ function makeReader(entry, ctx) {
     const text = esc(alias || name.trim().split('/').pop() || anchor || raw)
     if (!found) return `<button class="ed-wiki ed-unresolved" data-missing="${esc(name.trim())}"
       title="Nie rozpoznano odnośnika. Dodaj wpis">${text}</button>`
-    return `<button class="ed-wiki" data-entry="${esc(found.id)}" data-anchor="${esc(anchor ?? '')}"
-      title="${esc(found.title)}">${text}</button>`
+    return `<button class="ed-wiki" data-entry="${esc(found.id)}" data-anchor="${esc(anchor ?? '')}">${text}</button>`
   }
   md.inline.ruler.before('link', 'wikilink', (state, silent) => {
     if (state.linkLevel || !['[', '!'].includes(state.src[state.pos])) return false
@@ -115,7 +153,12 @@ function makeReader(entry, ctx) {
   })
   const rules = md.renderer.rules
   rules.wikilink = (tokens, i, opts, env) => wiki(tokens[i].content, env.from ?? entry.id)
-  rules.image = (tokens, i) => esc(tokens[i].content || 'Obraz zewnętrzny')
+  rules.image = (tokens, i) => {
+    const src = tokens[i].attrGet('src')
+    const n = images.findIndex(p => imageUrl(p) === src)
+    if (n < 0) return esc(tokens[i].content || 'Obraz niedostępny')
+    return photoButton({ ...images[n], caption: tokens[i].content || images[n].caption }, n, esc, 'ed-inline-photo')
+  }
   rules.link_open = (tokens, i) => {
     const href = tokens[i].attrGet('href') || ''
     if (/^https?:\/\//i.test(href)) return `<a href="${esc(href)}" rel="noopener noreferrer" target="_blank">`
@@ -171,9 +214,9 @@ function makeReader(entry, ctx) {
   return { render: text => md.render(text), value }
 }
 
-function prepareSections(sheet) {
+function prepareSections(sheet, signal) {
   const body = sheet.querySelector('.ed-prose')
-  // Niektóre notatki używają zwykłego nagłówka zamiast bloku [!sekret].
+  // Część notatek używa nagłówka zamiast bloku [!sekret].
   for (const h of body.querySelectorAll(':scope > :is(h1,h2,h3,h4,h5,h6)')) {
     if (!/^(?:🔒\s*|sekret(?:y|ów)?\b|(?:tylko |materiały? )?dla MG\b|tylko MG\b)/i.test(h.textContent.trim())) continue
     const box = document.createElement('details')
@@ -187,82 +230,304 @@ function prepareSections(sheet) {
       box.append(next)
     }
   }
-  const headings = [...body.querySelectorAll(':scope > h2')].filter(h => !h.closest('.ed-secret'))
-  if (headings.length < 4) return
+  const headings = [...sheet.querySelectorAll('.ed-reader :is(h1,h2,h3)')]
+    .filter(h => !h.closest('details, blockquote, table') && h.textContent.trim())
+  if (!headings.length) return
   const toc = sheet.querySelector('.ed-toc')
+  const list = toc.querySelector('.ed-list')
+  const label = sheet.querySelector('.ed-mobile span')
   toc.hidden = false
-  for (const h of headings) {
-    const link = document.createElement('button')
-    link.textContent = h.textContent
-    link.onclick = () => h.scrollIntoView({ block: 'start' })
-    toc.lastElementChild.append(link)
+  let active
+  function select(button) {
+    if (active === button) return
+    active?.removeAttribute('aria-current')
+    active = button
+    active.setAttribute('aria-current', 'location')
+    label.textContent = button.textContent
+    const top = button.offsetTop - list.scrollTop
+    if (top < 0 || top + button.offsetHeight > list.clientHeight) list.scrollTop += top - list.clientHeight / 3
   }
+  const buttons = headings.map(h => {
+    const link = document.createElement('button')
+    link.textContent = h.textContent.trim()
+    if (h.tagName === 'H3') link.className = 'ed-sub'
+    link.onclick = () => {
+      sheet.querySelector('.ed-mobile').setAttribute('aria-expanded', 'false')
+      select(link)
+      h.scrollIntoView?.({ block: 'start' })
+    }
+    list.append(link)
+    return link
+  })
+  // Długie indeksy mogą mieć setki nagłówków. Szukamy ostatniego nad górną krawędzią.
+  function sync() {
+    let a = 0, b = headings.length
+    while (a + 1 < b) {
+      const i = (a + b) >> 1
+      if (headings[i].getBoundingClientRect().top <= 96) a = i
+      else b = i
+    }
+    select(buttons[a])
+  }
+  window.addEventListener('scroll', sync, { passive: true, signal })
+  window.addEventListener('resize', sync, { signal })
+  sheet.addEventListener('toggle', sync, { capture: true, signal })
+  sheet.addEventListener('load', sync, { capture: true, signal })
+  select(buttons[0])
 }
 
 function sidebar(e, ctx, reader) {
-  const { esc, index } = ctx
+  const { esc, index, icon } = ctx
   const section = (name, body, open = false) => `<details class="panel ed-section" ${open && e.kind !== 'sekret' ? 'open' : ''}>
     <summary>${name}</summary>${body}</details>`
-  function links(title, ids) {
-    const cards = [...ids].map(id => index.byId.get(id)).filter(card => card && !card.deleted)
-    const list = cards.sort((a, b) => collator.compare(a.title, b.title))
-      .map(card => `<button data-entry="${esc(card.id)}"><span>${esc(card.title)}</span><small>${esc(kindName(card.kind))}</small></button>`)
-    return section(title + ' · ' + cards.length, `<div class="ed-list">${list.join('')}</div>`, cards.length > 0)
-  }
+  const incoming = index.backlinks.get(e.id), outgoing = index.links.get(e.id)
+  const related = [...new Set([...outgoing, ...incoming])].map(id => index.byId.get(id)).filter(c => c && !c.deleted)
+  const events = related.filter(c => c.kind === 'wydarzenie').length
+  related.sort((a, b) => collator.compare(a.title, b.title))
+  const list = related.map(c => {
+    const from = incoming.has(c.id), to = outgoing.has(c.id)
+    const direction = from && to ? '↔' : from ? '←' : '→'
+    const hint = from && to ? 'W obie strony' : from ? 'Link przychodzący' : 'Link wychodzący'
+    const info = c.kind === 'wydarzenie' ? status(c) : kindName(c.kind)
+    return `<button data-entry="${esc(c.id)}" data-in="${from}" data-out="${to}" data-kind="${esc(c.kind)}">
+      <span><i title="${hint}">${direction}</i> ${esc(c.title)}</span><small>${esc(info)}</small></button>`
+  }).join('')
+  const relations = `<div class="ed-filters">
+    <select aria-label="Rodzaj powiązań">
+      <option value="all">Wszystkie · ${related.length}</option>
+      <option value="events">Wydarzenia · ${events}</option>
+      <option value="in">Linki przychodzące · ${incoming.size}</option>
+      <option value="out">Linki wychodzące · ${outgoing.size}</option>
+    </select>
+    ${related.length > 8 ? '<input type="search" aria-label="Filtruj powiązania" placeholder="Szukaj w powiązaniach…">' : ''}
+    </div><div class="ed-list ed-links">${list}</div>
+    <p class="muted" ${list ? 'hidden' : ''}>Brak powiązań.</p>`
   const missing = index.missing.get(e.id) ?? []
   const fields = Object.entries(e.meta ?? {}).filter(([key, v]) =>
-    !['tags', 'tagi', 'aliases', 'typ', 'data_realna', 'data_swiata', 'status', 'nastepny_krok'].includes(key) && printable(v))
+    !['tags', 'tagi', 'aliases', 'typ', 'data_realna', 'data_swiata', 'status', 'nastepny_krok'].includes(key)
+    && !(key === 'nr' && Number(v) === e.order) && printable(v))
   const data = [['Aliasy', e.aliases], ['Plik', e.path], ...fields]
     .filter(([, v]) => printable(v)).map(([k, v]) =>
       `<dt>${esc(k.replaceAll('_', ' '))}</dt><dd>${reader.value(v, e.id)}</dd>`).join('')
   const raw = e.rawMeta ? `<details class="ed-code"><summary>Oryginalny nagłówek YAML</summary><pre>${esc(e.rawMeta)}</pre></details>` : ''
-  return `<aside class="stack ed-side">
-    <details class="panel ed-section ed-toc" hidden><summary>Na tej karcie</summary><div class="ed-list"></div></details>
-    ${data || raw ? section('Metadane', `<dl>${data}</dl>` + raw) : ''}
-    ${links('Linki przychodzące', index.backlinks.get(e.id) ?? [])}
-    ${links('Linki wychodzące', index.links.get(e.id) ?? [])}
-    ${missing.length ? section('Nierozpoznane · ' + missing.length,
-      '<p class="muted">Sprawdź nazwę lub utwórz nowy wpis.</p><div class="ed-list">' +
-      missing.map(name => `<button data-missing="${esc(name)}">${esc(name)}<small>Dodaj</small></button>`).join('') + '</div>') : ''}
+  const html = `<aside class="ed-side" aria-label="Nawigacja po karcie">
+    <button class="ed-mobile" aria-expanded="false" aria-label="Sekcje i powiązania">${icon('list')}<span>Sekcje i powiązania</span>${icon('chevrons-up-down')}</button>
+    <div class="stack ed-nav">
+      <details class="panel ed-section ed-toc" open hidden><summary>Na tej karcie</summary><div class="ed-list"></div></details>
+      ${section('Powiązania · ' + related.length, relations, related.length > 0)}
+      ${data || raw ? section('Metadane', `<dl>${data}</dl>` + raw) : ''}
+      ${missing.length ? section('Nierozpoznane · ' + missing.length,
+        '<p class="muted">Sprawdź nazwę lub utwórz nowy wpis.</p><div class="ed-list">' +
+        missing.map(name => `<button data-missing="${esc(name)}">${esc(name)}<small>Dodaj</small></button>`).join('') + '</div>') : ''}
+    </div>
   </aside>`
+  return { html, events }
 }
 
-export function showEntry(el, entry, ctx) {
-  const e = entry
+function connectSidebar(sheet) {
+  const menu = sheet.querySelector('.ed-mobile')
+  const list = sheet.querySelector('.ed-links')
+  const select = sheet.querySelector('.ed-filters select')
+  const search = sheet.querySelector('.ed-filters input')
+  menu.onclick = () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'))
+  function filter() {
+    const words = fold(search?.value).trim().split(/\s+/)
+    let count = 0
+    for (const node of list.children) {
+      const text = fold(node.textContent + ' ' + node.dataset.kind)
+      const group = select.value
+      const matches = group === 'all' || (group === 'events' ? node.dataset.kind === 'wydarzenie' : node.dataset[group] === 'true')
+      node.hidden = !matches || !words.every(w => text.includes(w))
+      if (!node.hidden) count++
+    }
+    list.nextElementSibling.hidden = count > 0
+    list.scrollTop = 0
+  }
+  select.onchange = filter
+  if (search) search.oninput = filter
+  const events = sheet.querySelector('[data-action="events"]')
+  if (events) events.onclick = () => {
+    menu.setAttribute('aria-expanded', 'true')
+    list.closest('details').open = true
+    if (search) search.value = ''
+    select.value = 'events'
+    filter()
+    select.focus()
+    list.scrollIntoView?.({ block: 'nearest' })
+  }
+}
+
+// Podgląd nie wyciąga tekstu z sekcji MG ani z nieodblokowanych sekretów.
+function excerpt(e) {
+  if (e.kind === 'sekret') return ''
+  const source = e.summary?.trim() || e.appearance?.trim() || e.body || ''
+  const publicPart = source.split(/^\s*(?:\x60{3}|~{3}|>\s*\[!(?:secret|sekret|warning)|#{1,6}\s+.*(?:sekret|dla MG|tylko MG|🔒))/im)[0]
+  const line = publicPart.split(/\r?\n/).find(s => s.trim() && !/^\s*(?:#|>|!|\||---|[-*]?\s*$)/.test(s))
+  const text = clean(line).replace(/^-\s+/, '')
+  return text.length > 200 ? text.slice(0, 198) + '…' : text
+}
+
+function previews(sheet, e, ctx, signal) {
+  const panel = sheet.querySelector('.ed-preview')
+  const { index, esc } = ctx
+  let current, timer, touch
+  function hide() {
+    clearTimeout(timer)
+    panel.hidden = true
+    current?.removeAttribute('aria-expanded')
+    current = null
+  }
+  function show(button) {
+    const card = index.byId.get(button.dataset.entry)
+    if (!card || card.id === e.id || card.deleted) return
+    clearTimeout(timer)
+    if (current === button) return
+    hide()
+    current = button
+    current.setAttribute('aria-expanded', 'true')
+    const p = card.kind !== 'sekret' && photos(card)[0]
+    const info = [categories[card.kind]?.[2], status(card), card.date].filter(Boolean).join(' · ')
+    const text = excerpt(card)
+    panel.innerHTML = `<button class="ed-preview-open" data-open="${esc(card.id)}">
+      ${p ? `<img src="${imageUrl(p)}" alt="${esc(p.caption || '')}">` : ''}
+      <small>${esc(info)}</small><strong>${esc(card.title)}</strong>
+      ${text ? `<span>${esc(text)}</span>` : ''}
+      <b>Otwórz kartę ↗</b></button>
+      <button class="ed-preview-close" aria-label="Zamknij podgląd">×</button>`
+    panel.hidden = false
+    const rect = button.getBoundingClientRect()
+    const { innerHeight: height, innerWidth: width } = window
+    const x = Math.min(width - panel.offsetWidth - 10, Math.max(10, rect.left))
+    const y = rect.bottom + panel.offsetHeight + 16 <= height ? rect.bottom + 5 : Math.max(8, rect.top - panel.offsetHeight - 5)
+    panel.style.setProperty('--ed-x', x + 'px')
+    panel.style.setProperty('--ed-y', y + 'px')
+  }
+  const link = ev => ev.target.closest('[data-entry]')
+  const leave = ev => {
+    if (panel.contains(ev.relatedTarget) || current?.contains(ev.relatedTarget)) return
+    clearTimeout(timer)
+    timer = setTimeout(hide, 220)
+  }
+  sheet.addEventListener('pointerover', ev => {
+    if (ev.pointerType === 'touch') return
+    if (panel.contains(ev.target)) clearTimeout(timer)
+    else if (link(ev)) show(link(ev))
+  })
+  sheet.addEventListener('pointerout', ev => {
+    if (ev.pointerType !== 'touch' && (link(ev) || panel.contains(ev.target))) leave(ev)
+  })
+  sheet.addEventListener('focusin', ev => {
+    if (panel.contains(ev.target)) clearTimeout(timer)
+    else if (link(ev) && !touch) show(link(ev))
+  })
+  sheet.addEventListener('focusout', ev => { if (!touch) leave(ev) })
+  document.addEventListener('pointerdown', ev => {
+    touch = ev.pointerType === 'touch'
+    if (!panel.contains(ev.target) && !current?.contains(ev.target)) hide()
+  }, { signal })
+  document.addEventListener('keydown', ev => {
+    touch = false
+    if (ev.key === 'Escape') hide()
+  }, { signal })
+  window.addEventListener('scroll', hide, { passive: true, signal })
+  panel.onclick = ev => {
+    const open = ev.target.closest('[data-open]')
+    hide()
+    if (open) ctx.go('entry', open.dataset.open)
+  }
+  return button => {
+    if (!touch || current === button || button.dataset.entry === e.id) return false
+    show(button)
+    return true
+  }
+}
+
+function articleBody(e, images, ctx, reader) {
+  const { esc, icon } = ctx
+  let text = e.body?.trim() || ''
+  const heading = text.match(/^#[ \t]+([^\n]+)\n?/)
+  if (heading && heading[1].trim() === e.title) text = text.slice(heading[0].length).trim()
+  // Nie powtarzaj bloków skopiowanych z artykułu do pól karty.
+  const used = new Set([e.title, text, ...text.split(/\r?\n\s*\r?\n/)].map(t => t.trim()))
+  const section = (content, title, style = '') => {
+    const value = content?.trim()
+    if (!value || used.has(value)) return ''
+    used.add(value)
+    return `<section class="${style}">${title ? `<h2>${title}</h2>` : ''}${reader.render(value)}</section>`
+  }
+  const share = key => `<button data-share="${key}">${icon('share-2')} Udostępnij tekst</button>`
+  const body = [
+    section(e.summary, '', 'ed-lead'),
+    section(e.next, 'Następny krok', 'ed-next'),
+    section(e.appearance, 'Wygląd'),
+    `<div class="ed-prose">${text ? reader.render(text) : ''}</div>`,
+    section(e.development, 'Rozwój'),
+    section(e.notes, 'Konsekwencje', 'ed-next')
+  ]
+  if (images.length > 1) body.push(`<section><h2>Galeria</h2><div class="ed-gallery">
+    ${images.slice(1).map((p, i) => photoButton(p, i + 1, esc)).join('')}</div></section>`)
+  if (e.known?.trim()) body.push(`<section class="ed-knowledge">
+    <h2>Wiedza graczy</h2><small>Potwierdzona przez MG. Zapis nie wysyła jej graczom.</small>
+    ${reader.render(e.known)}${share('known')}</section>`)
+  if (e.gm?.trim()) body.push(`<details class="ed-secret"><summary>Notatki · tylko MG</summary>${reader.render(e.gm)}</details>`)
+  if (e.reveals?.length) body.push(`<section class="ed-reveals"><h2>Sekrety warunkowe</h2>
+    <p class="muted">Odblokowanie umożliwia udostępnienie tekstu. Warunek pozostaje prywatny.</p>
+    ${e.reveals.map((r, i) => `<div class="ed-reveal">
+      <details class="ed-secret" ${r.unlocked === true ? 'open' : ''}>
+        <summary>Sekret ${i + 1} · ${r.unlocked === true ? 'odblokowany' : 'tylko MG'}</summary>
+        ${r.condition ? `<div class="ed-condition"><b>Warunek</b>${reader.render(r.condition)}</div>` : ''}
+        ${reader.render(r.text)}
+      </details>
+      <div class="row"><button data-unlock="${i}">
+        ${r.unlocked === true ? icon('lock') + ' Zablokuj' : icon('lock-open') + ' Odblokuj'}
+      </button>${r.unlocked === true && r.text.trim() ? share(i) : ''}</div>
+    </div>`).join('')}</section>`)
+  if (!text && !e.asset && !images.length && !body.some(s => s.includes('<section') || s.includes('<details'))) {
+    body.push('<p class="muted">Ta karta nie ma jeszcze opisu.</p>')
+  }
+  return body.join('')
+}
+
+export function showEntry(el, e, ctx) {
   const { esc, index, scope, icon } = ctx
   const reader = makeReader(e, ctx)
-  const global = e.scope === 'world'
+  const images = photos(e)
   const secret = e.kind === 'sekret'
   const realDate = field(e, 'data_realna')
   const button = (action, i, name, style = '') =>
     `<button data-action="${action}" class="${style}">${icon(i)}${name}</button>`
-  let text = e.body ?? ''
-  const heading = text.match(/^\s*#\s+([^\n]+)\n?/)
-  if (heading && heading[1].trim() === e.title) text = text.slice(heading[0].length)
-  const body = `${e.next ? `<section class="ed-next"><h3>Następny krok</h3>${reader.render(e.next)}</section>` : ''}
-    <div class="ed-prose">${text.trim() ? reader.render(text) : e.asset ? '' : '<p class="muted">Ta karta nie ma jeszcze opisu.</p>'}</div>
-    ${e.notes ? `<section class="ed-next"><h3>Konsekwencje</h3>${reader.render(e.notes)}</section>` : ''}`
-  const aftermath = [...(index.backlinks.get(e.id) ?? [])].map(id => index.byId.get(id))
+  const side = sidebar(e, ctx, reader)
+  const body = articleBody(e, images, ctx, reader)
+  const aftermath = [...index.backlinks.get(e.id)].map(id => index.byId.get(id))
     .filter(c => c?.kind === 'konsekwencja' && !c.deleted)
   el.innerHTML = `<article class="ed-sheet stack">
-    <div class="ed-heading">
-      <div class="ed-badges">
-        <b>${esc(kindName(e.kind))}${e.kind === 'sesja' && e.order ? ' ' + esc(e.order) : ''}</b>
-        ${e.status ? `<span>${esc(e.status)}</span>` : ''}
-        ${e.date ? `<span>${icon('calendar-days')}${esc(e.date)}</span>` : ''}
-        ${realDate ? `<span>Rozegrano ${esc(printable(realDate))}</span>` : ''}
-        ${(e.tags ?? []).map(tag => `<small>#${esc(tag)}</small>`).join('')}
+    <header class="ed-heading ${images.length ? 'ed-illustrated' : ''}">
+      <div class="ed-title">
+        <div class="ed-badges">
+          <b>${esc(kindName(e.kind))}${e.kind === 'sesja' && e.order ? ' ' + esc(e.order) : ''}</b>
+          <span>${icon('lock-keyhole')} Tylko MG</span>
+        </div>
+        <h1>${esc(e.title)}</h1>
+        <div class="ed-badges">
+          ${status(e) ? `<span class="ed-status">${esc(status(e))}</span>` : ''}
+          ${e.date ? `<span>${icon('calendar-days')}${esc(e.date)}</span>` : ''}
+          ${realDate ? `<span>Data sesji · ${esc(printable(realDate))}</span>` : ''}
+          ${!e.known?.trim() ? '<span>Wiedza graczy niepotwierdzona</span>' : ''}
+          ${(e.tags ?? []).map(tag => `<small>#${esc(tag)}</small>`).join('')}
+        </div>
+        ${e.scope === 'world' ? `<p class="ed-scope">${icon('globe')} Wspólny świat · ${scope === 'world'
+          ? 'Zmiany zobaczysz w kampaniach korzystających z tej wersji.'
+          : 'Edycja utworzy wersję tylko dla tej kampanii.'}</p>` : ''}
+        ${e.override ? `<div class="ed-scope">Wersja tej kampanii ${button('revert', 'undo-2', 'Przywróć wersję świata')}</div>` : ''}
       </div>
-      <h1>${esc(e.title)}</h1>
-      ${global ? `<p class="ed-scope">${icon('globe')} Wspólny świat · ${scope === 'world'
-        ? 'Zmiany zobaczysz w kampaniach korzystających z tej wersji.'
-        : 'Edycja utworzy wersję tylko dla tej kampanii.'}</p>` : ''}
-      ${e.override ? `<div class="ed-scope">Wersja tej kampanii ${button('revert', 'undo-2', 'Przywróć wersję świata')}</div>` : ''}
-    </div>
+      ${!secret && images.length ? photoButton(images[0], 0, esc, 'ed-cover') : ''}
+    </header>
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
+      ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
+      ${side.events ? button('events', 'calendar-days', 'Wydarzenia · ' + side.events) : ''}
       ${button('share', 'share-2', 'Udostępnij fragment')}
       ${button('remove', 'trash-2', 'Do kosza', 'danger')}
     </div>
@@ -270,16 +535,28 @@ export function showEntry(el, entry, ctx) {
       <div class="panel ed-reader">
         ${e.asset ? `<a class="ed-file" href="/api/file?${esc(new URLSearchParams({ scope, id: e.id }).toString())}" download>
           ${icon('download')} Pobierz plik · ${esc(e.path?.split('/').pop() || e.title)}</a>` : ''}
-        ${secret ? `<details class="ed-secret"><summary>Treść sekretu · tylko MG</summary>${body}</details>` : body}
+        ${secret ? `<details class="ed-secret"><summary>Treść sekretu · tylko MG</summary>
+          ${images.length ? photoButton(images[0], 0, esc, 'ed-cover') : ''}${body}</details>` : body}
         ${['wątek', 'wydarzenie'].includes(e.kind) ? `<div class="ed-effects">
           ${aftermath.map(c => `<button data-entry="${esc(c.id)}">${icon('footprints')}${esc(c.title)}</button>`).join('')}
           ${button('consequence', 'plus', 'Dodaj konsekwencję')}</div>` : ''}
       </div>
-      ${sidebar(e, ctx, reader)}
+      ${side.html}
     </div>
+    <div class="ed-preview" role="group" aria-label="Podgląd wpisu" hidden></div>
   </article>`
   const sheet = el.querySelector('.ed-sheet')
-  prepareSections(sheet)
+  const controller = new window.AbortController()
+  const observer = new window.MutationObserver(() => {
+    if (!sheet.isConnected) {
+      observer.disconnect()
+      controller.abort()
+    }
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  prepareSections(sheet, controller.signal)
+  connectSidebar(sheet)
+  const previewTouch = previews(sheet, e, ctx, controller.signal)
   const selected = () => {
     const selection = window.getSelection()
     const area = sheet.querySelector('.ed-reader')
@@ -291,17 +568,34 @@ export function showEntry(el, entry, ctx) {
   let fragment = ''
   share.onpointerdown = () => { fragment = selected() }
   share.onpointercancel = () => { fragment = '' }
-  sheet.onclick = event => {
+  sheet.onclick = async event => {
     const item = event.target.closest('button, a[data-entry]')
     if (!item) return
-    const { entry: id, anchor, missing, action } = item.dataset
+    const { entry: id, anchor, missing, action, photo, share: key, unlock } = item.dataset
+    if (photo !== undefined) return openGallery(images, Number(photo), ctx)
+    if (key !== undefined) {
+      const reveal = e.reveals?.[Number(key)]
+      const text = key === 'known' ? e.known : reveal?.unlocked === true ? reveal.text : ''
+      if (text?.trim()) return ctx.share(e, text)
+      return
+    }
+    if (unlock !== undefined) {
+      item.disabled = true
+      try { await ctx.unlock(e, Number(unlock)) }
+      catch (err) { ctx.toast(err.message) }
+      finally { item.disabled = false }
+      return
+    }
     if (id) {
       event.preventDefault()
-      if (id !== e.id) return ctx.go('entry', id)
-      const destination = anchor && [...sheet.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+      if (previewTouch(item)) return
+      if (id !== e.id) ctx.go('entry', id)
+      if (id !== e.id && !anchor) return
+      const page = document.querySelector('.ed-sheet')
+      const destination = anchor && [...page.querySelectorAll('h1,h2,h3,h4,h5,h6')]
         .find(h => !collator.compare(h.textContent.trim(), anchor.trim()))
-      const visible = destination?.closest('details:not([open])') || destination || sheet
-      return visible.scrollIntoView()
+      const visible = destination?.closest('details:not([open])') || destination || page
+      return visible.scrollIntoView?.()
     }
     if (missing) {
       const title = missing.split('/').pop().replace(/\.md$/i, '')
@@ -309,6 +603,7 @@ export function showEntry(el, entry, ctx) {
     }
     switch (action) {
       case 'graph': return ctx.go('graph', e.id)
+      case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
       case 'pin': return ctx.pin(e)
       case 'remove': return ctx.remove(e)
