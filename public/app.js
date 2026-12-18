@@ -11,6 +11,7 @@ import {showReview} from './review.js'
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
 let view='home',id='',timer
+const demo=location.port==='4312' && location.hostname==='127.0.0.1'
 const brand=`<div class="brand"><img src="/seal.svg" alt=""><div>Kroniki<small>STAREGO ŚWIATA</small></div></div>`
 const nav=[
   ['home','layout-dashboard','Pulpit'],
@@ -34,9 +35,13 @@ function go(dest,key='',replace=false){
   view=dest
   id=key
   const hash='#'+route(dest,key)
-  if(location.hash!==hash)history[replace?'replaceState':'pushState']({previous:!replace},'',hash)
+  const previousY=window.scrollY
+  if(location.hash!==hash){
+    if(!replace)history.replaceState({...history.state,scrollY:previousY},'',location.href)
+    history[replace?'replaceState':'pushState']({previous:!replace},'',hash)
+  }
   draw()
-  window.scrollTo(0,0)
+  window.scrollTo(0,replace?(history.state?.scrollY??0):0)
 }
 async function load(target){
   const n=++loading
@@ -203,13 +208,13 @@ function draw(){
    <nav>${nav.slice(0,6).map(navButton).join('')}</nav>
    <div class="nav-caption">Archiwum</div>
    <nav>${nav.slice(6).map(navButton).join('')}</nav>
-   <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div><button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button></footer>
+   <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div>${demo?'':`<button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button>`}</footer>
    </aside><div class="scrim" data-do="menu"></div>
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
      <div class="crumb row">${view==='home'?icon('layout-dashboard'):`<button class="bare" title="Wróć" data-do="back">${icon('arrow-left')}</button>`}${esc(title)}</div>
      <button class="search" data-do="search" aria-label="Szukaj">${icon('search')}<span>Szukaj w kronikach…</span><kbd>Ctrl K</kbd></button>
      <button class="primary add" data-do="new">${icon('plus')} Dodaj<span> wpis</span></button>
-   </header><main id="main"></main></div>`
+   </header>${demo?'<div class="demo-strip">Demo · dane przykładowe <a href="http://127.0.0.1:4310">Otwórz swoje kroniki →</a></div>':''}<main id="main"></main></div>`
   app.querySelector('.sidebar').scrollTop=sidebarY
   const el=app.querySelector('#main')
   const ctx=context()
@@ -296,6 +301,7 @@ async function start(){
   },15000)
 }
 window.addEventListener('expired',()=>{if(!document.querySelector('dialog[open]'))location.reload()})
+history.scrollRestoration='manual'
 window.addEventListener('popstate',()=>followHash().catch(notice))
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')app.classList.remove('expanded')

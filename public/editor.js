@@ -228,7 +228,7 @@ export function editor(e, ctx) {
 
   const changed = key => field(key).value !== initial[key]
   const linksChanged = () => related.size !== (e.related || []).length || (e.related || []).some(id => !related.has(id))
-  const dirty = () => linksChanged() || Object.keys(values).some(changed)
+  const dirty = () => (!e.id && !!e.body?.trim()) || linksChanged() || Object.keys(values).some(changed)
   let saving = false
   function cancel() {
     if (saving) return

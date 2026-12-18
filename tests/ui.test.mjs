@@ -43,7 +43,7 @@ async function openApp(t) {
   }
 
   // Moduł ES uruchamia Node. Przywracamy środowisko po zakończeniu testu.
-  for (const key of ['window', 'document', 'location', 'history', 'localStorage', 'FormData', 'Event', 'fetch']) {
+  for (const key of ['window', 'document', 'location', 'history', 'localStorage', 'FormData', 'Event', 'fetch','Option']) {
     const original = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: window[key] })
     t.after(() => {
@@ -127,9 +127,25 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
   click('.pl-dialog [data-draft]')
   assert.equal(find('.ke-form [name=order]').value,'1')
   assert.match(find('.ke-form [name=body]').value,/\[\[Skradziony list\]\]/)
+  click('.ke-dialog [data-close]')
+  click('[data-back]')
+  assert.match(find('.ke-form [name=body]').value,/Znajdź nadawcę/)
   click('.ke-form [type=submit]')
   await wait('.ed-sheet')
   assert.match(find('.ed-prose').textContent,/Znajdź nadawcę/)
   click('nav [data-view=review]')
   assert.match(find('main').textContent,/Brakujące linki/)
+  click('nav [data-view=timeline]')
+  click('[data-mode=sesja]')
+  assert.match(find('.moment').textContent,/Sesja 1/)
+  click('.moment [data-card]')
+  assert.match(find('main h1').textContent,/Sesja 1/)
+  class Observer { observe(){} }
+  globalThis.ResizeObserver=Observer
+  t.after(()=>delete globalThis.ResizeObserver)
+  click('[data-action=graph]')
+  assert.equal(win.document.querySelectorAll('.rg-node').length,2)
+  click('nav [data-view=players]')
+  await wait('.sh-admin [data-add]')
+  assert.match(find('main h1').textContent,/Gracze i dostęp/)
 })

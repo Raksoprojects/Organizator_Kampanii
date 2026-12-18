@@ -3,6 +3,12 @@ import {fold} from './links.js'
 import {panorama} from './panorama.js'
 
 export const art=panorama()
+const viewStates=new Map()
+function viewState(scope,view,id=''){
+  const key=JSON.stringify([scope,view,id])
+  if(!viewStates.has(key))viewStates.set(key,{})
+  return viewStates.get(key)
+}
 const pick=(entries,kind)=>entries.filter(e=>e.kind===kind)
 const closedStatuses=new Set(['zakończony','zamknięty','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany'])
 const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
@@ -24,6 +30,7 @@ function row(e,i,ctx){
 const empty=(text,kind)=>`<div class="empty">${icon('feather')}<p>${esc(text)}</p>${kind?`<button data-new="${kind}">${icon('plus')} Dodaj wpis</button>`:''}</div>`
 export function dashboard(el,ctx) {
   const {entries,scope,title}=ctx
+  const saved=viewState(scope,'home')
   const world=scope==='world'
   const sessions=pick(entries,'sesja').filter(e=>e.order).sort(order)
   const last=sessions.filter(e=>e.status==='rozegrana').at(-1)||sessions.at(-1)
@@ -51,6 +58,7 @@ export function dashboard(el,ctx) {
     ${world?'':`<button class="session-plan panel" data-do="plan">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
     </div></div>`
   function select(num) {
+    saved.tab=num
     el.querySelectorAll('[data-tab]').forEach((b,i)=>b.classList.toggle('selected',i===num))
     const [label,items,view]=tabs[num]
     el.querySelector('.tab-body').innerHTML=items.slice(0,7).map((e,i)=>row(e,i,ctx)).join('')+
@@ -58,7 +66,7 @@ export function dashboard(el,ctx) {
     icons()
   }
   el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>select(Number(b.dataset.tab)))
-  select(0)
+  select(tabs[saved.tab]?saved.tab:0)
 }
 export function lookup(entries,query,bodies) {
   const words=fold(query).trim().split(/\s+/).filter(Boolean)
@@ -79,42 +87,51 @@ export function lookup(entries,query,bodies) {
   return hits.sort((a,b)=>a.level-b.level).map(h=>h.entry)
 }
 export function catalogue(el,ctx,view,id) {
-  const {entries,trash,bodies}=ctx
+  const {entries,trash=[],bodies}=ctx
+  const saved=viewState(ctx.scope,view,id)
   const cfg={
     threads:['Wątki fabularne','wątek',pick(entries,'wątek')],
     effects:['Konsekwencje i decyzje','konsekwencja',entries.filter(e=>e.kind==='konsekwencja'||(e.kind==='wątek'&&['decyzja MG','nieuchronny','zagrożenie'].includes(e.status)))],
     sessions:['Sesje','sesja',pick(entries,'sesja').sort((a,b)=>b.order-a.order)],
     pins:['Przypięte',null,entries.filter(e=>e.pinned)],
     library:['Biblioteka',id||'notatka',entries],
-    trash:['Kosz',null,trash]
+    trash:['Kosz',null,trash.slice()]
   }
   const [title,kind,items]=cfg[view]
   const many=['library','pins','trash'].includes(view)
   if(!['sessions','library'].includes(view))items.sort(recent)
   const kinds=Object.keys(cats).filter(k=>items.some(e=>e.kind===k))
-  const statuses=[...new Set(items.map(e=>e.status?.trim()||'').filter(s=>s.length<32))].sort()
+  const statusOf=e=>e.status?.trim()||''
+  const statuses=[...new Set(items.map(statusOf).filter(s=>s.length<32))].sort()
   el.innerHTML=`<div class="view-head"><h1>${title}</h1>${kind?`<button class="primary" data-new="${esc(kind)}">${icon('plus')} Dodaj wpis</button>`:''}</div>
    <div class="filters"><input type="search" placeholder="Filtruj wpisy…" aria-label="Filtruj wpisy">
-   ${many?`<select aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>${kinds.map(k=>`<option value="${k}" ${id===k?'selected':''}>${cats[k][0]} (${pick(items,k).length})</option>`).join('')}</select>`:''}
+   ${many?`<select aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>${kinds.map(k=>`<option value="${k}">${cats[k][0]} (${pick(items,k).length})</option>`).join('')}</select>`:''}
    <select aria-label="Status" class="statuses"><option value="">Każdy status</option>${statuses.map(s=>`<option>${esc(s||'Bez statusu')}</option>`).join('')}</select></div>
    <div class="count muted"></div><div class="panel results"></div>`
   const search=el.querySelector('input'),status=el.querySelector('.statuses'),type=many?el.querySelector('select'):null
+  search.value=saved.search??''
+  const initialKind=saved.kind??id
+  if(type&&kinds.includes(initialKind))type.value=initialKind
+  // Brak statusu ('') i dowolny status (undefined) to dwa różne filtry.
+  const matchesKind=e=>!type?.value||e.kind===type.value
+  if(saved.status!==undefined&&items.some(e=>matchesKind(e)&&statusOf(e)===saved.status)){
+    status.selectedIndex=statuses.indexOf(saved.status)+1
+  }
   function draw(limit=50){
     const selectedStatus=statuses[status.selectedIndex-1]
-    const filtered=lookup(items.filter(e=>(!type?.value||e.kind===type.value)&&(selectedStatus===undefined||(e.status?.trim()||'')===selectedStatus)),search.value,bodies)
+    Object.assign(saved,{search:search.value,kind:type?.value,status:selectedStatus,limit})
+    if(view==='library')el.querySelector('[data-new]').dataset.new=type.value||'notatka'
+    const filtered=lookup(items.filter(e=>matchesKind(e)&&(selectedStatus===undefined||statusOf(e)===selectedStatus)),search.value,bodies)
     el.querySelector('.count').textContent='Liczba wpisów · '+filtered.length
-    el.querySelector('.results').innerHTML=filtered.slice(0,limit).map((e,i)=>view==='trash'?`<div class="row restore"><strong>${esc(e.title)}</strong><button data-restore="${e.id}">${icon('undo-2')} Przywróć</button></div>`:row(e,i,ctx)).join('')||empty(view==='trash'?'Kosz jest pusty.':'Brak pasujących wpisów.')
+    el.querySelector('.results').innerHTML=filtered.slice(0,limit).map((e,i)=>view==='trash'?`<div class="row restore"><strong>${esc(e.title)}</strong><button data-restore="${e.id}">${icon('undo-2')} Przywróć</button></div>`:row(e,i,ctx)).join('')||empty(view==='trash'&&!items.length?'Kosz jest pusty.':'Brak pasujących wpisów.')
     if(filtered.length>limit){
       el.querySelector('.results').insertAdjacentHTML('beforeend',`<button class="more" data-more>Pokaż kolejne ${icon('chevron-down')}</button>`)
       el.querySelector('[data-more]').onclick=()=>draw(limit+50)
     }
     icons()
   }
-  el.querySelector('.filters').oninput=()=>{
-    if(view==='library')el.querySelector('[data-new]').dataset.new=type.value||'notatka'
-    draw()
-  }
-  draw()
+  el.querySelector('.filters').oninput=()=>draw()
+  draw(saved.limit)
 }
 function matchesTimeline(e,filter){
   if(!filter)return true
@@ -133,14 +150,18 @@ function sceneButtons(arr,i){
 }
 export function timeline(el,ctx){
   const modes=['wydarzenie','sesja','konsekwencja']
+  const saved=viewState(ctx.scope,'timeline')
   el.innerHTML=`<div class="view-head"><h1>Oś czasu</h1><button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div>
     <div class="tabbar modes">${modes.map(k=>`<button data-mode="${k}">${cats[k][0]}</button>`).join('')}</div>
     <div class="filters"><input type="search" placeholder="Szukaj sceny lub daty…" aria-label="Szukaj sceny lub daty">
     <select aria-label="Stan"><option value="">Wszystkie</option><option value="open">Otwarte i planowane</option><option value="closed">Zakończone i odwołane</option><option value="unknown">Bez statusu</option><option value="unsorted">Bez kolejności</option></select></div>
     <p class="muted" data-move-hint hidden>Wyczyść wyszukiwanie i filtry, aby zmienić kolejność scen.</p><div class="timeline"></div>`
-  let mode='wydarzenie',moving=false
+  let mode=modes.includes(saved.mode)?saved.mode:modes[0],moving=false
   const list=el.querySelector('.timeline'),search=el.querySelector('input'),state=el.querySelector('select')
+  search.value=saved.search??''
+  state.value=saved.filter??''
   function render(){
+    Object.assign(saved,{mode,search:search.value,filter:state.value})
     const filtered=!!(state.value||search.value.trim())
     const movable=mode==='wydarzenie'&&!filtered
     el.querySelector('[data-move-hint]').hidden=mode!=='wydarzenie'||!filtered

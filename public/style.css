@@ -56,6 +56,7 @@ svg.lucide{width:18px;height:18px;flex-shrink:0;stroke-width:1.7}
 .identity strong,.identity small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .identity strong{font-size:13px}
 .workspace{margin-left:var(--side)}
+.demo-strip{background:#332d25;color:#f1ce95;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:12px;padding:7px}
 .topbar{min-height:74px;padding:0 clamp(20px,3vw,54px);border-bottom:1px solid #27313b;gap:16px;background:#121a21}
 .crumb{font-size:14px;color:#c7cfd5;font-weight:550}
 .crumb>svg{color:var(--muted)}
