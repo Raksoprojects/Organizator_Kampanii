@@ -2,6 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 import { networkInterfaces } from 'node:os'
 import { X509Certificate } from 'node:crypto'
+import { execFile } from 'node:child_process'
 import { existsSync,readFileSync,writeFileSync } from 'node:fs'
 import selfsigned from 'selfsigned'
 import QRCode from 'qrcode'
@@ -10,15 +11,23 @@ import { application } from './app.mjs'
 
 const port=Number(process.env.PORT||4310)
 const lanPort=port+1
-const folder=process.argv.includes('--demo')?'.tmp/demo':'data'
+const folder='data'
 const db=openDB(folder)
 const network=[]
 const handler=application(db,folder,network)
 const loopback=http.createServer(handler)
-loopback.listen(port,'127.0.0.1',()=>console.log('Kroniki • http://127.0.0.1:'+port))
+loopback.listen(port,'127.0.0.1',()=>{
+  const url='http://127.0.0.1:'+port
+  console.log('Kroniki • '+url)
+  if(process.platform==='win32'&&process.argv.includes('--open')){
+    execFile('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true},err=>{
+      if(err)console.log('Otwórz w przeglądarce adres '+url)
+    })
+  }
+})
 loopback.on('error',err=>{console.error(err.message);process.exit(1)})
 const addresses=Object.values(networkInterfaces()).flat().filter(i=>i.family==='IPv4'&&!i.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map(i=>i.address)
-if(addresses.length && !process.argv.includes('--local') && folder==='data'){
+if(addresses.length && !process.argv.includes('--local')){
   const path='data/lan.json'
   let tls=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null
   const previous=tls&&new X509Certificate(tls.cert)
