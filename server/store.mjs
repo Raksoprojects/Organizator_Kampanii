@@ -2,6 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { dateKey,confirmed as fact } from '../public/dates.js'
+import { imagePattern } from './images.mjs'
 
 export const kinds = ['wątek','sesja','wydarzenie','konsekwencja','bn','bg','lokacja','frakcja','przedmiot','stworzenie','sekret','notatka','indeks','źródło','szablon','mapa']
 export const fail = (status, message) => { throw Object.assign(new Error(message), {status}) }
@@ -81,7 +83,7 @@ export function createStore(db) {
     const e=old?{...old}:{id,meta:{},body:'',path:'',aliases:[],tags:[],related:[],date:'',status:'',next:'',order:0}
     if(action==='save'){
       if(old?.deleted) fail(400,'Najpierw przywróć wpis z kosza.')
-      for(const k of ['body','date','status','next','notes','realDate']) if(k in input) {
+      for(const k of ['body','date','status','next','notes','realDate','summary','appearance','development','known','gm']) if(k in input) {
         const value=input[k]
         if(typeof value!=='string'||value.length>8_000_000) fail(400,'Treść jest za długa.')
         e[k]=value
@@ -93,7 +95,28 @@ export function createStore(db) {
         if(!input.meta||typeof input.meta!=='object'||Array.isArray(input.meta)) fail(400,'Metadane powinny być obiektem.')
         e.meta=input.meta
       }
-      if(input.order!==undefined) e.order=Number(input.order)||0
+      if(input.order!==undefined) {
+        e.order=Number(input.order)||0
+        if(!Number.isSafeInteger(e.order)||e.order<0||e.order>1e8)fail(400,'Pozycja musi być nieujemną liczbą całkowitą.')
+      }
+      if(input.images!==undefined){
+        if(!Array.isArray(input.images)||input.images.length>50)fail(400,'Na karcie zmieści się 50 obrazów.')
+        e.images=input.images.map(item=>{
+          if(!imagePattern.test(item?.file))fail(400,'Nieprawidłowy plik obrazu.')
+          return {file:item.file,caption:str(item.caption??'',1024)}
+        })
+      }
+      if(input.reveals!==undefined){
+        if(!Array.isArray(input.reveals)||input.reveals.length>100)fail(400,'Na karcie zmieści się 100 sekretów.')
+        e.reveals=input.reveals.map(item=>({text:str(item?.text,50000),condition:str(item.condition??'',50000),unlocked:item.unlocked===true}))
+      }
+      if(input.markers!==undefined){
+        if(!Array.isArray(input.markers)||input.markers.length>1000)fail(400,'Zbyt wiele pinezek.')
+        e.markers=input.markers.map(m=>{
+          if(![m.x,m.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1))fail(400,'Pinezka poza mapą.')
+          return {x:m.x,y:m.y,label:str(m.label,300),target:str(m.target??''),file:str(m.file,100)}
+        })
+      }
       if(input.pinned!==undefined) e.pinned=!!input.pinned
       for(const k of ['aliases','tags','related']) if(k in input) {
         if(!Array.isArray(input[k])) fail(400,'Nieprawidłowa lista.')
@@ -124,7 +147,7 @@ export function createStore(db) {
       const events=read(scope).filter(e=>e.kind==='wydarzenie'&&!e.deleted)
       const scene=events.find(e=>e.id===id)
       if(!scene)fail(404,'Brak wydarzenia.')
-      const ordered=events.filter(e=>e.order).sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
+      const ordered=events.filter(e=>e.order&&fact(e)===fact(scene)).sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
       const changes=[]
       const set=(e,order)=>{
         if(e.order===order)return
@@ -151,5 +174,50 @@ export function createStore(db) {
       return {changes,version:version()}
     }catch(err){db.exec('ROLLBACK');throw err}
   }
-  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder}
+  function write(scope,input,action,base){
+    const placement=input?.placement
+    if(!placement||placement.mode==='manual'||(action&&action!=='save')){
+      const {id}=save(scope,input,action)
+      return {id,entry:entry(scope,id),version:version()}
+    }
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      if(base!==version())fail(409,'Ktoś zmienił oś czasu. Odśwież ją przed wstawieniem sceny.')
+      const {id}=save(scope,input)
+      const item=entry(scope,id)
+      if(item.kind!=='wydarzenie')fail(400,'Wybierz wydarzenie.')
+      const rows=read(scope).filter(e=>e.kind==='wydarzenie'&&e.id!==id&&e.order&&!e.deleted&&fact(e)===fact(item))
+        .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
+      let at
+      if(placement.mode==='date'){
+        const key=dateKey(item)
+        at=key?rows.findIndex(e=>dateKey(e)>key):-1
+        if(key&&at===-1)at=rows.length
+      }else{
+        const target=rows.findIndex(e=>e.id===placement.target)
+        if(target<0||!['before','after'].includes(placement.mode))fail(400,'Wybierz wydarzenie z określoną pozycją.')
+        at=target+Number(placement.mode==='after')
+      }
+      const changed=new Set([id])
+      const move=(e,order)=>{
+        if(e.order!==order){
+          save(scope,{id:e.id,version:e.version,order})
+          changed.add(e.id)
+        }
+      }
+      if(at<0)move(item,0)
+      else{
+        let next=at===0?1:rows[at-1].order+1
+        move(item,next)
+        for(const row of rows.slice(at)){
+          if(row.order>next)break
+          move(row,++next)
+        }
+      }
+      const changes=[...changed].map(key=>entry(scope,key))
+      db.exec('COMMIT')
+      return {id,entry:changes[0],changes,version:version(),base}
+    }catch(error){db.exec('ROLLBACK');throw error}
+  }
+  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder,write}
 }

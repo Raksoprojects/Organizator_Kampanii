@@ -1,6 +1,7 @@
 import { categories as cats,icon,esc,icons,byTitle,clean } from './common.js'
 import {fold} from './links.js'
 import {panorama} from './panorama.js'
+import {dateKey,confirmed} from './dates.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -33,13 +34,13 @@ export function dashboard(el,ctx) {
   const saved=viewState(scope,'home')
   const world=scope==='world'
   const sessions=pick(entries,'sesja').filter(e=>e.order).sort(order)
-  const last=sessions.filter(e=>e.status==='rozegrana').at(-1)||sessions.at(-1)
+  const last=sessions.filter(confirmed).at(-1)
   const threads=pick(entries,'wątek').sort(recent)
   const active=threads.filter(e=>['aktywny','otwarty'].includes(e.status))
   const effects=pick(entries,'konsekwencja').filter(isOpen).sort(recent)
   const decision=threads.filter(e=>['decyzja MG','nieuchronny','zagrożenie'].includes(e.status))
   const pins=entries.filter(e=>e.pinned).sort(recent)
-  const scenes=pick(entries,'wydarzenie').filter(isOpen).sort(order)
+  const scenes=pick(entries,'wydarzenie').filter(e=>!confirmed(e)&&isOpen(e)).sort(order)
   const tabs=world?[['Ostatnie wpisy',entries.slice().sort(recent),'library'],['Przypięte',pins,'pins']]:[
     ['Aktywne',active,'threads'],['Do rozstrzygnięcia',[...effects,...decision],'effects'],['Przypięte',pins,'pins']]
   el.innerHTML=`<div class="hero"><div class="art">${art}</div>
@@ -51,10 +52,10 @@ export function dashboard(el,ctx) {
     <section class="panel ledger"><div class="box-title row"><h2>${icon(world?'library':'git-branch')}${world?'Baza świata':'Wątki i decyzje'}</h2><button class="bare" title="Dodaj wpis" data-new="${world?'notatka':'wątek'}">${icon('plus')}</button></div>
     <div class="tabbar">${tabs.map(([label,arr],i)=>`<button data-tab="${i}">${label}<span>${arr.length}</span></button>`).join('')}</div>
     <div class="tab-body"></div></section>
-    <div class="stack"><section class="panel ledger"><div class="box-title row"><h2>${icon('history')}${world?'Ostatnie zmiany':'Kolejność scen'}</h2>
+    <div class="stack"><section class="panel ledger"><div class="box-title row"><h2>${icon('history')}${world?'Ostatnie zmiany':'Sugerowany przebieg'}</h2>
     <button class="bare" data-new="${world?'notatka':'wydarzenie'}" title="Dodaj wpis">${icon('plus')}</button></div>
     <div class="mini-time">${(world?entries.filter(e=>e.updated).sort(recent):scenes).slice(0,4).map(e=>`<button data-card="${e.id}"><small>${esc(world?cats[e.kind][2]:e.date||'Data nieustalona')}</small><strong>${esc(e.title)}</strong></button>`).join('')||empty('Brak wpisów do wyświetlenia.')}</div>
-    <button class="more" data-view="${world?'library':'timeline'}">${world?'Przeglądaj bazę':'Pełna oś czasu'} ${icon('arrow-right')}</button></section>
+    <button class="more" data-view="${world?'library':'timeline'}" ${world?'':'data-timeline="wydarzenie"'}>${world?'Przeglądaj bazę':'Pełna oś czasu'} ${icon('arrow-right')}</button></section>
     ${world?'':`<button class="session-plan panel" data-do="plan">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
     </div></div>`
   function select(num) {
@@ -136,8 +137,17 @@ export function catalogue(el,ctx,view,id) {
 function matchesTimeline(e,filter){
   if(!filter)return true
   if(filter==='unsorted')return !e.order
+  if(filter==='sesja'||filter==='wydarzenie')return e.kind===filter
   if(!e.status?.trim())return filter==='unknown'
   return filter===(isOpen(e)?'open':'closed')
+}
+function timelineGroup(e){
+  if(confirmed(e))return 'sesja'
+  return e.kind==='sesja'?'plany':e.kind
+}
+function manualOrder(a,b){
+  if(a.kind!==b.kind)return a.kind==='sesja'?-1:1
+  return order(a,b)
 }
 function sceneButtons(arr,i){
   const entry=arr[i]
@@ -148,56 +158,290 @@ function sceneButtons(arr,i){
   if(!entry.order)return button('append','list-plus','Dodaj na koniec osi czasu')
   return button('before','arrow-up','Przesuń scenę w górę',!i)+button('after','arrow-down','Przesuń scenę w dół',!arr[i+1]?.order)
 }
-export function timeline(el,ctx){
-  const modes=['wydarzenie','sesja','konsekwencja']
-  const saved=viewState(ctx.scope,'timeline')
-  el.innerHTML=`<div class="view-head"><h1>Oś czasu</h1><button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div>
-    <div class="tabbar modes">${modes.map(k=>`<button data-mode="${k}">${cats[k][0]}</button>`).join('')}</div>
-    <div class="filters"><input type="search" placeholder="Szukaj sceny lub daty…" aria-label="Szukaj sceny lub daty">
-    <select aria-label="Stan"><option value="">Wszystkie</option><option value="open">Otwarte i planowane</option><option value="closed">Zakończone i odwołane</option><option value="unknown">Bez statusu</option><option value="unsorted">Bez kolejności</option></select></div>
-    <p class="muted" data-move-hint hidden>Wyczyść wyszukiwanie i filtry, aby zmienić kolejność scen.</p><div class="timeline"></div>`
-  let mode=modes.includes(saved.mode)?saved.mode:modes[0],moving=false
-  const list=el.querySelector('.timeline'),search=el.querySelector('input'),state=el.querySelector('select')
-  search.value=saved.search??''
-  state.value=saved.filter??''
-  function render(){
-    Object.assign(saved,{mode,search:search.value,filter:state.value})
-    const filtered=!!(state.value||search.value.trim())
-    const movable=mode==='wydarzenie'&&!filtered
-    el.querySelector('[data-move-hint]').hidden=mode!=='wydarzenie'||!filtered
-    el.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode))
-    el.querySelector('[data-new]').dataset.new=mode
-    const arr=lookup(pick(ctx.entries,mode).filter(e=>matchesTimeline(e,state.value)),search.value).sort(order)
-    let unplaced=false
-    list.innerHTML=arr.map((e,i)=>{
-      let section=''
-      if(!e.order&&!unplaced){
-        unplaced=true
-        section='<h2>Bez ustalonej kolejności</h2>'
-      }
-      return section+`<div class="moment">
-        <div><small>${e.order?(mode==='sesja'?'Sesja ':'Pozycja ')+e.order:'Bez pozycji'}</small><strong>${esc(e.date||'Brak daty')}</strong></div>
-        <div class="panel"><button data-card="${e.id}"><strong>${esc(e.title)}</strong><small>${esc(clean(e.next||e.meta?.rozdzial||e.notes||'').slice(0,160))}</small></button>
-        ${badge(e)}${movable?sceneButtons(arr,i):''}<button class="bare" data-edit="${e.id}" aria-label="Edytuj kolejność i datę" title="Edytuj kolejność i datę">${icon('pencil')}</button></div></div>`
-    }).join('')||empty('Nie ma tu jeszcze pasujących wpisów.',mode)
-    list.onclick=async event=>{
-      const button=event.target.closest('[data-move]')
-      if(!button||button.disabled||!movable||moving||state.value||search.value.trim())return
-      const i=Number(button.dataset.index),position=button.dataset.move
-      const neighbor=position==='append'?null:arr[i+(position==='before'?-1:1)]
-      moving=true
-      list.setAttribute('aria-busy','true')
-      try{
-        await ctx.reorder(arr[i],neighbor,position)
-      }catch(error){ctx.toast(error.message)}
-      finally{
-        moving=false
-        list.removeAttribute('aria-busy')
-      }
-    }
-    icons()
+function insertionMenu(ctx,events,anchor,position){
+  const pool=events.filter(e=>e.id!==anchor.id)
+  const menu=ctx.dialog('Wstaw wydarzenie',`<div class="tl-choose stack">
+    <select aria-label="Położenie" data-position><option value="before">Przed wydarzeniem</option><option value="after">Po wydarzeniu</option></select>
+    <strong>${esc(anchor.title)}</strong>
+    <button class="primary" data-create-scene>${icon('plus')} Utwórz nowe wydarzenie</button>
+    ${pool.length?`<label>Przenieś istniejące wydarzenie<input type="search" placeholder="Szukaj po nazwie lub dacie…"></label>
+    <div class="tl-options"></div>`:''}
+    <p class="error" role="alert"></p></div>`)
+  const side=menu.querySelector('[data-position]')
+  side.value=position
+  menu.querySelector('[data-create-scene]').onclick=()=>{
+    menu.close()
+    ctx.insert(anchor,side.value)
   }
-  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()})
-  el.querySelector('.filters').oninput=render
-  render()
+  if(!pool.length)return
+  const search=menu.querySelector('input'),options=menu.querySelector('.tl-options')
+  let hits
+  function show(limit=40){
+    hits=lookup(pool,search.value)
+    options.innerHTML=hits.slice(0,limit).map((e,i)=>`<button data-place="${i}"><strong>${esc(e.title)}</strong>
+      <small>${e.order?'Pozycja '+esc(e.order):'Bez pozycji'}${e.date?' · '+esc(e.date):''}</small></button>`).join('')||
+      '<p class="muted">Brak pasujących wydarzeń.</p>'
+    if(hits.length>limit){
+      options.insertAdjacentHTML('beforeend','<button data-more>Pokaż kolejne</button>')
+      options.querySelector('[data-more]').onclick=()=>show(limit+40)
+    }
+  }
+  search.oninput=()=>{show();options.scrollTop=0}
+  options.onclick=async ev=>{
+    const button=ev.target.closest('[data-place]')
+    if(!button||menu.hasAttribute('aria-busy'))return
+    const form=menu.querySelector('.tl-choose')
+    form.inert=true
+    menu.setAttribute('aria-busy','true')
+    try{
+      await ctx.place(hits[Number(button.dataset.place)],anchor,side.value)
+      menu.close()
+    }catch(error){
+      menu.querySelector('.error').textContent=error.message
+    }finally{
+      menu.removeAttribute('aria-busy')
+      form.inert=false
+    }
+  }
+  show()
+}
+function scenePreview(entry,index){
+  const links=new Set(index?.links.get(entry.id))
+  for(const key of index?.backlinks.get(entry.id)||[])links.add(key)
+  const connected=[]
+  for(const key of links){
+    const target=index?.byId.get(key)
+    if(target)connected.push(`<button data-card="${esc(target.id)}">${icon(cats[target.kind][1])}<span>${esc(target.title)}</span></button>`)
+    if(connected.length===6)break
+  }
+  const lines=entry.body?.slice(0,1600).split(/\r?\n/)||[]
+  const excerpt=clean(entry.next||lines.find(s=>/^\s*[\p{L}\p{N}\[*-]/u.test(s)&&!/^[-*\s]+$/.test(s))||'')
+  return `<button class="tl-open" data-card="${esc(entry.id)}">
+    <small>${esc(entry.date||entry.realDate||'Brak daty')}</small>
+    <strong>${esc(entry.title)}</strong>
+    ${excerpt?`<span>${esc(excerpt.slice(0,240))}${excerpt.length>240?'…':''}</span>`:''}
+    <b>Otwórz kartę ${icon('arrow-up-right')}</b></button>
+    <div class="tl-related"><small>Powiązania · ${links.size}</small>
+    ${connected.join('')||'<p class="muted">Brak powiązanych wpisów.</p>'}
+    ${links.size>connected.length?`<button data-card="${esc(entry.id)}">Zobacz wszystkie powiązania</button>`:''}</div>`
+}
+function slot(i,position){
+  const label=position==='before'?'Wstaw przed pierwszym wydarzeniem':'Wstaw po wydarzeniu'
+  return `<div class="tl-slot"><button data-insert="${position}" data-index="${i}" title="${label}" aria-label="${label}">
+    <span aria-hidden="true">+</span> Wstaw</button></div>`
+}
+function sceneRow(entries,i,movable){
+  const e=entries[i],ordered=movable&&e.order
+  const type=e.kind==='sesja'?'Sesja':e.kind==='wydarzenie'&&confirmed(e)?'Wydarzenie':'Pozycja'
+  const label=e.order?type+' '+e.order:type==='Pozycja'?'Bez pozycji':type+' bez numeru'
+  const details=clean(e.next||e.meta?.rozdzial||e.notes||'').slice(0,130)
+  const state=e.kind==='wydarzenie'&&!e.status?.trim()?'<span class="badge">propozycja</span>':badge(e)
+  return `${ordered&&!i?slot(i,'before'):''}<div class="moment">
+    <button data-point="${i}" tabindex="-1" aria-label="Podgląd · ${esc(e.title)}" title="Pokaż podgląd"></button>
+    <div class="panel">
+      <button data-card="${esc(e.id)}"><small>${esc(label)} · ${esc(clean(e.date||e.realDate||'Brak daty'))}</small>
+      <strong>${esc(e.title)}</strong>${details?`<small>${esc(details)}</small>`:''}</button>
+      ${state}${movable?sceneButtons(entries,i):''}<button class="bare" data-edit="${esc(e.id)}" aria-label="Edytuj kolejność i datę" title="Edytuj kolejność i datę">${icon('pencil')}</button>
+    </div></div>${ordered?slot(i,'after'):''}`
+}
+export function timeline(el,ctx){
+  const modes={sesja:'Kronika',wydarzenie:'Sugerowany przebieg',plany:'Plany sesji',konsekwencja:'Konsekwencje'}
+  const selection=viewState(ctx.scope,'timeline')
+  el.innerHTML=`<div class="view-head tl-head"><h1>Oś czasu</h1><div class="row">
+    <button data-history="sesja">${icon('book-open')} Dodaj rozegraną sesję</button>
+    <button class="primary" data-history="wydarzenie" title="Dodaj potwierdzone wydarzenie">${icon('plus')} Dodaj fakt</button>
+    <button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div></div>
+    <div class="tabbar modes tl-modes">${Object.entries(modes).map(([k,label])=>`<button data-mode="${k}">${label}</button>`).join('')}</div>
+    <div class="filters tl-filters"><input type="search" placeholder="Szukaj sceny lub daty…" aria-label="Szukaj sceny lub daty">
+    <select aria-label="Stan"></select>
+    <select aria-label="Sortowanie" data-sort><option value="manual">Kolejność ręczna</option><option value="date">Według daty</option></select></div>
+    <p class="muted" data-move-hint hidden></p>
+    <div class="tl-shell">
+      <nav class="tl-nav" aria-label="Nawigacja po osi czasu">
+        <button data-step="-1" title="Poprzedni wpis (↑)" aria-label="Poprzedni wpis">${icon('chevron-up')}</button>
+        <button data-step="1" title="Następny wpis (↓)" aria-label="Następny wpis">${icon('chevron-down')}</button>
+        <button data-jump title="Przejdź do bieżącego wpisu"><small></small><span></span></button>
+        <button data-preview aria-label="Podgląd wpisu" aria-expanded="false" aria-controls="tl-preview" title="Podgląd wpisu">${icon('eye')}</button>
+        <button data-filter title="Wróć do filtrów" aria-label="Wróć do filtrów">${icon('list-filter')}</button>
+      </nav>
+      <div class="tl-columns"><div class="timeline"></div><aside class="tl-preview panel" id="tl-preview" aria-label="Podgląd wpisu"></aside></div>
+    </div>`
+  const find=s=>el.querySelector(s)
+  const root=find('.tl-shell'),list=find('.timeline'),search=find('input'),state=find('select'),sort=find('[data-sort]')
+  const preview=find('.tl-preview'),nav=find('.tl-nav'),toggle=find('[data-preview]'),hint=find('[data-move-hint]')
+  const keys=new Map()
+  function dateOf(e){
+    if(!keys.has(e))keys.set(e,dateKey(e)||'')
+    return keys.get(e)
+  }
+  function chronologically(a,b){
+    const x=dateOf(a),y=dateOf(b)
+    if(x===y)return manualOrder(a,b)
+    if(!x||!y)return x?-1:1
+    return x>y?1:-1
+  }
+  let mode,saved
+  let entries=[],nodes=[],active=-1,movable=false,moving=false
+  function activate(key){
+    mode=selection.mode=Object.hasOwn(modes,key)?key:'sesja'
+    saved=viewState(ctx.scope,'timeline',mode)
+    search.value=saved.search??''
+    state.innerHTML='<option value="">Wszystkie</option>'+(mode==='sesja'
+      ?'<option value="sesja">Rozegrane sesje</option><option value="wydarzenie">Potwierdzone wydarzenia</option>'
+      :'<option value="open">Otwarte i planowane</option><option value="closed">Zakończone i odwołane</option><option value="unknown">Bez statusu</option>')+
+      '<option value="unsorted">Bez kolejności</option>'
+    state.value=saved.filter??''
+    sort.value=saved.sort??'manual'
+    el.querySelectorAll('[data-mode]').forEach(b=>{
+      b.classList.toggle('selected',b.dataset.mode===mode)
+      b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+    })
+    el.querySelectorAll('[data-history]').forEach(b=>b.hidden=mode!=='sesja')
+    const add=find('.tl-head [data-new]')
+    add.hidden=mode==='sesja'
+    add.dataset.new=mode==='plany'?'sesja':mode
+    render()
+  }
+  function render(){
+    Object.assign(saved,{search:search.value,filter:state.value,sort:sort.value})
+    const byDate=sort.value==='date'
+    movable=mode==='wydarzenie'&&!byDate&&!state.value&&!search.value.trim()
+    hint.hidden=mode!=='wydarzenie'||movable
+    hint.textContent=byDate?'Aby przestawiać i wstawiać sceny, wybierz kolejność ręczną i wyczyść filtry.':'Wyczyść wyszukiwanie i filtry, aby zmienić kolejność scen.'
+    const source=ctx.entries.filter(e=>timelineGroup(e)===mode&&matchesTimeline(e,state.value))
+    entries=lookup(source,search.value).sort(byDate?chronologically:manualOrder)
+    let unplaced=false
+    list.innerHTML=entries.map((e,i)=>{
+      let section=''
+      if(mode==='sesja'&&!byDate){
+        if(e.kind!==entries[i-1]?.kind)section=e.kind==='sesja'?'<h2>Rozegrane sesje</h2>':'<h2>Potwierdzone wydarzenia</h2>'
+      }else if(!unplaced&&!(byDate?dateOf(e):e.order)){
+        unplaced=true
+        section=byDate?'<h2>Bez rozpoznanej daty</h2>':'<h2>Bez ustalonej kolejności</h2>'
+      }
+      return section+sceneRow(entries,i,movable)
+    }).join('')||empty(mode==='sesja'&&!search.value&&!state.value
+      ?'Kronika obejmuje rozegrane sesje i potwierdzone wydarzenia. Plany znajdziesz w pozostałych zakładkach.'
+      :'Nie ma tu jeszcze pasujących wpisów.')
+    nodes=list.querySelectorAll('.moment')
+    nav.hidden=preview.hidden=!entries.length
+    active=-1
+    if(entries.length)select(Math.max(0,entries.findIndex(e=>e.id===saved.current)))
+    else preview.replaceChildren()
+    window.lucide.createIcons({root:el})
+  }
+  function select(i){
+    if(i===active||!entries[i])return
+    if(active>=0){
+      const old=nodes[active].querySelector('[data-point]')
+      old.removeAttribute('aria-current')
+      old.tabIndex=-1
+    }
+    active=i
+    saved.current=entries[i].id
+    const point=nodes[i].querySelector('[data-point]')
+    point.setAttribute('aria-current','step')
+    point.tabIndex=0
+    nav.querySelector('[data-step="-1"]').disabled=i===0
+    nav.querySelector('[data-step="1"]').disabled=i===entries.length-1
+    nav.querySelector('small').textContent=`${i+1} / ${entries.length}`
+    nav.querySelector('span').textContent=entries[i].title
+    preview.innerHTML=scenePreview(entries[i],ctx.index)
+    preview.scrollTop=0
+    window.lucide.createIcons({root:preview})
+  }
+  function expand(show){
+    preview.classList.toggle('is-open',show)
+    toggle.setAttribute('aria-expanded',String(show))
+  }
+  function topSpace(){
+    return nav.offsetHeight+(toggle.offsetWidth?preview.offsetHeight:0)+12
+  }
+  let jumpY
+  function jump(i){
+    if(!nodes[i])return
+    select(i)
+    const node=nodes[i]
+    node.querySelector('[data-point]').focus({preventScroll:true})
+    if(node.offsetHeight)window.scrollBy(0,node.getBoundingClientRect().top-topSpace())
+    jumpY=window.scrollY
+  }
+  nav.onclick=ev=>{
+    const button=ev.target.closest('button')
+    if(!button)return
+    if(button===toggle)expand(!preview.classList.contains('is-open'))
+    else if(button.hasAttribute('data-filter')){
+      search.focus({preventScroll:true})
+      el.scrollIntoView?.({block:'start'})
+    }else jump(active+Number(button.dataset.step||0))
+  }
+  root.onkeydown=ev=>{
+    if(ev.altKey||ev.ctrlKey||ev.metaKey||!ev.target.closest('.tl-nav,[data-point],.moment [data-card]'))return
+    const focused=ev.target.closest('.moment')?.querySelector('[data-point]')
+    const i=focused?Number(focused.dataset.point):active
+    const target={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:entries.length-1}[ev.key]
+    if(typeof target==='number'){ev.preventDefault();jump(target)}
+  }
+  list.onclick=async event=>{
+    const button=event.target.closest('button')
+    if(!button||button.disabled)return
+    if(button.hasAttribute('data-point')){
+      expand(true)
+      jump(Number(button.dataset.point))
+      return
+    }
+    if(!movable||moving||state.value||search.value.trim()||sort.value!=='manual')return
+    const i=Number(button.dataset.index)
+    if(button.dataset.insert)return insertionMenu(ctx,entries,entries[i],button.dataset.insert)
+    const position=button.dataset.move
+    if(!position)return
+    const neighbor=position==='append'?null:entries[i+(position==='before'?-1:1)]
+    moving=true
+    list.setAttribute('aria-busy','true')
+    try{
+      await ctx.reorder(entries[i],neighbor,position)
+    }catch(error){ctx.toast(error.message)}
+    finally{
+      moving=false
+      list.removeAttribute('aria-busy')
+    }
+  }
+  // Czytamy położenie tylko kilku wierszy i odświeżamy podgląd dopiero po zmianie sceny.
+  let frame
+  function follow(){
+    frame=null
+    if(!root.isConnected||!nodes.length||window.scrollY===jumpY)return
+    jumpY=undefined
+    const line=topSpace()+52
+    let lo=0,hi=nodes.length
+    while(lo<hi){
+      const mid=(lo+hi)>>1
+      if(nodes[mid].getBoundingClientRect().top<=line)lo=mid+1
+      else hi=mid
+    }
+    const page=el.ownerDocument.documentElement
+    const atEnd=page.scrollHeight>window.innerHeight&&window.scrollY+window.innerHeight>=page.scrollHeight-2
+    select(atEnd?nodes.length-1:Math.max(0,lo-1))
+  }
+  function schedule(){
+    if(frame!=null)return
+    if(window.requestAnimationFrame)frame=window.requestAnimationFrame(follow)
+    else follow()
+  }
+  if(el.isConnected){
+    window.addEventListener('scroll',schedule,{passive:true})
+    const watcher=new window.MutationObserver(()=>{
+      if(root.isConnected)return
+      watcher.disconnect()
+      window.removeEventListener('scroll',schedule)
+      if(frame!=null)window.cancelAnimationFrame(frame)
+    })
+    watcher.observe(el,{childList:true})
+    if(el.parentNode)watcher.observe(el.parentNode,{childList:true})
+  }
+  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>activate(b.dataset.mode))
+  find('[data-history="sesja"]').onclick=()=>ctx.create('sesja',{status:'rozegrana'})
+  find('[data-history="wydarzenie"]').onclick=()=>ctx.create('wydarzenie',{status:'potwierdzone'})
+  find('.filters').oninput=render
+  activate(ctx.timelineMode??selection.mode)
 }

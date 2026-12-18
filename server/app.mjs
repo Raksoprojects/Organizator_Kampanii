@@ -3,6 +3,7 @@ import { join, extname, basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { createStore,fail } from './store.mjs'
 import { createAuth,plainFragment } from './auth.mjs'
+import { saveImage,imagePattern } from './images.mjs'
 
 const vendors = {
   '/icons.js':'lucide/dist/umd/lucide.min.js',
@@ -12,7 +13,7 @@ for (const part of ['latin','latin-ext']) {
   vendors['/inter-'+part+'.woff2']='@fontsource-variable/inter/files/inter-'+part+'-wght-normal.woff2'
   vendors['/serif-'+part+'.woff2']='@fontsource/cormorant-garamond/files/cormorant-garamond-'+part+'-600-normal.woff2'
 }
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.pdf':'application/pdf'}
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.pdf':'application/pdf','.jpg':'image/jpeg','.webp':'image/webp','.gif':'image/gif'}
 async function payload(req){
   if(req.headers['content-type']!=='application/json' || req.headers['x-kroniki']!=='1') fail(400,'Oczekiwano żądania aplikacji.')
   const chunks=[]
@@ -86,6 +87,11 @@ export function application(db,folder,network=[]) {
       if(user.role!=='gm') fail(403,'Tylko dla MG.')
       const scope=post?data.scope:url.searchParams.get('scope')
       if(!post) switch(route){
+        case '/api/image':{
+          const name=url.searchParams.get('file')
+          if(!imagePattern.test(name))fail(404,'Nieprawidłowy adres obrazu.')
+          return file(join(folder,'files',name))
+        }
         case '/api/campaigns':return json(store.campaigns())
         case '/api/network':return json(network)
         case '/api/players':return json(auth.players(user))
@@ -112,10 +118,8 @@ export function application(db,folder,network=[]) {
       if(post) switch(route) {
         case '/api/campaign':return json(store.changeCampaign(data))
         case '/api/reorder':return json(store.reorder(scope,data))
-        case '/api/entry':{
-          const {id}=store.save(scope,data.entry,data.action)
-          return json({id,version:store.version(),entry:store.entry(scope,id)})
-        }
+        case '/api/entry':return json(store.write(scope,data.entry,data.action,data.base))
+        case '/api/image':return json(saveImage(folder,data.image))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
         case '/api/remove':return json(auth.removePlayer(user,data.id))

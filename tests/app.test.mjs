@@ -4,15 +4,22 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { application } from '../server/app.mjs'
+import { mkdirSync,mkdtempSync,rmSync } from 'node:fs'
+import { resolve,sep } from 'node:path'
 
 const owner = { login: 'Mistrz', password: 'hasło do testów MG' }
 
 async function fixture(t) {
   const db = new DatabaseSync(':memory:')
-  const server = createServer(application(db, '.tmp'))
+  const tmp=resolve('.tmp')
+  mkdirSync(tmp,{recursive:true})
+  const folder=mkdtempSync(tmp+sep+'app-tests-')
+  const server = createServer(application(db, folder))
   t.after(async () => {
     await new Promise(resolve => server.close(resolve))
     db.close()
+    assert.ok(folder.startsWith(tmp+sep+'app-tests-'))
+    rmSync(folder,{recursive:true,force:true})
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -39,6 +46,7 @@ async function fixture(t) {
       return result
     }
     return {
+      file: file => fetch(origin + '/api/image?file='+encodeURIComponent(file),{headers:{cookie}}),
       get: (path, status) => request(path, undefined, status),
       post: request,
       state: scope => request('state?scope=' + scope),
@@ -144,6 +152,16 @@ test('podgląd, publikacja tylko wybranemu graczowi i cofnięcie dostępu do mig
     return { ...session, id: account.id }
   }
   const one = await player('Anna'), two = await player('Jan')
+  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+  await one.post('image',{image},403)
+  await gm.post('image',{image:'data:image/png;base64,aW52YWxpZA=='},400)
+  const photo=await gm.post('image',{image})
+  assert.match(photo.file,/^[a-f0-9]{64}\.png$/)
+  assert.deepEqual(await gm.post('image',{image}),photo)
+  assert.equal((await one.file(photo.file)).status,403)
+  const binary=await gm.file(photo.file)
+  assert.equal(binary.headers.get('content-type'),'image/png')
+  assert.deepEqual(Buffer.from(await binary.arrayBuffer()),Buffer.from(image.split(',')[1],'base64'))
   const { id: campaignId } = await gm.post('campaign', { name: 'Północ' })
   const { id: entryId } = await gm.save(campaignId, {
     kind: 'lokacja', title: 'Tajny port', body: 'Kamienna brama.\n> [!sekret] Ukryte przejście.'

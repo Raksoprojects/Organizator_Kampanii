@@ -7,10 +7,13 @@ import {mountGraph} from './graph.js'
 import {shareEntry,showPlayers,showInbox} from './sharing.js'
 import {planSession} from './planner.js'
 import {showReview} from './review.js'
+import {confirmed} from './dates.js'
+import {atlas} from './atlas.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
 let view='home',id='',timer
+let timelineMode
 const demo=location.port==='4312' && location.hostname==='127.0.0.1'
 const brand=`<div class="brand"><img src="/seal.svg" alt=""><div>Kroniki<small>STAREGO ŚWIATA</small></div></div>`
 const nav=[
@@ -64,7 +67,7 @@ function update(state){
   bodies={get(key){
     if(!memo.has(key)){
       const e=index.byId.get(key)
-      memo.set(key,e?fold([e.body,e.notes,e.next,e.path,JSON.stringify(e.meta)].join(' ')):'')
+      memo.set(key,e?fold([e.body,e.notes,e.next,e.path,e.summary,e.appearance,e.known,e.gm,e.development,JSON.stringify(e.reveals),JSON.stringify(e.meta)].join(' ')):'')
     }
     return memo.get(key)
   }}
@@ -83,18 +86,31 @@ async function followHash(){
 }
 async function save(e,patch,action='save'){
   const origin=scope
-  const result=await api('/api/entry',{scope,entry:{...patch,id:e.id,version:e.version},action})
+  const result=await api('/api/entry',{scope,entry:{...patch,id:e.id,version:e.version},action,base:version})
   if(origin!==scope)throw new Error('Zapisano w poprzednio otwartej kampanii.')
-  if(result.entry&&version+1===result.version){
+  if(result.changes&&result.base===version){
+    const changed=new Map(result.changes.map(row=>[row.id,row]))
+    update({version:result.version,entries:[...entries.filter(row=>!changed.has(row.id)),...changed.values(),...trash]})
+  }else if(result.entry&&version+1===result.version){
     const rows=[...entries,...trash].filter(row=>row.id!==result.id)
     if(!result.entry.deleted||result.entry.scope===scope)rows.push(result.entry)
     update({version:result.version,entries:rows})
   }else await load(scope)
   return result.id
 }
+async function upload(file){
+  if(file.size>8388608)throw Error('Zdjęcie może zajmować najwyżej 8 MiB.')
+  const image=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result)
+    reader.onerror=()=>reject(Error('Nie udało się odczytać obrazu.'))
+    reader.readAsDataURL(file)
+  })
+  return (await api('/api/image',{image})).file
+}
 function edit(entry){
   const origin=scope
-  editor(entry,{scope,entries,index,save:async patch=>{
+  editor(entry,{scope,entries,index,upload,save:async patch=>{
     if(scope!==origin)throw new Error('Zmieniła się kampania. Zapis został wstrzymany.')
     const key=await save(entry,patch)
     go('entry',key)
@@ -105,7 +121,30 @@ function create(kind,initial={}){
   edit({kind,...next,...initial})
 }
 function context(){
-  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,
+  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,
+    atlas:e=>atlas(e,context()),
+    persist:async(e,patch)=>{
+      const key=await save(e,patch)
+      const y=window.scrollY
+      draw()
+      window.scrollTo(0,y)
+      return index.byId.get(key)
+    },
+    insert:(anchor,mode)=>create('wydarzenie',{status:confirmed(anchor)?'potwierdzone':'planowane',placement:{mode,target:anchor.id}}),
+    place:async(e,anchor,mode)=>{
+      await save(e,{placement:{mode,target:anchor.id}})
+      if(view==='timeline')draw()
+    },
+    unlock:async(e,i)=>{
+      const reveals=e.reveals.map((r,j)=>i===j?{...r,unlocked:!r.unlocked}:r)
+      try{
+        await save(e,{reveals})
+        const y=window.scrollY
+        draw()
+        window.scrollTo(0,y)
+        toast(reveals[i].unlocked?'Odblokowano dla MG. Gracze nie otrzymali tekstu.':'Sekret zamknięty. Udostępnieniami zarządzasz w panelu graczy.')
+      }catch(err){notice(err)}
+    },
     reorder:async(e,neighbor,position)=>{
       const origin=scope
       const result=await api('/api/reorder',{scope,id:e.id,target:neighbor?.id,position,base:version})
@@ -221,7 +260,7 @@ function draw(){
   if(view==='home')dashboard(el,ctx)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
-  else if(view==='timeline')timeline(el,ctx)
+  else if(view==='timeline'){timelineMode=undefined;timeline(el,ctx)}
   else if(view==='review')showReview(el,ctx)
   else if(view==='graph'){
     el.innerHTML='<h1>Mapa powiązań</h1><div id="map"></div>'
@@ -235,7 +274,10 @@ app.addEventListener('click',async e=>{
   if(!btn)return
   const {do:what,view:dest,card,new:kind,edit:key,restore}=btn.dataset
   try{
-    if(dest)return go(dest)
+    if(dest){
+      if(dest==='timeline')timelineMode=btn.dataset.timeline
+      return go(dest)
+    }
     if(card)return go('entry',card)
     if(kind)return create(kind)
     if(key)return edit(index.byId.get(key))
