@@ -1,0 +1,43 @@
+dialog.pl-dialog { width: min(940px, 94vw) }
+.pl-dialog .pl-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
+.pl-dialog .pl-columns > section { min-width: 0 }
+.pl-dialog .pl-columns select { max-width: 62% }
+.pl-dialog .pl-columns h3 { line-height: 42px }
+.pl-dialog .pl-source, .pl-dialog .pl-plan {
+  margin-top: 10px;
+  max-height: min(44dvh, 26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  background: #10181f;
+  border-radius: 9px;
+  scrollbar-width: thin;
+}
+.pl-dialog .pl-source button, .pl-dialog .pl-plan .row {
+  width: 100%;
+  text-align: left;
+  gap: 4px;
+  padding: 10px 12px;
+  background: none;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.pl-dialog .pl-source button:hover { background: #ffffff08 }
+.pl-dialog .pl-source button[aria-pressed=true] { background: #deae6812; color: var(--gold) }
+.pl-dialog .pl-source button:focus-visible { outline-offset: -2px }
+.pl-dialog .pl-source button:last-child, .pl-dialog .pl-plan .row:last-child { border-bottom: none }
+.pl-dialog .pl-source small { display: block; font-size: 12px; font-weight: 400; margin-top: 4px }
+.pl-dialog .pl-plan h3 { padding-left: 12px; color: var(--gold); border-bottom: 1px solid var(--edge) }
+.pl-dialog .pl-plan .row { font-size: 13px; padding: 8px 6px 8px 12px; gap: 0 }
+.pl-dialog .pl-plan button:disabled { opacity: .25 }
+.pl-dialog .pl-columns span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.pl-dialog .pl-columns p { font-size: 13px; padding: 14px }
+.pl-dialog footer { flex-wrap: wrap; justify-content: space-between }
+@media (max-width: 700px) {
+  .pl-dialog .pl-columns { grid-template-columns: 100%; gap: 8px }
+  .pl-dialog .pl-source, .pl-dialog .pl-plan { max-height: 26dvh; overscroll-behavior: auto }
+  .pl-dialog .pl-plan { margin-top: 0 }
+  .pl-dialog .pl-plan .bare { min-height: 40px }
+  .pl-dialog footer button { width: 100% }
+}

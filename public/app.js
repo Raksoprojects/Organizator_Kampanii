@@ -5,6 +5,8 @@ import {editor} from './editor.js'
 import {showEntry} from './detail.js'
 import {mountGraph} from './graph.js'
 import {shareEntry,showPlayers,showInbox} from './sharing.js'
+import {planSession} from './planner.js'
+import {showReview} from './review.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -19,6 +21,7 @@ const nav=[
   ['graph','network','Mapa powiązań'],
   ['library','library','Biblioteka'],
   ['pins','pin','Przypięte'],
+  ['review','link-2-off','Brakujące linki'],
   ['players','users','Gracze i dostęp'],
   ['trash','trash-2','Kosz']
 ]
@@ -214,6 +217,7 @@ function draw(){
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline')timeline(el,ctx)
+  else if(view==='review')showReview(el,ctx)
   else if(view==='graph'){
     el.innerHTML='<h1>Mapa powiązań</h1><div id="map"></div>'
     const focus=index.byId.get(id)||entries.find(e=>e.pinned)||entries.find(e=>e.kind==='wątek'&&e.status==='aktywny')||entries[0]
@@ -236,6 +240,7 @@ app.addEventListener('click',async e=>{
       case 'campaign':app.classList.remove('expanded');return chooseCampaign()
       case 'search':return search()
       case 'new':return chooseType()
+      case 'plan':return planSession(context())
       case 'back':return history.state?.previous?history.back():go('home')
       case 'logout':await api('/api/logout',{});location.reload();return
     }

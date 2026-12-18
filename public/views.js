@@ -48,7 +48,7 @@ export function dashboard(el,ctx) {
     <button class="bare" data-new="${world?'notatka':'wydarzenie'}" title="Dodaj wpis">${icon('plus')}</button></div>
     <div class="mini-time">${(world?entries.filter(e=>e.updated).sort(recent):scenes).slice(0,4).map(e=>`<button data-card="${e.id}"><small>${esc(world?cats[e.kind][2]:e.date||'Data nieustalona')}</small><strong>${esc(e.title)}</strong></button>`).join('')||empty('Brak wpisów do wyświetlenia.')}</div>
     <button class="more" data-view="${world?'library':'timeline'}">${world?'Przeglądaj bazę':'Pełna oś czasu'} ${icon('arrow-right')}</button></section>
-    ${world?'':`<button class="session-plan panel" data-new="sesja">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
+    ${world?'':`<button class="session-plan panel" data-do="plan">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
     </div></div>`
   function select(num) {
     el.querySelectorAll('[data-tab]').forEach((b,i)=>b.classList.toggle('selected',i===num))

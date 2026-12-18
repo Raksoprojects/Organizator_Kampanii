@@ -214,7 +214,7 @@ dialog::backdrop{background:#050a10b8;backdrop-filter:blur(4px)}
   .moment .panel .badge{display:none}
   .gate{margin:0 auto}
   .access{justify-items:center}
-  .cover svg{width:310%;left:-143%}
+  .cover svg{width:calc(100% + 80dvh);left:calc(-22vw - 1dvh)}
   .tabbar{gap:15px}
   .tabbar button{font-size:11.5px}
   .sigil{width:34px;height:34px}

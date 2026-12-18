@@ -1,0 +1,54 @@
+.review-results { overflow: hidden; scroll-margin-top: 16px }
+.review-results article + article { border-top: 1px solid var(--edge) }
+.review-target, .review-cards > button {
+  width: 100%;
+  justify-content: flex-start;
+  background: none;
+  border: 0;
+  text-align: left;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.review-target {
+  padding: 15px 22px;
+  border-radius: 0;
+}
+.review-target:focus-visible { outline-offset: -3px }
+.review-target[aria-expanded="true"] { background: #e1b2730c }
+.review-target > svg, .review-cards > button > svg:last-child { color: var(--muted) }
+.review-target[aria-expanded="true"] > svg, .review-cards > button > svg:first-child { color: var(--gold) }
+.review-name, .review-cards > button span { flex: 1; min-width: 0 }
+.review-name strong { font-size: 14px; font-weight: 590 }
+.review-name small, .review-cards small { display: block; font-size: 12px; font-weight: 430; margin-top: 4px }
+.review-detail {
+  background: #141d25;
+  border-top: 1px solid var(--edge);
+  padding: 20px 24px 20px 74px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+}
+.review-detail .primary { justify-self: start }
+.review-cards > div { flex-wrap: wrap; justify-content: space-between; margin-bottom: 5px }
+.review-cards > div strong { font-weight: 600 }
+.review-cards > button { padding: 10px 12px; gap: 11px }
+.review-cards > button b { font-weight: 520 }
+.review-footer { margin-top: 14px; display: flex; justify-content: flex-end; color: var(--muted); font-size: 12px }
+.review-pages { gap: 5px; font-size: 12px; font-variant-numeric: tabular-nums }
+.review-pages span { margin-right: 7px }
+.review-pages button { padding: 8px; width: 38px; min-height: 38px }
+@media (max-width: 760px) {
+  .review .filters input, .review .filters select { font-size: 16px }
+  .review-target { gap: 10px; padding: 14px }
+  .review-detail { padding: 15px }
+  .review-cards > button { padding: 10px 0 }
+  .review-pages button { width: 42px; min-height: 42px }
+}
+@media (max-width: 460px) {
+  .review-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px }
+  .review-target .sigil { display: none }
+  .review-target .badge { max-width: none; justify-self: start }
+  .review-target > svg { grid-area: 1 / 2 / 3 }
+  .review-detail .primary { width: 100% }
+}
