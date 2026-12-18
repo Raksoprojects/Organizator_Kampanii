@@ -1,0 +1,14 @@
+/data/
+/.tmp/
+/.cache/
+/node_modules/
+/.env*
+*.sqlite*
+*.log
+*.pem
+*.key
+*.pfx
+*.zip
+*.bak
+.DS_Store
+Thumbs.db
