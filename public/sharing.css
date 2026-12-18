@@ -1,0 +1,140 @@
+.sh-admin, .sh-inbox, .sh-form, .sh-columns, .sh-columns > *, .sh-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sh-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 26%, 345px);
+  gap: 20px;
+  align-items: start;
+}
+.sh-between, .sh-actions, .sh-choices {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.sh-admin :is(h1, h2, p), .sh-inbox :is(h1, h2), .sh-form :is(h2, p) { margin: 0; }
+.sh-admin .sh-card, .sh-inbox .sh-card, .sh-form .sh-card {
+  padding: clamp(16px, 2vw, 26px);
+  background-color: #182129;
+  border: 1px solid #303a45;
+  border-radius: 12px;
+}
+.sh-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.6rem;
+  line-height: 1.12;
+}
+.sh-card h2 svg, .sh-card .sh-address summary, .sh-source summary { color: #deae68; }
+.sh-card .sh-count {
+  font: 500 .78rem Inter, sans-serif;
+  color: #99a6b1;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #10161c;
+}
+.sh-card select {
+  width: auto;
+  max-width: 100%;
+  font-size: .86rem;
+}
+.sh-admin .sh-empty { margin-top: 15px; }
+.sh-card .muted, .sh-form .muted, .sh-error { font-size: .875rem; line-height: 1.55; }
+.sh-user, .sh-grant {
+  border-top: 1px solid #303a45;
+  padding: 15px 0;
+}
+.sh-user:first-of-type, .sh-grant:first-child { margin-top: 16px; }
+.sh-user:last-child, .sh-grant:last-child { padding-bottom: 0; }
+.sh-user strong, .sh-grant details { min-width: 0; flex: 1; }
+.sh-user button, .sh-grant button {
+  flex-shrink: 0;
+  padding: 9px 11px;
+  font-size: .81rem;
+}
+.sh-user .sh-avatar {
+  width: 35px;
+  height: 35px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #deae68;
+  background: #deae6814;
+  border: 1px solid #deae6838;
+}
+.sh-admin .sh-grant { align-items: start; }
+.sh-grant summary, .sh-source summary, .sh-address summary { cursor: pointer; }
+.sh-grant summary:hover { color: #deae68; }
+.sh-grant summary span { display: block; margin-top: 4px; font-size: .8rem; }
+.sh-address summary, .sh-source summary { font-size: .89rem; }
+.sh-address img {
+  display: block;
+  margin: 16px auto;
+  width: min(100%, 188px);
+  height: auto;
+  border: 7px solid white;
+  border-radius: 7px;
+}
+.sh-address code {
+  display: block;
+  margin-top: 10px;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: #99a6b1;
+}
+.sh-inbox { max-width: 800px; margin: 0 auto; width: 100%; }
+.sh-inbox h2 { margin-top: 14px; font-size: 2rem; }
+.sh-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin-top: 13px;
+}
+.sh-grant .sh-text { font-size: .93rem; }
+.sh-form[hidden], .sh-error:empty, .sh-review:empty { display: none; }
+.sh-form .sh-actions { justify-content: flex-end; }
+.sh-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.sh-form legend { margin-bottom: 7px; padding: 0; font-size: .9rem; }
+.sh-form .sh-choices { justify-content: flex-start; gap: 8px; }
+.sh-form .sh-check {
+  display: flex;
+  flex-direction: row;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  margin: 0;
+  max-width: 100%;
+  color: #f2eade;
+}
+.sh-form .sh-choices label {
+  border: 1px solid #303a45;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.sh-form .sh-choices label:has(input:checked) { border-color: #deae68; background: #deae6814; }
+.sh-form .sh-check input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  accent-color: #deae68;
+}
+.sh-source { background: #10161c; border-radius: 8px; padding: 13px; }
+.sh-source textarea { margin: 12px 0 8px; }
+.sh-form textarea { resize: vertical; font: inherit; line-height: 1.5; width: 100%; }
+.sh-error { color: #ffaba2; }
+@media (max-width: 1080px) {
+  .sh-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sh-admin .sh-grant { flex-direction: column; align-items: stretch; }
+  .sh-admin .sh-grant button { align-self: flex-start; }
+  .sh-user button span { display: none; }
+  .sh-form :is(input, textarea), .sh-card select { font-size: 1rem; }
+  .sh-form .sh-actions button { flex: 1 1 auto; justify-content: center; }
+  .sh-admin button, .sh-form button { min-height: 44px; }
+  .sh-card h2 { font-size: 1.45rem; }
+}
