@@ -53,14 +53,16 @@ export function createStore(db) {
     bump()
     return {id}
   }
-  function importVault(scope, name, entries) {
+  function importVault(scope, name, entries, refresh=false) {
     let count=0
-    const insert=db.prepare('INSERT OR IGNORE INTO entries(scope,id,contents) VALUES(?,?,?)')
+    const insert=db.prepare('INSERT INTO entries(scope,id,contents,rev) VALUES(?,?,?,?) ON CONFLICT(scope,id) '+
+      (refresh?'DO UPDATE SET contents=excluded.contents,rev=excluded.rev WHERE entries.updated IS NULL AND entries.deleted=0 AND entries.contents<>excluded.contents':'DO NOTHING'))
     db.exec('BEGIN IMMEDIATE')
     try {
       run('INSERT OR IGNORE INTO campaigns(id,title) VALUES(?,?)',scope,title(name))
-      for(const row of entries) count+=insert.run(scope,row.id,JSON.stringify(row)).changes
-      bump()
+      const rev=version()+1
+      for(const row of entries) count+=insert.run(scope,row.id,JSON.stringify(row),rev).changes
+      if(count)bump()
       db.exec('COMMIT')
     } catch(e) {db.exec('ROLLBACK');throw e}
     return count
@@ -109,5 +111,45 @@ export function createStore(db) {
     bump()
     return {id}
   }
-  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry:(scope,id)=>{campaign(scope);return view(effective(scope,id))}}
+  function entry(scope,id){
+    campaign(scope)
+    const e=view(effective(scope,id))
+    if(e && e.scope!=='world' && record('world',id))e.override=true
+    return e
+  }
+  function reorder(scope,{id,target,position,base}){
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      if(version()!==base)fail(409,'Kolejność mogła się zmienić. Odśwież oś czasu.')
+      const events=read(scope).filter(e=>e.kind==='wydarzenie'&&!e.deleted)
+      const scene=events.find(e=>e.id===id)
+      if(!scene)fail(404,'Brak wydarzenia.')
+      const ordered=events.filter(e=>e.order).sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
+      const changes=[]
+      const set=(e,order)=>{
+        if(e.order===order)return
+        save(scope,{id:e.id,version:e.version,order})
+        changes.push(entry(scope,e.id))
+      }
+      if(position==='append'&&!scene.order){
+        set(scene,(ordered.at(-1)?.order||0)+1)
+      }else{
+        const i=ordered.indexOf(scene)
+        const j=ordered.findIndex(e=>e.id===target)
+        if(i<0||j<0||Math.abs(i-j)!==1||(i>j?'before':'after')!==position)fail(400,'Wybierz sąsiednie sceny.')
+        const other=ordered[j]
+        if(scene.order!==other.order && ordered.every((e,k)=>!k||e.order!==ordered[k-1].order)){
+          set(scene,other.order)
+          set(other,scene.order)
+        }else{
+          ordered[i]=other
+          ordered[j]=scene
+          ordered.forEach((e,k)=>set(e,k+1))
+        }
+      }
+      db.exec('COMMIT')
+      return {changes,version:version()}
+    }catch(err){db.exec('ROLLBACK');throw err}
+  }
+  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder}
 }

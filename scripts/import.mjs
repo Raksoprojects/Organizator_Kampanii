@@ -8,8 +8,8 @@ const db=openDB('data')
 try {
   const store=createStore(db)
   const {entries,report}=readVault(root,'data/files')
-  const count=store.importVault('tysiac-tronow','Tysiąc Tronów',entries)
+  const count=store.importVault('tysiac-tronow','Tysiąc Tronów',entries,process.argv.includes('--refresh'))
   writeFileSync('data/import.json',JSON.stringify(report,null,2))
-  console.log('Dodano',count,'z',entries.length,'wpisów.',report.markdown,'notatek,',report.assets,'załączników. Ostrzeżenia:',report.warnings.length)
+  console.log('Dodano lub odświeżono',count,'z',entries.length,'wpisów.',report.markdown,'notatek,',report.assets,'załączników. Ostrzeżenia:',report.warnings.length)
 } finally { db.close() }
 

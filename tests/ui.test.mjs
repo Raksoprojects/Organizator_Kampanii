@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
+import { JSDOM } from 'jsdom'
+import { application } from '../server/app.mjs'
+
+async function openApp(t) {
+  const db = new DatabaseSync(':memory:')
+  const server = createServer(application(db, '.tmp'))
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve))
+    db.close()
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  // Ładujemy lokalny HTML i skrypty przeglądarkowe dostarczane przez serwer.
+  const dom = await JSDOM.fromURL(origin, { resources: 'usable', runScripts: 'dangerously' })
+  const { window, cookieJar } = dom
+  t.after(() => window.close())
+  if (window.document.readyState !== 'complete') await once(window, 'load')
+  assert.ok(window.document.querySelector('script[type=module][src="/app.js"]'))
+  assert.equal(typeof window.markdownit, 'function')
+  assert.equal(typeof window.lucide.createIcons, 'function')
+
+  // jsdom nie implementuje jeszcze okien modalnych, przewijania ani fetch.
+  window.scrollTo = () => {}
+  window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true }
+  window.HTMLDialogElement.prototype.close ??= function () {
+    this.open = false
+    this.dispatchEvent(new window.Event('close'))
+  }
+  const httpFetch = globalThis.fetch
+  window.fetch = async (path, options = {}) => {
+    const url = new URL(path, origin)
+    assert.equal(url.origin, origin)
+    const headers = { ...options.headers, origin, cookie: cookieJar.getCookieStringSync(url.href) }
+    const response = await httpFetch(url, { ...options, headers })
+    for (const cookie of response.headers.getSetCookie()) cookieJar.setCookieSync(cookie, url.href)
+    return response
+  }
+
+  // Moduł ES uruchamia Node. Przywracamy środowisko po zakończeniu testu.
+  for (const key of ['window', 'document', 'location', 'history', 'localStorage', 'FormData', 'Event', 'fetch']) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: window[key] })
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original)
+      else delete globalThis[key]
+    })
+  }
+  t.mock.method(globalThis, 'setInterval', window.setInterval.bind(window))
+  t.mock.method(globalThis, 'clearInterval', window.clearInterval.bind(window))
+  await import('../public/app.js')
+  return window
+}
+
+test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywraca z kosza', async t => {
+  const win = await openApp(t)
+  const find = selector => win.document.querySelector(selector)
+  const click = selector => {
+    const element = find(selector)
+    assert.ok(element, 'Brak elementu ' + selector)
+    element.click()
+  }
+  const wait = selector => t.waitFor(() => assert.ok(find(selector), 'Brak elementu ' + selector), {
+    timeout: 5000, interval: 20
+  })
+  const fill = (selector, value) => {
+    const field = find(selector)
+    field.value = value
+    field.dispatchEvent(new win.Event('input', { bubbles: true }))
+  }
+
+  await wait('.gate [name=confirm]')
+  fill('[name=login]', 'Mistrz')
+  fill('[name=password]', 'hasło do testów')
+  fill('[name=confirm]', 'inne hasło')
+  click('.gate button')
+  assert.match(find('.gate [role=alert]').textContent, /identyczne/)
+  fill('[name=confirm]', 'hasło do testów')
+  click('.gate button')
+  await wait('.dashboard')
+  assert.equal(find('main h1').textContent, 'Wspólny świat')
+  click('[data-do=campaign]')
+  fill('.camp-list [name=title]', 'Szlak kupców')
+  click('.camp-list form button')
+  await wait('.session-plan')
+  assert.equal(find('main h1').textContent, 'Szlak kupców')
+
+  click('[data-do=new]')
+  click('.choices [data-kind="wątek"]')
+  assert.equal(find('.ke-form [name=status]').value, 'aktywny')
+  fill('.ke-form [name=title]', 'Skradziony list')
+  fill('.ke-form [name=aliases]', 'Ślad gońca')
+  fill('.ke-form [name=body]', 'Szukaj **pieczęci**.\n\n> [!sekret]-\n> Pomocnik kłamie.')
+  click('.ke-form [type=submit]')
+  await wait('.ed-sheet')
+  assert.equal(find('.ed-prose strong').textContent, 'pieczęci')
+  assert.equal(find('.ed-secret').open, false)
+  const entryHash = win.location.hash
+  assert.match(entryHash, /\/entry\//)
+  click('nav [data-view=home]')
+  assert.equal(find('.tab-body [data-card] strong').textContent, 'Skradziony list')
+  click('[data-do=search]')
+  fill('dialog input[type=search]', 'slad gonca')
+  click('.search-results button')
+  assert.equal(win.location.hash, entryHash)
+  assert.equal(find('main h1').textContent, 'Skradziony list')
+
+  click('[data-action=remove]')
+  click('dialog [data-ok]')
+  await wait('.results .empty')
+  click('nav [data-view=trash]')
+  click('[data-restore]')
+  await wait('.results .empty')
+  click('nav [data-view=threads]')
+  click('.results [data-card]')
+  assert.equal(win.location.hash, entryHash)
+  assert.equal(find('.ed-prose strong').textContent, 'pieczęci')
+})

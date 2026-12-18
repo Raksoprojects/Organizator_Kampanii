@@ -43,8 +43,12 @@ async function load(target){
   if(n!==loading)return false
   campaigns=available
   scope=s
-  version=state.version
   localStorage.setItem('campaign',s)
+  update(state)
+  return true
+}
+function update(state){
+  version=state.version
   entries=state.entries.filter(e=>!e.deleted).sort(byTitle)
   trash=state.entries.filter(e=>e.deleted)
   index=createIndex(entries)
@@ -56,10 +60,13 @@ async function load(target){
     }
     return memo.get(key)
   }}
-  return true
 }
 async function followHash(){
   if(user?.role!=='gm')return
+  if(document.querySelector('dialog[open]')){
+    history.replaceState(null,'','#'+route(view,id))
+    return
+  }
   const [target,page,key]=location.hash.slice(1).split('/').map(decodeURIComponent)
   if(!scope||scope!==target) {
     if(!await load(target||localStorage.getItem('campaign')))return
@@ -67,12 +74,20 @@ async function followHash(){
   go(page||'home',key||'',true)
 }
 async function save(e,patch,action='save'){
+  const origin=scope
   const result=await api('/api/entry',{scope,entry:{...patch,id:e.id,version:e.version},action})
-  await load(scope)
+  if(origin!==scope)throw new Error('Zapisano w poprzednio otwartej kampanii.')
+  if(result.entry&&version+1===result.version){
+    const rows=[...entries,...trash].filter(row=>row.id!==result.id)
+    if(!result.entry.deleted||result.entry.scope===scope)rows.push(result.entry)
+    update({version:result.version,entries:rows})
+  }else await load(scope)
   return result.id
 }
 function edit(entry){
+  const origin=scope
   editor(entry,{scope,entries,index,save:async patch=>{
+    if(scope!==origin)throw new Error('Zmieniła się kampania. Zapis został wstrzymany.')
     const key=await save(entry,patch)
     go('entry',key)
   }})
@@ -83,7 +98,19 @@ function create(kind,initial={}){
 }
 function context(){
   return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,
-    pin:async e=>{try{await save(e,{pinned:!e.pinned});draw();toast(e.pinned?'Odpięto wpis':'Przypięto wpis')}catch(err){notice(err)}},
+    reorder:async(e,neighbor,position)=>{
+      const origin=scope
+      const result=await api('/api/reorder',{scope,id:e.id,target:neighbor?.id,position,base:version})
+      if(origin!==scope)return
+      const changes=new Map(result.changes.map(row=>[row.id,row]))
+      update({version:result.version,entries:[...entries.map(row=>changes.get(row.id)||row),...trash]})
+      if(view==='timeline')draw()
+    },
+    pin:async e=>{
+      const toggle=async()=>{await save(e,{pinned:!e.pinned});draw();toast(e.pinned?'Odpięto wpis':'Przypięto wpis')}
+      if(e.scope==='world'&&scope!=='world')return confirmAction('Utworzyć wersję kampanii?','Zmiana przypięcia utworzy własną wersję tej karty w kampanii. Kolejne zmiany wspólnego wpisu nie będą w niej widoczne.','Kontynuuj',toggle)
+      try{await toggle()}catch(err){notice(err)}
+    },
     share:(e,s)=>shareEntry(e,s,context()).catch(notice),
     remove:e=>confirmAction('Przenieść do kosza?',e.title+' · Wcześniej udostępnione fragmenty pozostaną u graczy do chwili cofnięcia dostępu.','Przenieś do kosza',async()=>{
       await save(e,{},'delete')
@@ -162,6 +189,7 @@ function chooseType(){
   d.querySelector('.choices').onclick=e=>{const b=e.target.closest('button');if(b){d.close();create(b.dataset.kind)}}
 }
 function draw(){
+  app.classList.remove('expanded')
   const navButton=([key,symbol,label])=>`<button class="${key===view?'on':''}" data-view="${key}">${icon(symbol)}${label}</button>`
   const title=nav.find(n=>n[0]===view)?.[2]||'Karta wpisu'
   document.title=title+' • '+current()+' – Kroniki'
@@ -237,7 +265,7 @@ function login(setup,local){
       form.querySelector('button').disabled=true
       user=await api('/api/'+(setup?'setup':'login'),{login,password})
       form.reset()
-      await start()
+      await start().catch(startError)
     }catch(e){form.querySelector('.error').textContent=e.message;form.querySelector('button').disabled=false}
   }
 }
@@ -275,5 +303,9 @@ async function init(){
   if(user)await start()
   else login(state.setup,state.local)
 }
-init().catch(e=>{app.innerHTML=`<div class="loader"><p>${esc(e.message)}</p><button>Spróbuj ponownie</button></div>`;app.querySelector('button').onclick=()=>location.reload()})
+function startError(e){
+  app.innerHTML=`<div class="loader"><p>${esc(e.message)}</p><button>Spróbuj ponownie</button></div>`
+  app.querySelector('button').onclick=()=>location.reload()
+}
+init().catch(startError)
 

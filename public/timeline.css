@@ -1,0 +1,42 @@
+.moment > div:first-child {
+  overflow-wrap: anywhere;
+}
+.timeline [data-move] {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+  border-color: var(--edge);
+}
+.timeline [data-move]:disabled {
+  color: var(--muted);
+  opacity: .35;
+  background: transparent;
+}
+.timeline[aria-busy] [data-move] {
+  cursor: progress;
+  opacity: .45;
+}
+@media (max-width: 760px) {
+  .moment .panel:has([data-move]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 42px);
+    padding: 0 8px 8px 0;
+  }
+  .moment .panel:has([data-move]) [data-card] {
+    grid-column: 1 / -1;
+    padding-bottom: 4px;
+  }
+  .moment .panel:has([data-move]) .badge {
+    display: block;
+    max-width: 100%;
+    justify-self: start;
+    margin-left: 11px;
+  }
+  .timeline [data-move], .timeline [data-edit] {
+    width: 42px;
+    height: 42px;
+  }
+  .timeline [data-move="before"] { grid-column: 2; }
+  .timeline [data-move="after"], .timeline [data-move="append"] { grid-column: 3; }
+}

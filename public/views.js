@@ -4,7 +4,8 @@ import {panorama} from './panorama.js'
 
 export const art=panorama()
 const pick=(entries,kind)=>entries.filter(e=>e.kind===kind)
-const isOpen=e=>!['zakończony','zamknięty','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona'].includes(e.status)
+const closedStatuses=new Set(['zakończony','zamknięty','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany'])
+const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
 const order=(a,b)=>(a.order||Infinity)-(b.order||Infinity)||byTitle(a,b)
 const recent=(a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||String(b.updated||'').localeCompare(a.updated||'')||byTitle(a,b)
 export function badge(e){
@@ -91,15 +92,16 @@ export function catalogue(el,ctx,view,id) {
   const many=['library','pins','trash'].includes(view)
   if(!['sessions','library'].includes(view))items.sort(recent)
   const kinds=Object.keys(cats).filter(k=>items.some(e=>e.kind===k))
-  const statuses=[...new Set(items.map(e=>e.status).filter(s=>s&&s.length<32))].sort()
+  const statuses=[...new Set(items.map(e=>e.status?.trim()||'').filter(s=>s.length<32))].sort()
   el.innerHTML=`<div class="view-head"><h1>${title}</h1>${kind?`<button class="primary" data-new="${esc(kind)}">${icon('plus')} Dodaj wpis</button>`:''}</div>
    <div class="filters"><input type="search" placeholder="Filtruj wpisy…" aria-label="Filtruj wpisy">
    ${many?`<select aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>${kinds.map(k=>`<option value="${k}" ${id===k?'selected':''}>${cats[k][0]} (${pick(items,k).length})</option>`).join('')}</select>`:''}
-   <select aria-label="Status" class="statuses"><option value="">Każdy status</option>${statuses.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+   <select aria-label="Status" class="statuses"><option value="">Każdy status</option>${statuses.map(s=>`<option>${esc(s||'Bez statusu')}</option>`).join('')}</select></div>
    <div class="count muted"></div><div class="panel results"></div>`
   const search=el.querySelector('input'),status=el.querySelector('.statuses'),type=many?el.querySelector('select'):null
   function draw(limit=50){
-    const filtered=lookup(items.filter(e=>(!type?.value||e.kind===type.value)&&(!status.value||e.status===status.value)),search.value,bodies)
+    const selectedStatus=statuses[status.selectedIndex-1]
+    const filtered=lookup(items.filter(e=>(!type?.value||e.kind===type.value)&&(selectedStatus===undefined||(e.status?.trim()||'')===selectedStatus)),search.value,bodies)
     el.querySelector('.count').textContent='Liczba wpisów · '+filtered.length
     el.querySelector('.results').innerHTML=filtered.slice(0,limit).map((e,i)=>view==='trash'?`<div class="row restore"><strong>${esc(e.title)}</strong><button data-restore="${e.id}">${icon('undo-2')} Przywróć</button></div>`:row(e,i,ctx)).join('')||empty(view==='trash'?'Kosz jest pusty.':'Brak pasujących wpisów.')
     if(filtered.length>limit){
@@ -114,20 +116,39 @@ export function catalogue(el,ctx,view,id) {
   }
   draw()
 }
+function matchesTimeline(e,filter){
+  if(!filter)return true
+  if(filter==='unsorted')return !e.order
+  if(!e.status?.trim())return filter==='unknown'
+  return filter===(isOpen(e)?'open':'closed')
+}
+function sceneButtons(arr,i){
+  const entry=arr[i]
+  function button(action,symbol,label,disabled=false){
+    const title=esc(label+' · '+entry.title)
+    return `<button class="bare" data-move="${action}" data-index="${i}" title="${title}" aria-label="${title}" ${disabled?'disabled':''}>${icon(symbol)}</button>`
+  }
+  if(!entry.order)return button('append','list-plus','Dodaj na koniec osi czasu')
+  return button('before','arrow-up','Przesuń scenę w górę',!i)+button('after','arrow-down','Przesuń scenę w dół',!arr[i+1]?.order)
+}
 export function timeline(el,ctx){
   const modes=['wydarzenie','sesja','konsekwencja']
   el.innerHTML=`<div class="view-head"><h1>Oś czasu</h1><button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div>
     <div class="tabbar modes">${modes.map(k=>`<button data-mode="${k}">${cats[k][0]}</button>`).join('')}</div>
     <div class="filters"><input type="search" placeholder="Szukaj sceny lub daty…" aria-label="Szukaj sceny lub daty">
-    <select aria-label="Stan"><option value="">Wszystkie</option><option value="open">Otwarte i planowane</option><option value="closed">Zakończone</option><option value="unsorted">Bez kolejności</option></select></div><div class="timeline"></div>`
-  let mode='wydarzenie'
+    <select aria-label="Stan"><option value="">Wszystkie</option><option value="open">Otwarte i planowane</option><option value="closed">Zakończone i odwołane</option><option value="unknown">Bez statusu</option><option value="unsorted">Bez kolejności</option></select></div>
+    <p class="muted" data-move-hint hidden>Wyczyść wyszukiwanie i filtry, aby zmienić kolejność scen.</p><div class="timeline"></div>`
+  let mode='wydarzenie',moving=false
+  const list=el.querySelector('.timeline'),search=el.querySelector('input'),state=el.querySelector('select')
   function render(){
-    const filter=el.querySelector('select').value
+    const filtered=!!(state.value||search.value.trim())
+    const movable=mode==='wydarzenie'&&!filtered
+    el.querySelector('[data-move-hint]').hidden=mode!=='wydarzenie'||!filtered
     el.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode))
     el.querySelector('[data-new]').dataset.new=mode
-    const arr=lookup(pick(ctx.entries,mode).filter(e=>!filter||(filter==='unsorted'?!e.order:isOpen(e)===(filter==='open'))),el.querySelector('input').value).sort(order)
+    const arr=lookup(pick(ctx.entries,mode).filter(e=>matchesTimeline(e,state.value)),search.value).sort(order)
     let unplaced=false
-    el.querySelector('.timeline').innerHTML=arr.map(e=>{
+    list.innerHTML=arr.map((e,i)=>{
       let section=''
       if(!e.order&&!unplaced){
         unplaced=true
@@ -136,8 +157,23 @@ export function timeline(el,ctx){
       return section+`<div class="moment">
         <div><small>${e.order?(mode==='sesja'?'Sesja ':'Pozycja ')+e.order:'Bez pozycji'}</small><strong>${esc(e.date||'Brak daty')}</strong></div>
         <div class="panel"><button data-card="${e.id}"><strong>${esc(e.title)}</strong><small>${esc(clean(e.next||e.meta?.rozdzial||e.notes||'').slice(0,160))}</small></button>
-        ${badge(e)}<button class="bare" data-edit="${e.id}" aria-label="Edytuj kolejność i datę" title="Edytuj kolejność i datę">${icon('pencil')}</button></div></div>`
+        ${badge(e)}${movable?sceneButtons(arr,i):''}<button class="bare" data-edit="${e.id}" aria-label="Edytuj kolejność i datę" title="Edytuj kolejność i datę">${icon('pencil')}</button></div></div>`
     }).join('')||empty('Nie ma tu jeszcze pasujących wpisów.',mode)
+    list.onclick=async event=>{
+      const button=event.target.closest('[data-move]')
+      if(!button||button.disabled||!movable||moving||state.value||search.value.trim())return
+      const i=Number(button.dataset.index),position=button.dataset.move
+      const neighbor=position==='append'?null:arr[i+(position==='before'?-1:1)]
+      moving=true
+      list.setAttribute('aria-busy','true')
+      try{
+        await ctx.reorder(arr[i],neighbor,position)
+      }catch(error){ctx.toast(error.message)}
+      finally{
+        moving=false
+        list.removeAttribute('aria-busy')
+      }
+    }
     icons()
   }
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()})

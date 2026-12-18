@@ -111,7 +111,11 @@ export function application(db,folder,network=[]) {
       }
       if(post) switch(route) {
         case '/api/campaign':return json(store.changeCampaign(data))
-        case '/api/entry':return json(store.save(scope,data.entry,data.action))
+        case '/api/reorder':return json(store.reorder(scope,data))
+        case '/api/entry':{
+          const {id}=store.save(scope,data.entry,data.action)
+          return json({id,version:store.version(),entry:store.entry(scope,id)})
+        }
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
         case '/api/remove':return json(auth.removePlayer(user,data.id))
