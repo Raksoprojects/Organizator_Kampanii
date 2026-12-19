@@ -59,7 +59,7 @@ test('zamknięty dziennik nie trafia do planów, a fakty i odwołane sceny nie w
   assert.equal(timelineGroup({kind:'sesja',status:'zamknięty'}),null)
   assert.equal(timelineGroup({kind:'sesja',status:'planowana'}),'plany')
   assert.equal(timelineGroup({kind:'wydarzenie',status:''}),'wydarzenie')
-  assert.equal(timelineGroup({kind:'wydarzenie',status:'potwierdzone'}),'sesja')
+  assert.equal(timelineGroup({kind:'wydarzenie',status:'potwierdzone'}),'historia')
   for(const status of ['rozegrane','potwierdzone','odwołane'])assert.equal(isOpen({status}),false)
 })
 

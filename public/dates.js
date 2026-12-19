@@ -2,7 +2,7 @@ import {fold} from './links.js'
 const closedStatuses=new Set(['zakończony','zamknięty','zamknięta','zamknięte','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany','potwierdzone'])
 export const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
 export function timelineGroup(e){
-  if(confirmed(e))return 'sesja'
+  if(confirmed(e))return e.kind==='sesja'?'sesja':'historia'
   if(e.kind==='sesja')return isOpen(e)?'plany':null
   return e.kind
 }
@@ -11,7 +11,16 @@ export function confirmed(e){
   return e.kind==='sesja'?status==='rozegrana':e.kind==='wydarzenie'&&['rozegrane','potwierdzone'].includes(status)
 }
 
-// Daty świata sortujemy według początku przedziału. Nie szacujemy dat względnych.
+const numerals=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX']
+export function chapterOf(e){
+  if(e.chapter!==undefined)return Number(e.chapter)||0
+  const value=String(e.meta?.rozdzial??'').match(/\brozdział\s+([ivx]+|\d+)(?=[:.\s,]|$)/i)?.[1]?.toUpperCase()
+  return value?Math.max(0,Number(value)||numerals.indexOf(value)):0
+}
+export const chapterName=n=>n?'Rozdział '+(numerals[n]||n):'Bez rozdziału'
+export const approximate=e=>!!e.estimated||/^(ok\.?|około|przed|po|pomiędzy|między|~|circa)(?:\s|$)/i.test(e.date?.trim()||'')
+const yearKey=y=>y<0?'!'+String(99999+y).padStart(5,'0'):String(y).padStart(5,'0')
+// Przy braku daty można wskazać rok porządkowy. Nie wyliczamy go z samego rozdziału.
 export const months=[
   ['Nachexen','Nachhexen','Po Wiedźmach','Po Czarach'],
   ['Jahrdrung','Zmiany Roku','Przełomu Roku'],
@@ -33,7 +42,10 @@ function key(y,m,d,time=''){
   return String(y).padStart(5,'0')+'-'+pad(+m)+'-'+pad(+d)+' '+(time||'00:00')
 }
 export function dateKey(entry){
-  let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/\s+(ki|ik)\.?$/,'')
+  let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:ok\.?|okolo|~|circa)\s*/,'').replace(/^−/,'-')
+  const ancient=s.match(/^(\d{1,5}) (?:przed|p\.?) (?:ki|ik)\.?$/)
+  if(ancient)return yearKey(-Number(ancient[1]))+'-00-00 00:00'
+  s=s.replace(/\s+(ki|ik)\.?$/,'')
   const tm=s.match(/(?:[ t]|, )([01]\d|2[0-3]):([0-5]\d)$/)
   const time=tm?.[1]?tm[1]+':'+tm[2]:''
   if(tm)s=s.slice(0,tm.index)
@@ -43,7 +55,24 @@ export function dateKey(entry){
   if(numeric)return key(+numeric[3],+numeric[2],+numeric[1],time)
   const written=s.match(/^(\d{1,2})(?:\s*[-–—]\s*\d{1,2})?\.? (.+?) (\d{3,4})$/)
   if(written&&names.has(written[2]))return key(+written[3],names.get(written[2]),+written[1],time)
-  if(/^\d{4}$/.test(s))return s.padStart(5,'0')+'-00-00 00:00'
+  const year=s.match(/^(-?\d{1,5})(?:\s*[–—-]\s*-?\d{1,5})?$/)
+  if(year)return yearKey(Number(year[1]))+'-00-00 00:00'
   if(/^hexentag \d{4}$/.test(s))return s.slice(-4).padStart(5,'0')+'-00-01 00:00'
-  return ''
+  return Number.isInteger(entry?.sortYear)?yearKey(entry.sortYear)+'-00-00 00:00':''
+}
+
+export function placementIndex(rows,item){
+  const date=dateKey(item), chapter=chapterOf(item)
+  if(!confirmed(item)&&chapter){
+    const firstLater=rows.findIndex(e=>chapterOf(e)>chapter)
+    if(date){
+      const i=rows.findIndex(e=>chapterOf(e)===chapter&&dateKey(e)>date)
+      if(i>=0)return i
+    }
+    const last=rows.findLastIndex(e=>chapterOf(e)===chapter)
+    return last>=0?last+1:firstLater>=0?firstLater:rows.length
+  }
+  if(!date)return -1
+  const at=rows.findIndex(e=>dateKey(e)>date)
+  return at<0?rows.length:at
 }

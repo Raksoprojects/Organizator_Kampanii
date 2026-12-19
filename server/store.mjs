@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { dateKey,confirmed as fact } from '../public/dates.js'
+import { placementIndex,confirmed as fact } from '../public/dates.js'
 import { imagePattern } from './images.mjs'
 
 export const kinds = ['wątek','sesja','wydarzenie','konsekwencja','bn','bg','lokacja','frakcja','przedmiot','stworzenie','sekret','notatka','indeks','źródło','szablon','mapa']
@@ -77,7 +77,7 @@ export function createStore(db) {
     } catch(e) {db.exec('ROLLBACK');throw e}
     return count
   }
-  function save(scope,input,action='save') {
+  function save(scope,input,action='save',prior) {
     campaign(scope)
     const id=input.id||randomUUID()
     const old=view(effective(scope,id))
@@ -99,6 +99,19 @@ export function createStore(db) {
       if(input.kind!==undefined) e.kind=input.kind
       if(!kinds.includes(e.kind)) fail(400,'Wybierz rodzaj wpisu.')
       e.title=title(input.title??e.title)
+      for(const field of ['era','lane'])if(field in input)e[field]=str(input[field],120)
+      for(const field of ['estimated','important'])if(field in input)e[field]=input[field]===true
+      if('chapter' in input){
+        if(!Number.isInteger(input.chapter)||input.chapter<0||input.chapter>999)fail(400,'Wybierz numer rozdziału od 1 do 999 lub 0 dla braku rozdziału.')
+        e.chapter=input.chapter
+      }
+      if('sortYear' in input){
+        if(input.sortYear===null)delete e.sortYear
+        else if(Number.isInteger(input.sortYear)&&Math.abs(input.sortYear)<100000)e.sortYear=input.sortYear
+        else fail(400,'Sprawdź rok porządkowy.')
+      }
+      if(prior===null)delete e.planOrigin
+      else if(prior)e.planOrigin=prior
       if(input.meta!==undefined) {
         if(!input.meta||typeof input.meta!=='object'||Array.isArray(input.meta)) fail(400,'Metadane powinny być obiektem.')
         e.meta=input.meta
@@ -199,9 +212,7 @@ export function createStore(db) {
         .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
       let at
       if(placement.mode==='date'){
-        const key=dateKey(item)
-        at=key?rows.findIndex(e=>dateKey(e)>key):-1
-        if(key&&at===-1)at=rows.length
+        at=placementIndex(rows,item)
       }else{
         const target=rows.findIndex(e=>e.id===placement.target)
         if(target<0||!['before','after'].includes(placement.mode))fail(400,'Wybierz wydarzenie z określoną pozycją.')
@@ -228,5 +239,71 @@ export function createStore(db) {
       return {id,entry:changes[0],changes,version:version(),base}
     }catch(error){db.exec('ROLLBACK');throw error}
   }
-  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder,write}
+  function transfer(scope,{base,ids,to,mode='date',target,date,sessionId}){
+    if(!['historia','wydarzenie'].includes(to)||!Array.isArray(ids)||!ids.length||ids.length>500||
+       new Set(ids).size!==ids.length||!['date','before','after','append'].includes(mode))fail(400,'Sprawdź wybór wydarzeń.')
+    db.exec('BEGIN IMMEDIATE')
+    try{
+      if(base!==version())fail(409,'Oś czasu uległa zmianie. Odśwież widok przed przeniesieniem.')
+      const all=read(scope).filter(e=>!e.deleted)
+      const intoHistory=to==='historia'
+      const events=all.filter(e=>e.kind==='wydarzenie')
+      const rows=events.filter(e=>e.order&&fact(e)===intoHistory)
+        .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,'pl',{numeric:true}))
+      const session=sessionId&&all.find(e=>e.id===sessionId&&e.kind==='sesja'&&fact(e))
+      if(sessionId&&(!session||!intoHistory))fail(400,'Wybierz rozegraną sesję.')
+      let cursor=rows.length
+      if(['before','after'].includes(mode)){
+        cursor=rows.findIndex(e=>e.id===target)
+        if(cursor<0)fail(400,'Wybierz miejsce na osi docelowej.')
+        if(mode==='after')cursor++
+      }
+      const moved=new Map()
+      for(const id of ids){
+        const e=events.find(e=>e.id===id)
+        if(!e||fact(e)===intoHistory)fail(400,'Przenosić można tylko wydarzenia z przeciwnej osi.')
+        const origin=intoHistory?{status:e.status||'',date:e.date||'',order:e.order||0,sortYear:e.sortYear??null,estimated:!!e.estimated}:null
+        const prior=e.planOrigin
+        const patch={id,version:e.version,status:intoHistory?'potwierdzone':(prior?.status||'planowane')}
+        if(intoHistory&&date!==undefined&&date!==''){
+          patch.date=str(date)
+          patch.sortYear=null
+          patch.estimated=false
+        }else if(!intoHistory&&prior){
+          Object.assign(patch,{date:prior.date,sortYear:prior.sortYear,estimated:prior.estimated})
+        }
+        if(session){
+          patch.related=[...new Set([...(e.related||[]),session.id])]
+          if(!e.related?.includes(session.id))origin.addedSession=session.id
+        }else if(!intoHistory&&prior?.addedSession)patch.related=(e.related||[]).filter(key=>key!==prior.addedSession)
+        if(e.meta&&('status' in e.meta||'data_swiata' in e.meta)){
+          patch.meta={...e.meta}
+          if('status' in patch.meta)patch.meta.status=patch.status
+          if('date' in patch&&'data_swiata' in patch.meta)patch.meta.data_swiata=patch.date
+        }
+        const item={...e,...patch}
+        let at=cursor
+        if(mode==='date'){
+          at=placementIndex(rows,item)
+          if(!intoHistory&&prior?.order)at=rows.findIndex(row=>row.order>prior.order)
+          if(at<0)at=rows.length
+        }else cursor++
+        rows.splice(at,0,item)
+        moved.set(id,{patch,origin})
+      }
+      const changes=[]
+      let last=0
+      for(let i=0;i<rows.length;i++){
+        const e=rows[i], move=moved.get(e.id)
+        const order=move?last+1:Math.max(last+1,e.order)
+        last=order
+        if(!move&&order===e.order)continue
+        save(scope,{id:e.id,version:e.version,...move?.patch,order},'save',move?.origin)
+        changes.push(entry(scope,e.id))
+      }
+      db.exec('COMMIT')
+      return {changes,version:version(),base}
+    }catch(error){db.exec('ROLLBACK');throw error}
+  }
+  return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder,write,transfer}
 }

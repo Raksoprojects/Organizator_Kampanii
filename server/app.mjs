@@ -118,6 +118,7 @@ export function application(db,folder,network=[]) {
       if(post) switch(route) {
         case '/api/campaign':return json(store.changeCampaign(data))
         case '/api/reorder':return json(store.reorder(scope,data))
+        case '/api/transfer':return json(store.transfer(scope,data))
         case '/api/entry':return json(store.write(scope,data.entry,data.action,data.base))
         case '/api/image':return json(saveImage(folder,data.image))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
