@@ -128,6 +128,7 @@ export function application(db,folder,network=[]) {
         case '/api/publish':{
           const entry=store.entry(data.campaignId,data.entryId)
           if(!entry||entry.deleted) fail(404,'Brak wpisu.')
+          if(entry.meta?.tylko_mg===true) fail(403,'Udostępnianie z tej karty jest zablokowane.')
           return json(auth.publish(user,data))
         }
       }

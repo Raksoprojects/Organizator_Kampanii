@@ -9,6 +9,8 @@ import {planSession} from './planner.js'
 import {showReview} from './review.js'
 import {confirmed} from './dates.js'
 import {atlas} from './atlas.js'
+import {quickNote} from './quick.js'
+import {showEvidence} from './evidence.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -25,6 +27,7 @@ const nav=[
   ['graph','network','Mapa powiązań'],
   ['library','library','Biblioteka'],
   ['pins','pin','Przypięte'],
+  ['evidence','book-check','Przegląd MG'],
   ['review','link-2-off','Brakujące linki'],
   ['players','users','Gracze i dostęp'],
   ['trash','trash-2','Kosz']
@@ -158,7 +161,7 @@ function context(){
       if(e.scope==='world'&&scope!=='world')return confirmAction('Utworzyć wersję kampanii?','Zmiana przypięcia utworzy własną wersję tej karty w kampanii. Kolejne zmiany wspólnego wpisu nie będą w niej widoczne.','Kontynuuj',toggle)
       try{await toggle()}catch(err){notice(err)}
     },
-    share:(e,s)=>shareEntry(e,s,context()).catch(notice),
+    share:(e,s)=>e.meta?.tylko_mg===true?toast('To prywatny materiał MG.'):shareEntry(e,s,context()).catch(notice),
     remove:e=>confirmAction('Przenieść do kosza?',e.title+' · Wcześniej udostępnione fragmenty pozostaną u graczy do chwili cofnięcia dostępu.','Przenieś do kosza',async()=>{
       await save(e,{},'delete')
       go('library')
@@ -252,6 +255,7 @@ function draw(){
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
      <div class="crumb row">${view==='home'?icon('layout-dashboard'):`<button class="bare" title="Wróć" data-do="back">${icon('arrow-left')}</button>`}${esc(title)}</div>
      <button class="search" data-do="search" aria-label="Szukaj">${icon('search')}<span>Szukaj w kronikach…</span><kbd>Ctrl K</kbd></button>
+     <button class="quick-open" data-do="quick" aria-label="Szybka notatka" title="Szybka notatka">${icon('notebook-pen')}<span>Notatka</span></button>
      <button class="primary add" data-do="new">${icon('plus')} Dodaj<span> wpis</span></button>
    </header>${demo?'<div class="demo-strip">Demo · dane przykładowe <a href="http://127.0.0.1:4310">Otwórz swoje kroniki →</a></div>':''}<main id="main"></main></div>`
   app.querySelector('.sidebar').scrollTop=sidebarY
@@ -262,6 +266,7 @@ function draw(){
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){timelineMode=undefined;timeline(el,ctx)}
   else if(view==='review')showReview(el,ctx)
+  else if(view==='evidence')showEvidence(el,ctx)
   else if(view==='graph'){
     el.innerHTML='<h1>Mapa powiązań</h1><div id="map"></div>'
     const focus=index.byId.get(id)||entries.find(e=>e.pinned)||entries.find(e=>e.kind==='wątek'&&e.status==='aktywny')||entries[0]
@@ -287,6 +292,14 @@ app.addEventListener('click',async e=>{
       case 'campaign':app.classList.remove('expanded');return chooseCampaign()
       case 'search':return search()
       case 'new':return chooseType()
+      case 'quick':{
+        const origin=scope
+        return quickNote({scope,upload,create,submit:async patch=>{
+          if(scope!==origin)throw Error('Zmieniła się kampania. Zapis został wstrzymany.')
+          const key=await save({},patch)
+          go('entry',key)
+        }})
+      }
       case 'plan':return planSession(context())
       case 'back':return history.state?.previous?history.back():go('home')
       case 'logout':await api('/api/logout',{});location.reload();return

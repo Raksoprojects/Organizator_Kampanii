@@ -1,5 +1,6 @@
 import { categories, dialog, excerpt } from './common.js'
 import { fold } from './links.js'
+import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
@@ -303,6 +304,11 @@ function sidebar(e, ctx, reader) {
     </div><div class="ed-list ed-links">${list}</div>
     <p class="muted" ${list ? 'hidden' : ''}>Brak powiązań.</p>`
   const missing = index.missing.get(e.id) ?? []
+  const refs = e.kind === 'bn' ? evidence(ctx.entries,index).sources(e.id) : null
+  const mentions = !refs ? '' : section('Wzmianki w sesjach',
+    `<p class="muted">${evidenceLabel(refs)}. Sam link nie potwierdza spotkania.</p>
+    <div class="mg-sessions">${sessionLinks(refs.seen,esc)}</div>
+    ${refs.other.length ? `<p class="muted">Inne odnośniki</p><div class="mg-sessions">${sessionLinks(refs.other,esc)}</div>` : ''}`,true)
   const fields = Object.entries(e.meta ?? {}).filter(([key, v]) =>
     !['tags', 'tagi', 'aliases', 'typ', 'data_realna', 'data_swiata', 'status', 'nastepny_krok'].includes(key)
     && !(key === 'nr' && Number(v) === e.order) && printable(v))
@@ -314,6 +320,7 @@ function sidebar(e, ctx, reader) {
     <button class="ed-mobile" aria-expanded="false" aria-label="Sekcje i powiązania">${icon('list')}<span>Sekcje i powiązania</span>${icon('chevrons-up-down')}</button>
     <div class="stack ed-nav">
       <details class="panel ed-section ed-toc" open hidden><summary>Na tej karcie</summary><div class="ed-list"></div></details>
+      ${mentions}
       ${section('Powiązania · ' + related.length, relations, related.length > 0)}
       ${data || raw ? section('Metadane', `<dl>${data}</dl>` + raw) : ''}
       ${missing.length ? section('Nierozpoznane · ' + missing.length,
@@ -445,7 +452,7 @@ function articleBody(e, images, ctx, reader) {
     used.add(value)
     return `<section class="${style}">${title ? `<h2>${title}</h2>` : ''}${reader.render(value)}</section>`
   }
-  const share = key => `<button data-share="${key}">${icon('share-2')} Udostępnij tekst</button>`
+  const share = key => e.meta?.tylko_mg === true ? '' : `<button data-share="${key}">${icon('share-2')} Udostępnij tekst</button>`
   const body = [
     section(e.summary, '', 'ed-lead'),
     section(e.next, 'Następny krok', 'ed-next'),
@@ -495,7 +502,7 @@ export function showEntry(el, e, ctx) {
       <div class="ed-title">
         <div class="ed-badges">
           <b>${esc(kindName(e.kind))}${e.kind === 'sesja' && e.order ? ' ' + esc(e.order) : ''}</b>
-          <span>${icon('lock-keyhole')} Tylko MG</span>
+          <span>${icon('lock-keyhole')} ${e.meta?.tylko_mg === true ? 'Tylko MG · udostępnianie zablokowane' : 'Tylko MG'}</span>
         </div>
         <h1>${esc(e.title)}</h1>
         <div class="ed-badges">
@@ -518,7 +525,7 @@ export function showEntry(el, e, ctx) {
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
       ${side.events ? button('events', 'calendar-days', 'Wydarzenia · ' + side.events) : ''}
-      ${button('share', 'share-2', 'Udostępnij fragment')}
+      ${e.meta?.tylko_mg === true ? '' : button('share', 'share-2', 'Udostępnij fragment')}
       ${button('remove', 'trash-2', 'Do kosza', 'danger')}
     </div>
     <div class="ed-grid">
@@ -554,10 +561,12 @@ export function showEntry(el, e, ctx) {
       ? selection.toString().trim() : ''
   }
   const share = sheet.querySelector('[data-action="share"]')
-  share.title = 'Możesz najpierw zaznaczyć fragment opisu'
   let fragment = ''
-  share.onpointerdown = () => { fragment = selected() }
-  share.onpointercancel = () => { fragment = '' }
+  if (share) {
+    share.title = 'Możesz najpierw zaznaczyć fragment opisu'
+    share.onpointerdown = () => { fragment = selected() }
+    share.onpointercancel = () => { fragment = '' }
+  }
   sheet.onclick = async event => {
     const item = event.target.closest('button, a[data-entry]')
     if (!item) return

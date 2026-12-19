@@ -44,7 +44,7 @@ function* strings(value) {
   }
 }
 
-function* wikiTargets(text) {
+export function* wikiTargets(text) {
   let fence = ''
   for (const line of text.split(/\r?\n/)) {
     const content = line.replace(/^\s*(?:>\s*)*/, '')
@@ -72,6 +72,7 @@ export function createIndex(entries) {
   const suffixes = new Map()
   const names = new Map()
   const aliases = new Map()
+  const chapters = new Map()
   const links = new Map()
   const backlinks = new Map()
   const missing = new Map()
@@ -85,6 +86,10 @@ export function createIndex(entries) {
     const parts = path.split('/')
     register(names, parts.at(-1), entry)
     register(names, key(entry.title), entry)
+    if (entry.kind === 'źródło' && typeof entry.meta?.rozdzial === 'string') {
+      const chapter = entry.meta.rozdzial.trim().match(/^(rozdział\s+(?:[ivxlcdm]+|\d+))\s*:/i)
+      if (chapter) register(chapters, key(chapter[1]), entry)
+    }
     for (let i = 1; i < parts.length - 1; i++) {
       register(suffixes, parts.slice(i).join('/'), entry)
     }
@@ -117,7 +122,8 @@ export function createIndex(entries) {
       if (entry || !source) return entry
       return paths.get(pathKey(name, parent(pathKey(source)))) ?? null
     }
-    return aliases.get(name) ?? null
+    if (aliases.has(name)) return aliases.get(name)
+    return chapters.get(name) ?? null
   }
 
   for (const entry of entries) {

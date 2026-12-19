@@ -87,11 +87,11 @@ Jeśli [[Kompania Solna]] otworzy spichlerz, rada odda jej prawo do poboru myta.
     add(id, 'sesja', title, body, { order, date, status: 'rozegrana' })
   }
   session('droga', 1, 'Sanie na trakcie', '9 Nachexen 2512',
-    '## Przebieg\nDrużyna dotarła do [[Graufeld]] wraz z konwojem. [[Bruno Holz]] policzył ślady płóz.\n\n## Otwarty trop\n[[Konwój bez cieni]]')
+    '## Na sesji — co gracze widzieli\nDrużyna dotarła do [[Graufeld]] wraz z konwojem. [[Bruno Holz]] policzył ślady płóz. Przy bramie [[Lotte Voss]] zażądała listu przewozowego.\n\n## Otwarty trop\n[[Konwój bez cieni]]')
   session('chleb', 2, 'Cena bochenka', '10 Nachexen 2512',
     '## Decyzja drużyny\nPo odkryciu zębów w chlebie [[Marta Fink]] biła na alarm, dopóki piekarz nie zamknął sklepu.\n\n## Skutek\n[[Głodni u bram]]')
   session('ladownia', 3, 'Pieczęć na ładowni', '11 Nachexen 2512',
-    '## Przebieg\n[[Bruno Holz]] włamał się na barkę. Pod pokładem leżała [[Księga przepraw]]. Tuż po północy z rzeki dobiegło bicie dzwonu.\n\n## Na następną sesję\n- [[Zakaz przeprawy]]\n- [[Głos spod lodu]]')
+    '## Na sesji — co gracze widzieli\n[[Bruno Holz]] włamał się na barkę. Pod pokładem leżała [[Księga przepraw]] z podpisem [[Otto Weiss|Ottona Weissa]]. Tuż po północy z rzeki dobiegło bicie dzwonu.\n\n## Na następną sesję\n- [[Zakaz przeprawy]]\n- [[Głos spod lodu]]\n- Czy [[Elsa Krell]] wpuści drużynę na wieżę?')
 
   add('elsa', 'bn', 'Elsa Krell', `## Dzwonniczka
 Na szyi nosi pęk mosiężnych kluczy. Zanim odpowie na pytanie, porusza wargami, jakby liczyła.

@@ -179,6 +179,8 @@ test('podgląd, publikacja tylko wybranemu graczowi i cofnięcie dostępu do mig
   await gm.post('preview', { ...draft, body: entry.body }, 400)
   await gm.post('publish', { ...draft, body: entry.body }, 400)
   await gm.post('publish', { ...draft, campaignId: 'world' }, 404)
+  const privateCard = await gm.save(campaignId, {kind:'indeks',title:'Korekta',meta:{tylko_mg:true}})
+  await gm.post('publish',{...draft,entryId:privateCard.id},403)
   const preview = await gm.post('preview', draft)
   assert.deepEqual(preview, { title: 'Przystań', body: 'Kamienna brama.' })
   assert.deepEqual(await gm.get('shares'), [])

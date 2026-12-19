@@ -126,6 +126,10 @@ function markup(scope, e, templates) {
           <label>Konsekwencje<textarea rows="3" name="notes" placeholder="Co zmieniło się po decyzjach graczy?"></textarea></label>
         </div>
         <div class="stack ke-properties">
+          <div class="stack">
+            <label class="row"><input type="checkbox" name="locked">Zablokuj udostępnianie z tej karty</label>
+            <small>Wcześniejsze kopie możesz wycofać w panelu „Gracze i dostęp”.</small>
+          </div>
           <label>Rodzaj wpisu<select name="kind">${Object.entries(categories).map(([k, c]) =>
             `<option value="${k}">${c[2]}</option>`).join('')}</select></label>
           <label>Status<input name="status" list="ke-statuses" placeholder="Wybierz lub wpisz własny"></label>
@@ -386,13 +390,16 @@ export function editor(e, ctx) {
   const body = field('body')
   const related = new Set(e.related || [])
   const meta = e.meta || {}
+  const lock=field('locked')
+  lock.checked=meta.tylko_mg===true
+  const lockChanged=()=>lock.checked!==(meta.tylko_mg===true)
   // Pola przeniesione z YAML do formularza mają jedno źródło edycji.
   const managed = {
     typ: 'kind', aliases: 'aliases', tags: 'tags', tagi: 'tags', status: 'status',
     nastepny_krok: 'next', data_realna: 'realDate', data_swiata: 'date',
   }
   if (e.kind === 'sesja') managed.nr = 'order'
-  const extra = Object.fromEntries(Object.entries(meta).filter(([k]) => !Object.hasOwn(managed, k)))
+  const extra = Object.fromEntries(Object.entries(meta).filter(([k]) => k!=='tylko_mg' && !Object.hasOwn(managed, k)))
   const initial = {}
   const values = {
     title: e.title, kind: e.kind, status: e.status || (!e.id && statuses[e.kind]?.[0]) || '',
@@ -490,7 +497,7 @@ export function editor(e, ctx) {
   const changed = key => field(key).value !== initial[key]
   const linksChanged = () => related.size !== (e.related || []).length || (e.related || []).some(id => !related.has(id))
   const hasDraft = !e.id && (!!e.images?.length || [e.title, e.summary, e.appearance, e.body].some(value => value?.trim()))
-  const dirty = () => hasDraft || linksChanged() || Object.keys(values).some(changed)
+  const dirty = () => hasDraft || lockChanged() || linksChanged() || Object.keys(values).some(changed)
     || placement.changed() || images.busy() || JSON.stringify(images.read()) !== oldImages || JSON.stringify(reveals()) !== oldReveals
   let saving = false
   function cancel() {
@@ -533,11 +540,11 @@ export function editor(e, ctx) {
     const photos = images.read()
     if (!e.id || JSON.stringify(secrets) !== oldReveals) data.reveals = secrets
     if (!e.id || JSON.stringify(photos) !== oldImages) data.images = photos
-    if (changed('meta') || !e.id || Object.entries(managed).some(([k, name]) => Object.hasOwn(meta, k) && changed(name))) {
+    if (changed('meta') || lockChanged() || !e.id || Object.entries(managed).some(([k, name]) => Object.hasOwn(meta, k) && changed(name))) {
       let updated
       try { updated = JSON.parse(field('meta').value) } catch {}
       if (!updated || typeof updated !== 'object' || Array.isArray(updated)
-          || Object.keys(updated).some(k => Object.hasOwn(managed, k))) {
+          || Object.keys(updated).some(k => k==='tylko_mg'||Object.hasOwn(managed, k))) {
         field('meta').closest('details').open = true
         field('meta').focus()
         throw new Error('Podaj obiekt JSON bez pól edytowanych powyżej.')
@@ -545,6 +552,8 @@ export function editor(e, ctx) {
       for (const [k, name] of Object.entries(managed)) {
         if (Object.hasOwn(meta, k)) updated[k] = changed(name) ? data[name] : meta[k]
       }
+      if (lock.checked || lockChanged()) updated.tylko_mg=lock.checked
+      else if (Object.hasOwn(meta,'tylko_mg')) updated.tylko_mg=meta.tylko_mg
       data.meta = updated
     }
     return data
