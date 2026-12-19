@@ -15,7 +15,7 @@ import {showEvidence} from './evidence.js'
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
 let view='home',id='',timer
-let timelineMode
+let timelineMode,timelineFocus
 const demo=location.port==='4312' && location.hostname==='127.0.0.1'
 const brand=`<div class="brand"><img src="/seal.svg" alt=""><div>Kroniki<small>STAREGO ŚWIATA</small></div></div>`
 const nav=[
@@ -124,7 +124,20 @@ function create(kind,initial={}){
   edit({kind,...next,...initial})
 }
 function context(){
-  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,
+  const originScope=scope,base=version
+  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,timelineFocus,
+    transfer:async options=>{
+      if(originScope!==scope)throw Error('Zmieniła się kampania.')
+      const result=await api('/api/transfer',{scope,base,...options})
+      if(originScope!==scope)throw Error('Zapisano w poprzednio otwartej kampanii.')
+      const changes=new Map(result.changes.map(row=>[row.id,row]))
+      if(version===result.base)update({version:result.version,entries:[...entries.map(e=>changes.get(e.id)||e),...trash]})
+      else await load(scope)
+      timelineMode=options.to
+      timelineFocus=options.ids[0]
+      go('timeline')
+      toast('Przeniesiono wydarzenia · '+options.ids.length+'. Wiedza graczy bez zmian.')
+    },
     atlas:e=>atlas(e,context()),
     recap:e=>recapSession(e,context()),
     persist:async(e,patch)=>{
@@ -265,7 +278,7 @@ function draw(){
   if(view==='home')dashboard(el,ctx)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
-  else if(view==='timeline'){timelineMode=undefined;timeline(el,ctx)}
+  else if(view==='timeline'){timelineMode=timelineFocus=undefined;timeline(el,ctx)}
   else if(view==='review')showReview(el,ctx)
   else if(view==='evidence')showEvidence(el,ctx)
   else if(view==='graph'){

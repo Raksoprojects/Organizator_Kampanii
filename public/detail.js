@@ -2,6 +2,7 @@ import { categories, dialog, excerpt } from './common.js'
 import { fold } from './links.js'
 import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
 import { confirmed, timelineGroup } from './dates.js'
+import { transferEvents } from './transfer.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
@@ -523,6 +524,7 @@ export function showEntry(el, e, ctx) {
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
       ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
+      ${e.kind==='wydarzenie' ? button('transfer','arrow-right-left',confirmed(e)?'Cofnij do propozycji':'Przenieś do historii') : ''}
       ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
@@ -607,6 +609,7 @@ export function showEntry(el, e, ctx) {
       case 'graph': return ctx.go('graph', e.id)
       case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
+      case 'transfer': return transferEvents(ctx,[e])
       case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title})
       case 'recap': return ctx.recap(e)
       case 'pin': return ctx.pin(e)
