@@ -5,7 +5,7 @@ import {editor} from './editor.js'
 import {showEntry} from './detail.js'
 import {mountGraph} from './graph.js'
 import {shareEntry,showPlayers,showInbox} from './sharing.js'
-import {planSession} from './planner.js'
+import {planSession,recapSession} from './planner.js'
 import {showReview} from './review.js'
 import {confirmed} from './dates.js'
 import {atlas} from './atlas.js'
@@ -126,6 +126,7 @@ function create(kind,initial={}){
 function context(){
   return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,
     atlas:e=>atlas(e,context()),
+    recap:e=>recapSession(e,context()),
     persist:async(e,patch)=>{
       const key=await save(e,patch)
       const y=window.scrollY

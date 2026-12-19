@@ -4,6 +4,22 @@ import {createIndex} from '../public/links.js'
 import {evidence,seenSection} from '../public/evidence.js'
 import {excerpt} from '../public/common.js'
 import {timelineGroup,isOpen} from '../public/dates.js'
+import {recapPatch} from '../public/planner.js'
+
+test('rozgrywka zachowuje plan, dopisuje prywatne ustalenia i oddziela odsyłacze',()=>{
+  const entry={kind:'sesja',status:'planowana',body:'## Plan scen\n[[Most]]\n\n## Na sesji — co gracze widzieli\n- …\n\n## Konsekwencje\n- …',gm:'Pierwszy sekret',related:['mapa'],meta:{status:'planowana',typ:'sesja'}}
+  const patch=recapPatch(entry,{date:' 2512 ',report:'[[Brama]] jest otwarta.',gm:'Drugi sekret'})
+  assert.equal(patch.status,'rozegrana')
+  assert.equal(patch.meta.status,patch.status)
+  assert.equal(entry.meta.status,'planowana')
+  assert.equal(patch.date,'2512')
+  assert.match(patch.body,/\[\[Most\]\]/)
+  assert.equal(seenSection(patch.body).trim(),'[[Brama]] jest otwarta.')
+  assert.equal(patch.gm,'Pierwszy sekret\n\nDrugi sekret')
+  assert.equal(patch.related,undefined)
+  assert.throws(()=>recapPatch(entry,{report:'  '}))
+  assert.throws(()=>recapPatch({...entry,...patch},{report:'ponownie'}))
+})
 
 test('numer rozdziału prowadzi wyłącznie do jednoznacznego źródła i ustępuje nazwie karty',()=>{
   const chapter={id:'a',kind:'źródło',title:'Księga',meta:{rozdzial:'Rozdział X: Dolina'}}

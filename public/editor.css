@@ -102,6 +102,8 @@ dialog.ke-dialog, dialog.ke-picker {
 .ke-placement select { text-overflow: ellipsis; }
 .ke-status { margin-top: -6px; }
 .ke-status .row { flex-wrap: wrap; gap: 6px; }
+.ke-properties label.row { flex-direction: row; align-items: center; cursor: pointer; }
+.ke-properties [name=locked] { width: 18px; height: 18px; accent-color: var(--gold); flex-shrink: 0; }
 .ke-status button { padding: 6px 9px; font-size: .79rem; }
 .ke-status button[aria-pressed=true] {
   color: var(--gold);

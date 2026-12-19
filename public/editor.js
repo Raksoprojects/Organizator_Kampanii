@@ -74,6 +74,7 @@ function markup(scope, e, templates) {
   return `<form class="ke-form" autocomplete="off">
     <div class="ke-scroll">
       <p class="ke-scope">${icon(scope === 'world' ? 'globe' : 'book-open')}${info}</p>
+      ${e.fromProposal ? `<p class="ke-scope">Zapisz tylko to, co się wydarzyło. Propozycja „${esc(e.fromProposal)}” pozostanie bez zmian. Nowy fakt pojawi się w kronice.</p>` : ''}
       <div class="ke-grid">
         <div class="stack">
           <label>Tytuł<input name="title" maxlength="350" required autofocus placeholder="Nazwa wpisu"></label>

@@ -1,6 +1,7 @@
 import { categories, dialog, excerpt } from './common.js'
 import { fold } from './links.js'
 import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
+import { confirmed, timelineGroup } from './dates.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
@@ -219,7 +220,7 @@ function prepareSections(sheet, signal) {
   const body = sheet.querySelector('.ed-prose')
   // Część notatek używa nagłówka zamiast bloku [!sekret].
   for (const h of body.querySelectorAll(':scope > :is(h1,h2,h3,h4,h5,h6)')) {
-    if (!/^(?:🔒\s*|sekret(?:y|ów)?\b|(?:tylko |materiały? )?dla MG\b|tylko MG\b)/i.test(h.textContent.trim())) continue
+    if (!/^(?:🔒\s*|sekret(?:y|ów)?\b|(?:tylko |materiał(?:y)? )?dla MG\b|materiał(?:y)? MG\b|tylko MG\b)/i.test(h.textContent.trim())) continue
     const box = document.createElement('details')
     box.className = 'ed-secret'
     box.innerHTML = '<summary>Sekret MG</summary>'
@@ -521,6 +522,8 @@ export function showEntry(el, e, ctx) {
     </header>
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
+      ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
+      ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
@@ -604,6 +607,8 @@ export function showEntry(el, e, ctx) {
       case 'graph': return ctx.go('graph', e.id)
       case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
+      case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title})
+      case 'recap': return ctx.recap(e)
       case 'pin': return ctx.pin(e)
       case 'remove': return ctx.remove(e)
       case 'revert': return ctx.revert(e)

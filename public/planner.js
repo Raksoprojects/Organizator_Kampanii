@@ -2,6 +2,64 @@ import { byTitle, categories, clean, dialog, esc, icon, icons } from './common.j
 import { fold } from './links.js'
 import { isOpen } from './dates.js'
 
+export function recapPatch(entry,{date,report,gm}){
+  if(entry.kind!=='sesja'||!isOpen(entry))throw Error('Otwórz plan sesji.')
+  const actual=report.trim()
+  if(!actual)throw Error('Wpisz, co rzeczywiście wydarzyło się na sesji.')
+  const heading='## Na sesji — co gracze widzieli'
+  const original=entry.body||''
+  const placeholder=/^## Na sesji — co gracze widzieli\r?\n- …[ \t]*(?=\r?\n\r?\n## |$)/m
+  const body=placeholder.test(original)
+    ? original.replace(placeholder,()=>heading+'\n'+actual)
+    : [original,heading+'\n'+actual].filter(Boolean).join('\n\n')
+  const patch={status:'rozegrana',date:date.trim(),body}
+  if(gm.trim())patch.gm=[entry.gm,gm.trim()].filter(Boolean).join('\n\n')
+  if(entry.meta&&('status' in entry.meta||'data_swiata' in entry.meta)){
+    patch.meta={...entry.meta}
+    if('status' in patch.meta)patch.meta.status=patch.status
+    if('data_swiata' in patch.meta)patch.meta.data_swiata=patch.date
+  }
+  return patch
+}
+
+export function recapSession(entry,ctx){
+  const d=dialog('Podsumuj sesję',`<form class="stack">
+    <p><strong>${esc(entry.title)}</strong></p>
+    <p class="muted">Po zapisie sesja trafi do kroniki. Zachowasz jej plan. Powiązane propozycje pozostaną bez zmian, a gracze nie otrzymają żadnych materiałów.</p>
+    <label>Data w świecie<input name="date" value="${esc(entry.date)}" placeholder="Data lub przedział"></label>
+    <label>Co gracze widzieli<textarea name="report" required rows="6" autofocus placeholder="Zapisz przebieg spotkania. Użyj [[linków]] do kart postaci."></textarea></label>
+    <label>Za kulisami · tylko MG<textarea name="gm" rows="3" placeholder="Sekrety i ustalenia do kolejnej sesji"></textarea></label>
+    <p role="alert" class="error"></p>
+    <button class="primary" type="submit">${icon('book-check')} Zapisz jako rozegraną</button>
+  </form>`)
+  const form=d.querySelector('form'),close=d.querySelector('[data-close]')
+  const changed=()=>form.elements.report.value||form.elements.gm.value||form.elements.date.value!==(entry.date||'')
+  const warn=event=>{if(d.open&&changed())event.preventDefault()}
+  window.addEventListener('beforeunload',warn)
+  d.addEventListener('close',()=>window.removeEventListener('beforeunload',warn))
+  const cancel=()=>{
+    if(form.inert)return
+    if(!changed())return d.close()
+    const check=dialog('Odrzucić podsumowanie?',`<div class="row end"><button data-back>Wróć do edycji</button><button class="danger" data-discard>Odrzuć</button></div>`)
+    check.querySelector('[data-back]').onclick=()=>check.close()
+    check.querySelector('[data-discard]').onclick=()=>{check.close();d.close()}
+  }
+  close.onclick=cancel
+  d.oncancel=ev=>{ev.preventDefault();cancel()}
+  form.onsubmit=async ev=>{
+    ev.preventDefault()
+    if(form.inert)return
+    try{
+      const patch=recapPatch(entry,Object.fromEntries(new FormData(form)))
+      form.inert=close.disabled=true
+      await ctx.persist(entry,patch)
+      d.close()
+      ctx.toast('Sesja trafiła do kroniki. Powiązane sceny zachowały swoje statusy.')
+    }catch(error){form.querySelector('[role=alert]').textContent=error.message}
+    finally{form.inert=close.disabled=false}
+  }
+}
+
 const byScene = (a, b) => (a.order || Infinity) - (b.order || Infinity) || byTitle(a, b)
 const step = e => e.next?.trim() || (e.kind === 'konsekwencja' && e.notes?.trim()) || ''
 

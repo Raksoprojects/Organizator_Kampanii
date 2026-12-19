@@ -3,6 +3,8 @@
   --tl-axis: 20px;
 }
 .tl-head, .tl-head .row { flex-wrap: wrap; }
+.tl-background { flex-wrap: wrap; font-size: 13px; margin-bottom: 12px; color: var(--gold); }
+.tl-background button { padding: 6px 12px; overflow-wrap: anywhere; }
 .tl-filters select { flex: 0 0 auto; }
 [data-move-hint] { margin: -4px 0 12px; font-size: 13px; }
 .tl-nav {

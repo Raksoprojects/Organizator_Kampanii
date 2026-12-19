@@ -34,6 +34,7 @@ export function dashboard(el,ctx) {
   const world=scope==='world'
   const sessions=pick(entries,'sesja').filter(e=>e.order).sort(order)
   const last=sessions.filter(confirmed).at(-1)
+  const pending=sessions.find(e=>timelineGroup(e)==='plany'&&e.order>(last?.order||0))
   const threads=pick(entries,'wątek').sort(recent)
   const active=threads.filter(e=>['aktywny','otwarty'].includes(e.status))
   const effects=pick(entries,'konsekwencja').filter(isOpen).sort(recent)
@@ -55,7 +56,9 @@ export function dashboard(el,ctx) {
     <button class="bare" data-new="${world?'notatka':'wydarzenie'}" title="Dodaj wpis">${icon('plus')}</button></div>
     <div class="mini-time">${(world?entries.filter(e=>e.updated).sort(recent):scenes).slice(0,4).map(e=>`<button data-card="${e.id}"><small>${esc(world?cats[e.kind][2]:e.date||'Data nieustalona')}</small><strong>${esc(e.title)}</strong></button>`).join('')||empty('Brak wpisów do wyświetlenia.')}</div>
     <button class="more" data-view="${world?'library':'timeline'}" ${world?'':'data-timeline="wydarzenie"'}>${world?'Przeglądaj bazę':'Pełna oś czasu'} ${icon('arrow-right')}</button></section>
-    ${world?'':`<button class="session-plan panel" data-do="plan">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
+    ${world?'':pending
+      ?`<button class="session-plan panel" data-card="${esc(pending.id)}">${icon('notebook-pen')}<span>Wróć do planu sesji ${esc(pending.order)}</span>${icon('arrow-right')}</button>`
+      :`<button class="session-plan panel" data-do="plan">${icon('notebook-pen')}<span>Zaplanuj sesję ${1+Math.max(0,...sessions.map(e=>e.order))}</span>${icon('plus')}</button>`}
     </div></div>`
   function select(num) {
     saved.tab=num
@@ -241,10 +244,12 @@ function sceneRow(entries,i,movable){
 export function timeline(el,ctx){
   const modes={sesja:'Kronika',wydarzenie:'Sugerowany przebieg',plany:'Plany sesji',konsekwencja:'Konsekwencje'}
   const selection=viewState(ctx.scope,'timeline')
+  const background=ctx.entries.filter(e=>e.tags?.includes('tło-mg'))
   el.innerHTML=`<div class="view-head tl-head"><h1>Oś czasu</h1><div class="row">
     <button data-history="sesja">${icon('book-open')} Dodaj rozegraną sesję</button>
     <button class="primary" data-history="wydarzenie" title="Dodaj potwierdzone wydarzenie">${icon('plus')} Dodaj fakt</button>
     <button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div></div>
+    ${background.length?`<div class="row tl-background">${icon('book-lock')} Tło MG ${background.map(e=>`<button data-card="${esc(e.id)}">${esc(e.title)}</button>`).join('')}</div>`:''}
     <div class="tabbar modes tl-modes">${Object.entries(modes).map(([k,label])=>`<button data-mode="${k}">${label}</button>`).join('')}</div>
     <div class="filters tl-filters"><input type="search" placeholder="Szukaj sceny lub daty…" aria-label="Szukaj sceny lub daty">
     <select aria-label="Stan"></select>
