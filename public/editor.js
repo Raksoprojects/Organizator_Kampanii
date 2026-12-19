@@ -1,4 +1,4 @@
-import { categories, esc, icon, dialog, icons, toast } from './common.js'
+import { categories, esc, icon, dialog, icons, toast, confirmAction } from './common.js'
 import { fold } from './links.js'
 import { confirmed } from './dates.js'
 
@@ -209,7 +209,7 @@ function revealFields(form, initial) {
   }))
 }
 
-function gallery(form, initial, upload) {
+function gallery(form, initial, upload, markers) {
   const box = form.querySelector('.ke-gallery')
   const rows = box.querySelector('.ke-images')
   const files = box.querySelector('input')
@@ -248,7 +248,14 @@ function gallery(form, initial, upload) {
       body.focus()
     }
     row.querySelector('[data-cover]').onclick = () => rows.prepend(row)
-    row.querySelector('[data-remove]').onclick = () => { row.remove(); count() }
+    row.querySelector('[data-remove]').onclick = () => {
+      const remove = () => { row.remove(); count() }
+      const pins = markers.filter(m => m.file === item.file).length
+      if (!pins || [...rows.children].some(r => r !== row && r.dataset.file === item.file)) return remove()
+      confirmAction('Usunąć ilustrację z pinezkami?',
+        'Po zapisaniu karty znikną też pinezki z tej planszy (' + pins + '). Powiązane karty pozostaną w bazie.',
+        'Usuń ilustrację', remove)
+    }
     rows.append(row)
   }
   initial.forEach(append)
@@ -401,7 +408,7 @@ export function editor(e, ctx) {
 
   const placement = scenePlacement(form, e, entries)
   const reveals = revealFields(form, e.reveals || [])
-  const images = gallery(form, e.images || [], ctx.upload)
+  const images = gallery(form, e.images || [], ctx.upload, e.markers || [])
   const oldReveals = JSON.stringify(reveals())
   const oldImages = JSON.stringify(images.read())
   let automatic = !e.id && !e.status
@@ -482,7 +489,8 @@ export function editor(e, ctx) {
 
   const changed = key => field(key).value !== initial[key]
   const linksChanged = () => related.size !== (e.related || []).length || (e.related || []).some(id => !related.has(id))
-  const dirty = () => (!e.id && !!e.body?.trim()) || linksChanged() || Object.keys(values).some(changed)
+  const hasDraft = !e.id && (!!e.images?.length || [e.title, e.summary, e.appearance, e.body].some(value => value?.trim()))
+  const dirty = () => hasDraft || linksChanged() || Object.keys(values).some(changed)
     || placement.changed() || images.busy() || JSON.stringify(images.read()) !== oldImages || JSON.stringify(reveals()) !== oldReveals
   let saving = false
   function cancel() {

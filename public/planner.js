@@ -1,5 +1,6 @@
 import { byTitle, categories, clean, dialog, esc, icon, icons } from './common.js'
 import { fold } from './links.js'
+import { isOpen } from './dates.js'
 
 const byScene = (a, b) => (a.order || Infinity) - (b.order || Infinity) || byTitle(a, b)
 const step = e => e.next?.trim() || (e.kind === 'konsekwencja' && e.notes?.trim()) || ''
@@ -27,7 +28,7 @@ function draft(goal, scenes, cards, index) {
 - **Następny krok** · ${e && step(e) || '…'}
 - **Wynik** · …`)
   }
-  sections.push('## Decyzje graczy\n- …', '## Konsekwencje\n- …', '## Na następną sesję\n- …')
+  sections.push('## Na sesji — co gracze widzieli\n- …', '## Decyzje graczy\n- …', '## Konsekwencje\n- …', '## Na następną sesję\n- …')
   return sections.join('\n\n')
 }
 
@@ -35,10 +36,10 @@ export function planSession(ctx) {
   const entries = ctx.entries.filter(e => !e.deleted)
   const order = 1 + Math.max(0, ...entries.filter(e => e.kind === 'sesja').map(e => e.order || 0))
   const groups = [
-    ['Sceny', entries.filter(e => e.kind === 'wydarzenie').sort(byScene)],
+    ['Proponowane sceny', entries.filter(e => e.kind === 'wydarzenie' && isOpen(e)).sort(byScene)],
     ['Wątki', entries.filter(e => e.kind === 'wątek')],
     ['Konsekwencje', entries.filter(e => e.kind === 'konsekwencja')],
-    ['Przypięte', entries.filter(e => e.pinned)]
+    ['Przypięte', entries.filter(e => e.pinned && (e.kind !== 'wydarzenie' || isOpen(e)))]
   ]
   const scenes = [], cards = []
   const d = dialog('Zaplanuj sesję ' + order, `<div class="stack">

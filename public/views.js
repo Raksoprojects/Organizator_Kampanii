@@ -1,7 +1,7 @@
-import { categories as cats,icon,esc,icons,byTitle,clean } from './common.js'
+import { categories as cats,icon,esc,icons,byTitle,clean,excerpt as previewText } from './common.js'
 import {fold} from './links.js'
 import {panorama} from './panorama.js'
-import {dateKey,confirmed} from './dates.js'
+import {dateKey,confirmed,isOpen,timelineGroup} from './dates.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -11,17 +11,16 @@ function viewState(scope,view,id=''){
   return viewStates.get(key)
 }
 const pick=(entries,kind)=>entries.filter(e=>e.kind===kind)
-const closedStatuses=new Set(['zakończony','zamknięty','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany'])
-const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
 const order=(a,b)=>(a.order||Infinity)-(b.order||Infinity)||byTitle(a,b)
 const recent=(a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||String(b.updated||'').localeCompare(a.updated||'')||byTitle(a,b)
 export function badge(e){
+  if(e.kind==='wydarzenie'&&!e.status?.trim())return '<span class="badge">propozycja</span>'
   const tone=['aktywny','otwarty','rozegrana','rozegrane','zrealizowana'].includes(e.status)?'green':['zagrożenie','decyzja MG','nieuchronny','oczekująca'].includes(e.status)?'red':''
   return e.status&&e.status.length<=30?`<span class="badge ${tone}">${esc(e.status)}</span>`:''
 }
 const symbols=['flame','moon','swords','crown','feather','scroll-text','castle','compass']
 function row(e,i,ctx){
-  const description=clean(e.next||e.date||e.notes||e.meta?.zrodlo||e.path||cats[e.kind][2])
+  const description=clean(e.summary||e.next||e.date||e.notes||e.meta?.zrodlo||e.path||cats[e.kind][2])
   const sym=e.kind==='wątek'?symbols[i%symbols.length]:cats[e.kind][1]
   return `<button class="itemline" data-card="${e.id}">
     <span class="sigil s${i%4}">${icon(sym)}</span><span class="rowtext">
@@ -141,10 +140,6 @@ function matchesTimeline(e,filter){
   if(!e.status?.trim())return filter==='unknown'
   return filter===(isOpen(e)?'open':'closed')
 }
-function timelineGroup(e){
-  if(confirmed(e))return 'sesja'
-  return e.kind==='sesja'?'plany':e.kind
-}
 function manualOrder(a,b){
   if(a.kind!==b.kind)return a.kind==='sesja'?-1:1
   return order(a,b)
@@ -214,8 +209,7 @@ function scenePreview(entry,index){
     if(target)connected.push(`<button data-card="${esc(target.id)}">${icon(cats[target.kind][1])}<span>${esc(target.title)}</span></button>`)
     if(connected.length===6)break
   }
-  const lines=entry.body?.slice(0,1600).split(/\r?\n/)||[]
-  const excerpt=clean(entry.next||lines.find(s=>/^\s*[\p{L}\p{N}\[*-]/u.test(s)&&!/^[-*\s]+$/.test(s))||'')
+  const excerpt=previewText(entry.next?{...entry,summary:entry.next}:entry)
   return `<button class="tl-open" data-card="${esc(entry.id)}">
     <small>${esc(entry.date||entry.realDate||'Brak daty')}</small>
     <strong>${esc(entry.title)}</strong>
@@ -234,8 +228,8 @@ function sceneRow(entries,i,movable){
   const e=entries[i],ordered=movable&&e.order
   const type=e.kind==='sesja'?'Sesja':e.kind==='wydarzenie'&&confirmed(e)?'Wydarzenie':'Pozycja'
   const label=e.order?type+' '+e.order:type==='Pozycja'?'Bez pozycji':type+' bez numeru'
-  const details=clean(e.next||e.meta?.rozdzial||e.notes||'').slice(0,130)
-  const state=e.kind==='wydarzenie'&&!e.status?.trim()?'<span class="badge">propozycja</span>':badge(e)
+  const details=previewText({meta:e.meta,body:String(e.next||e.meta?.rozdzial||e.notes||'')}).slice(0,130)
+  const state=badge(e)
   return `${ordered&&!i?slot(i,'before'):''}<div class="moment">
     <button data-point="${i}" tabindex="-1" aria-label="Podgląd · ${esc(e.title)}" title="Pokaż podgląd"></button>
     <div class="panel">
@@ -438,6 +432,8 @@ export function timeline(el,ctx){
     })
     watcher.observe(el,{childList:true})
     if(el.parentNode)watcher.observe(el.parentNode,{childList:true})
+    const app=el.closest('#app')
+    if(app)watcher.observe(app,{childList:true})
   }
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>activate(b.dataset.mode))
   find('[data-history="sesja"]').onclick=()=>ctx.create('sesja',{status:'rozegrana'})

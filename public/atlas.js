@@ -2,9 +2,13 @@ import {esc,icon,dialog,icons,categories} from './common.js'
 import {fold} from './links.js'
 
 export function atlas(entry,ctx){
-  const image=entry.images?.[0]
+  const images=(entry.images||[]).filter((image,i,all)=>all.findIndex(p=>p.file===image.file)===i)
+  let image=images[0]
   if(!image)return ctx.edit(entry)
   const d=dialog(entry.title,`<div class="stack">
+    ${images.length>1?`<label>Plansza<select data-board>
+      ${images.map((p,i)=>`<option value="${i}">${i+1} · ${esc(p.caption||'Ilustracja '+(i+1))}</option>`).join('')}
+    </select></label>`:''}
     <div class="row mapbar"><button data-zoom="-1" aria-label="Pomniejsz">${icon('minus')}</button>
       <button data-zoom="0">100%</button><button data-zoom="1" aria-label="Powiększ">${icon('plus')}</button>
       <button class="primary" data-add aria-pressed="false">${icon('map-pin-plus')} Dodaj pinezkę</button></div>
@@ -23,6 +27,23 @@ export function atlas(entry,ctx){
     frame.classList.toggle('adding',on)
   }
   let relocating=null
+  function zoomTo(scale){
+    z=Math.max(1,Math.min(5,scale))
+    frame.style.width=z*100+'%'
+    get('[data-zoom="0"]').textContent=z*100+'%'
+  }
+  const board=get('[data-board]')
+  if(board)board.onchange=()=>{
+    image=images[Number(board.value)]
+    relocating=null
+    hint(false)
+    zoomTo(1)
+    const img=get('.mapframe img')
+    img.src='/api/image?file='+encodeURIComponent(image.file)
+    img.alt=image.caption||entry.title
+    get('.maparea').scrollLeft=get('.maparea').scrollTop=0
+    render()
+  }
   function render(){
     const visible=(current.markers||[]).map((m,i)=>({...m,i})).filter(m=>m.file===image.file)
     dots.innerHTML=visible.map((m,n)=>`<button data-pin="${m.i}" style="top:${m.y*100}%;left:${m.x*100}%" title="${esc(m.label)}" aria-label="${esc(m.label)}">${n+1}</button>`).join('')
@@ -30,8 +51,11 @@ export function atlas(entry,ctx){
     icons()
   }
   async function commit(markers){
-    current=await ctx.persist(current,{markers})
-    render()
+    d.inert=true
+    try {
+      current=await ctx.persist(current,{markers})
+      render()
+    } finally {d.inert=false}
   }
   function change(m,i){
     const box=dialog(i===undefined?'Dodaj pinezkę':'Edytuj pinezkę',`<form class="stack">
@@ -85,11 +109,7 @@ export function atlas(entry,ctx){
       return
     }
     const {zoom,pin,modify,relocate}=b.dataset
-    if(zoom!==undefined){
-      z=zoom==='0'?1:Math.max(1,Math.min(5,z+.5*Number(zoom)))
-      frame.style.width=z*100+'%'
-      get('[data-zoom="0"]').textContent=z*100+'%'
-    }
+    if(zoom!==undefined)zoomTo(zoom==='0'?1:z+.5*Number(zoom))
     if(b.hasAttribute('data-add')){relocating=null;hint(!adding)}
     if(relocate!==undefined){relocating=Number(relocate);hint(true)}
     if(modify!==undefined)change(current.markers[modify],Number(modify))

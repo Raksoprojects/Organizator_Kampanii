@@ -13,6 +13,13 @@ function str(value, limit = 512) {
 }
 const title = name => str(name, 350) || fail(400, 'Podaj nazwę.')
 const list = a => [...new Set(a.map(t=>str(t,1024)).filter(Boolean))]
+function keepGalleryMarkers(entry) {
+  if(entry.markers?.length) {
+    const files=new Set(entry.images?.map(image=>image.file))
+    entry.markers=entry.markers.filter(marker=>files.has(marker.file))
+  }
+  return entry
+}
 export function openDB(folder) {
   mkdirSync(join(folder,'files'),{recursive:true})
   const db = new DatabaseSync(join(folder, 'kroniki.sqlite'))
@@ -31,7 +38,8 @@ export function createStore(db) {
   const campaigns=()=>all('SELECT * FROM campaigns ORDER BY rowid')
   const campaign=id=>id==='world'||get('SELECT id FROM campaigns WHERE id=? AND archived=0',id)||fail(404,'Kampania niedostępna.')
   const record=(scope,id)=>get('SELECT * FROM entries WHERE scope=? AND id=?',scope,id)
-  const view=row=>row&&({...JSON.parse(row.contents),scope:row.scope,id:row.id,version:row.scope+'_'+row.rev,deleted:!!row.deleted,updated:row.updated})
+  // Starsze wpisy mogą mieć pinezki na obrazach usuniętych przed wprowadzeniem tej reguły.
+  const view=row=>row&&keepGalleryMarkers({...JSON.parse(row.contents),scope:row.scope,id:row.id,version:row.scope+'_'+row.rev,deleted:!!row.deleted,updated:row.updated})
   const effective=(scope,id)=>record(scope,id)||record('world',id)
   function read(scope) {
     campaign(scope)
@@ -117,6 +125,7 @@ export function createStore(db) {
           return {x:m.x,y:m.y,label:str(m.label,300),target:str(m.target??''),file:str(m.file,100)}
         })
       }
+      keepGalleryMarkers(e)
       if(input.pinned!==undefined) e.pinned=!!input.pinned
       for(const k of ['aliases','tags','related']) if(k in input) {
         if(!Array.isArray(input[k])) fail(400,'Nieprawidłowa lista.')

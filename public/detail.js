@@ -1,4 +1,4 @@
-import { categories, clean, dialog } from './common.js'
+import { categories, dialog, excerpt } from './common.js'
 import { fold } from './links.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
@@ -10,7 +10,7 @@ const folders = new Map([
 ])
 const collator = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' })
 const kindName = kind => ['bn', 'bg'].includes(kind) ? kind.toUpperCase() : kind
-const status = e => e.status?.trim() || (e.kind === 'wydarzenie' ? 'Nieustalone' : '')
+const status = e => e.status?.trim() || (e.kind === 'wydarzenie' ? 'Propozycja' : '')
 const photos = e => (e.images || []).filter(p => /^[a-f0-9]{64}\.(?:png|jpg|webp|gif)$/.test(p?.file))
 const imageUrl = p => '/api/image?file=' + p.file
 
@@ -355,16 +355,6 @@ function connectSidebar(sheet) {
     select.focus()
     list.scrollIntoView?.({ block: 'nearest' })
   }
-}
-
-// Podgląd nie wyciąga tekstu z sekcji MG ani z nieodblokowanych sekretów.
-function excerpt(e) {
-  if (e.kind === 'sekret') return ''
-  const source = e.summary?.trim() || e.appearance?.trim() || e.body || ''
-  const publicPart = source.split(/^\s*(?:\x60{3}|~{3}|>\s*\[!(?:secret|sekret|warning)|#{1,6}\s+.*(?:sekret|dla MG|tylko MG|🔒))/im)[0]
-  const line = publicPart.split(/\r?\n/).find(s => s.trim() && !/^\s*(?:#|>|!|\||---|[-*]?\s*$)/.test(s))
-  const text = clean(line).replace(/^-\s+/, '')
-  return text.length > 200 ? text.slice(0, 198) + '…' : text
 }
 
 function previews(sheet, e, ctx, signal) {

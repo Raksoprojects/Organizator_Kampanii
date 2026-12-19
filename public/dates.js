@@ -1,4 +1,11 @@
 import {fold} from './links.js'
+const closedStatuses=new Set(['zakończony','zamknięty','zamknięta','zamknięte','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany','potwierdzone'])
+export const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
+export function timelineGroup(e){
+  if(confirmed(e))return 'sesja'
+  if(e.kind==='sesja')return isOpen(e)?'plany':null
+  return e.kind
+}
 export function confirmed(e){
   const status=e.status?.trim().toLowerCase()
   return e.kind==='sesja'?status==='rozegrana':e.kind==='wydarzenie'&&['rozegrane','potwierdzone'].includes(status)

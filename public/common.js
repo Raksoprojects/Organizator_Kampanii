@@ -21,6 +21,15 @@ export const icon=name=>`<i data-lucide="${esc(name)}" aria-hidden="true"></i>`
 export const icons=()=>window.lucide.createIcons()
 export const byTitle=(a,b)=>a.title.localeCompare(b.title,'pl',{numeric:true})
 export const clean=s=>String(s??'').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g,'$2').replace(/[*#\[\]_>]/g,'').trim()
+// Podglądy przy przewijaniu nie powinny rozwijać materiałów MG.
+export function excerpt(e) {
+  if (e.kind === 'sekret' || e.meta?.tylko_mg === true) return ''
+  const source = e.summary?.trim() || e.appearance?.trim() || e.body || ''
+  const publicPart = source.slice(0,4000).split(/^[ \t]*(?:\x60{3}|~{3}|>\s*\[!(?:secret|sekret|warning|mg)|#{1,6}\s+.*(?:sekret|tajemnic|\bMG\b|🔒))/im)[0]
+  const line = publicPart.split(/\r?\n/).find(s => s.trim() && !/^\s*(?:#|>|!|\||---|[-*]?\s*$)/.test(s))
+  const text = clean(line).replace(/^-\s+/, '')
+  return text.length > 200 ? text.slice(0, 198) + '…' : text
+}
 export async function api(url,data) {
   const res=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Kroniki':'1'},body:JSON.stringify(data)})
   const result=await res.json()
