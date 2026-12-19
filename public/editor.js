@@ -1,6 +1,6 @@
 import { categories, esc, icon, dialog, icons, toast, confirmAction } from './common.js'
 import { fold } from './links.js'
-import { confirmed } from './dates.js'
+import { confirmed,chapterOf } from './dates.js'
 
 const statuses = {
   wątek: ['aktywny', 'wstrzymany', 'zamknięty'],
@@ -74,7 +74,7 @@ function markup(scope, e, templates) {
   return `<form class="ke-form" autocomplete="off">
     <div class="ke-scroll">
       <p class="ke-scope">${icon(scope === 'world' ? 'globe' : 'book-open')}${info}</p>
-      ${e.fromProposal ? `<p class="ke-scope">Zapisz tylko to, co się wydarzyło. Propozycja „${esc(e.fromProposal)}” pozostanie bez zmian. Nowy fakt pojawi się w kronice.</p>` : ''}
+      ${e.fromProposal ? `<p class="ke-scope">Zapisz tylko to, co się wydarzyło. Propozycja „${esc(e.fromProposal)}” pozostanie bez zmian. Nowy fakt pojawi się w historii świata.</p>` : ''}
       <div class="ke-grid">
         <div class="stack">
           <label>Tytuł<input name="title" maxlength="350" required autofocus placeholder="Nazwa wpisu"></label>
@@ -142,13 +142,24 @@ function markup(scope, e, templates) {
           <label>Data w świecie<input name="date" placeholder="Data lub opis czasu"></label>
           <div class="ke-placement stack" hidden>
             <label>Pozycja na osi<select name="placement">
-              <option value="date">Automatycznie według daty</option>
+              <option value="date">Według daty lub rozdziału</option>
               <option value="before">Przed wybraną sceną</option>
               <option value="after">Po wybranej scenie</option>
               <option value="manual">Ręcznie według numeru</option>
             </select></label>
-            <small>Wpisz datę w formacie RRRR-MM-DD lub np. 3 Czasu Zbiorów 2523. Niejasne daty pozostaną bez pozycji.</small>
+            <small>Użyj np. „1200 przed KI”, „ok. 2300 KI” lub „3 Czasu Zbiorów 2523”. Propozycje bez daty trafią do swojego rozdziału.</small>
             <label>Scena odniesienia<select name="target"></select></label>
+            <div class="ke-dates">
+              <label>Rozdział<input type="number" name="chapter" min="1" max="999" step="1" placeholder="np. 7"></label>
+              <label>Rok porządkowy<input type="number" name="sortYear" min="-99999" max="99999" placeholder="opcjonalnie"></label>
+            </div>
+            <small>Rok porządkowy ustala miejsce przy dacie opisowej. Wpisz liczbę ujemną dla lat przed KI.</small>
+            <label>Epoka<input name="era" maxlength="120" list="ke-eras" placeholder="np. Czas odbudowy"></label>
+            <datalist id="ke-eras"></datalist>
+            <label>Tor wydarzeń<input name="lane" maxlength="120" list="ke-lanes" placeholder="np. Polityka"></label>
+            <datalist id="ke-lanes"></datalist>
+            <label class="row"><input type="checkbox" name="estimated">Datowanie przybliżone</label>
+            <label class="row"><input type="checkbox" name="important">Wydarzenie przełomowe</label>
           </div>
           <div class="ke-dates">
             <label><span data-order></span><input name="order" type="number" min="0" max="100000000" step="1" placeholder="—"></label>
@@ -329,6 +340,18 @@ function scenePlacement(form, e, entries) {
   const scenes = entries.filter(item => item.kind === 'wydarzenie' && item.order)
     .sort((a, b) => a.order - b.order || compare(a.title, b.title))
   const isFact = () => confirmed({ kind: 'wydarzenie', status: status.value })
+  for(const key of ['era','lane']){
+    const values=[...new Set(entries.filter(x=>x.kind==='wydarzenie').map(x=>x[key]).filter(Boolean))]
+    form.querySelector('#ke-'+key+'s').innerHTML=values.sort(compare).map(v=>`<option value="${esc(v)}"></option>`).join('')
+  }
+  const {chapter,sortYear,era,lane,estimated,important}=form.elements
+  const fields={chapter,sortYear,era,lane,estimated,important}
+  const before={chapter:chapterOf(e),sortYear:e.sortYear??null,era:e.era||'',lane:e.lane||'',estimated:!!e.estimated,important:!!e.important}
+  for(const [key,f] of Object.entries(fields)){
+    if(f.type==='checkbox')f.checked=before[key]
+    else f.value=key==='chapter'&&!before[key]?'':before[key]??''
+  }
+  const read=()=>({chapter:Number(chapter.value)||0,sortYear:sortYear.value?Number(sortYear.value):null,era:era.value.trim(),lane:lane.value.trim(),estimated:estimated.checked,important:important.checked})
   const original = e.placement || { mode: e.id && e.kind === 'wydarzenie' ? 'manual' : 'date' }
   placement.value = original.mode
   const relative = () => ['before', 'after'].includes(placement.value)
@@ -348,8 +371,12 @@ function scenePlacement(form, e, entries) {
   function refresh() {
     const event = kind.value === 'wydarzenie'
     options.hidden = panel.hidden = !event
+    for(const f of Object.values(fields))f.disabled=!event
     if (event) {
-      if (group !== isFact()) listTargets()
+      if (group !== isFact()) {
+        if(group!==undefined&&placement.value==='manual'&&order.value===String(e.order||''))placement.value='date'
+        listTargets()
+      }
       for (const button of options.querySelectorAll('button')) {
         button.setAttribute('aria-pressed', button.dataset.status === status.value.trim().toLowerCase())
       }
@@ -360,6 +387,12 @@ function scenePlacement(form, e, entries) {
     order.closest('label').hidden = order.disabled = event && placement.value !== 'manual'
   }
   placement.onchange = refresh
+  chapter.oninput=()=>{
+    if(!isFact()&&chapter.value&&placement.value==='manual'&&order.value===String(e.order||'')){
+      placement.value='date'
+      refresh()
+    }
+  }
   options.onclick = event => {
     const button = event.target.closest('[data-status]')
     if (!button) return
@@ -367,10 +400,12 @@ function scenePlacement(form, e, entries) {
     status.dispatchEvent(new window.Event('input', { bubbles: true }))
   }
   const changed = () => kind.value === 'wydarzenie' && (
-    placement.value !== original.mode || (relative() && target.value !== (original.target || ''))
+    placement.value !== original.mode || (relative() && target.value !== (original.target || '')) ||
+    Object.entries(read()).some(([k,v])=>before[k]!==v)
   )
   function patch(data) {
     if (kind.value !== 'wydarzenie') return
+    for(const [k,v] of Object.entries(read()))if(before[k]!==v||(!e.id&&v!=null&&v!==''&&v!==0))data[k]=v
     if (order.disabled) delete data.order
     if (!e.id || e.kind !== 'wydarzenie' || changed() || 'order' in data ||
         (placement.value === 'date' && date.value !== (e.date || ''))) {

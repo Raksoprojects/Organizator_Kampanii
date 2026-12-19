@@ -1,4 +1,4 @@
-import {dialog,esc,icon,byTitle} from './common.js'
+import {dialog,esc,icon,byTitle,clean} from './common.js'
 import {confirmed} from './dates.js'
 
 export function transferEvents(ctx,chosen){
@@ -10,7 +10,7 @@ export function transferEvents(ctx,chosen){
   const options=items=>items.map(e=>`<option value="${esc(e.id)}">${esc(e.title)}</option>`).join('')
   const d=dialog(intoHistory?'Przenieś do historii':'Przywróć do propozycji',`<form class="stack tl-transfer">
     <strong>Wybrane wydarzenia · ${chosen.length}</strong>
-    <ul>${chosen.map(e=>`<li>${esc(e.title)} <small>${esc(e.date)}</small></li>`).join('')}</ul>
+    <ul>${chosen.map(e=>`<li>${esc(e.title)} <small>${esc(clean(e.date))}</small></li>`).join('')}</ul>
     <p class="muted">${intoHistory?'Potwierdzasz przebieg całych wybranych wydarzeń. Jeżeli zrealizowano tylko część sceny, wybierz „Zapisz osobny fakt” na jej karcie.':'Wpisy wrócą na oś proponowanych wydarzeń. Wcześniejsza data planu zostanie przywrócona, jeśli ją zapisano.'} Treść i wiedza graczy pozostaną bez zmian.</p>
     ${intoHistory?`<label>Data ${chosen.length>1?'dla całej grupy':''}<input name="date" maxlength="512" placeholder="Zostaw puste, aby zachować daty kart"></label>
       ${sessions.length?`<label>Powiąż z rozegraną sesją<select name="sessionId"><option value="">Bez dodatkowego powiązania</option>${options(sessions)}</select></label>`:''}`:''}

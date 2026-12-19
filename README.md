@@ -24,16 +24,20 @@ Zapisz otwarte wpisy przed zatrzymaniem programu. `Zatrzymaj.cmd` kończy oba lo
 1. **Świat i kampanie.** Kliknij nazwę pod logo, aby utworzyć kampanię, zmienić jej nazwę, przenieść ją do archiwum lub przywrócić. Wpisy utworzone we wspólnym świecie są widoczne w każdej kampanii. Pierwsza zmiana takiej karty w kampanii tworzy jej lokalną wersję wraz z treścią. Możesz potem przywrócić wersję świata. Karty utworzone w kampanii pozostają w niej.
 2. **Pulpit.** W aktywnych wątkach zapisuj następny krok. Przypnij wpis potrzebny przy stole. „Zaplanuj sesję” pozwala zebrać sceny i wątki oraz otworzyć szkic w edytorze. Zapisany plan możesz uzupełnić po grze i oznaczyć jako rozegrany.
 3. **Konsekwencje.** Na karcie wątku lub wydarzenia dodaj konsekwencję. Powstanie oddzielny wpis powiązany z przyczyną. Po rozegraniu zmień jego status na „rozstrzygnięta”.
-4. **Oś czasu.** „Kronika” zawiera rozegrane sesje i potwierdzone wydarzenia. „Sugerowany przebieg” zbiera scenariusze. Plany sesji i konsekwencje mają własne zakładki. Podczas przewijania podgląd pokazuje bieżący wpis i powiązania. Tag `tło-mg` dodaje nad osią skrót do karty tła.
+4. **Oś czasu.** Domyślna „Historia świata” zbiera potwierdzone wydarzenia, także te sprzed gry lub spoza wiedzy drużyny. „Kronika” zawiera rozegrane sesje. „Sugerowany przebieg” i „Plany sesji” służą do przygotowań. Konsekwencje mają osobny widok. Tag `tło-mg` dodaje nad osią skrót do karty tła.
 5. **Biblioteka.** `Ctrl+K` lub `Ctrl+O` wyszukuje m.in. nazwy, aliasy, tagi i tekst bez konieczności wpisywania polskich znaków. W edytorze `Ctrl+K` wstawia link, a `Ctrl+S` zapisuje. Możesz używać składni `[[Nazwa|etykieta]]` i tabel Markdown. „Brakujące linki” pomaga znaleźć cele wymagające doprecyzowania.
 6. **Mapa powiązań.** Otwórz ją z karty. Ustaw środek, filtruj sąsiadów, dodawaj ręczne relacje, przesuwaj węzły i zapisz układ. Powiązania wynikające z treści zmienisz, edytując link w notatce.
 7. **Kosz.** Usunięty wpis można przywrócić. Kopie już przekazane graczom są niezależne od oryginału.
 
 ## Plan, kronika i wiedza drużyny
 
-W zakładce „Sugerowany przebieg” wyczyść filtry i wybierz kolejność ręczną. Kliknij „Wstaw” pomiędzy scenami. Możesz przenieść istniejący wpis lub utworzyć nowy. W edytorze automatyczne umieszczanie rozpoznaje m.in. `2523-08-03` i `3 Czasu Zbiorów 2523`. Wpisy z czasem względnym, np. „trzy dni po uczcie”, możesz umieścić ręcznie. Data nie zmienia statusu.
+Kliknij epokę, rozdział lub znacznik na miniaturze osi. Podczas przewijania podgląd śledzi bieżący wpis i jego powiązania. „Do końca” prowadzi do ostatniego widocznego wpisu. W historii możesz filtrować wydarzenia według epok, torów tematycznych, ważności oraz pewności datowania.
 
-Jeśli z planu wydarzyła się tylko część, otwórz scenę i wybierz „Zapisz osobny fakt”. Powstanie powiązany wpis w kronice. Treść, data i wiedza graczy pozostaną do uzupełnienia. Jeśli potwierdzasz całą scenę, zmień status pierwotnego wpisu na „rozegrane” lub „potwierdzone”.
+Wyczyść filtry, wybierz kolejność ręczną i kliknij „Wstaw” pomiędzy scenami, by przenieść istniejący wpis lub utworzyć nowy. W edytorze automatyczne umieszczanie rozpoznaje m.in. `1200 przed KI`, `ok. 2300 KI`, `2523-08-03` i `3 Czasu Zbiorów 2523`. Dla czasu względnego możesz wpisać opis, zaznaczyć przybliżenie i podać pomocniczy rok porządkowy. Propozycję bez daty przypisz do rozdziału, np. wpisz `7` dla rozdziału VII. Data sama nie potwierdza wydarzenia.
+
+W „Sugerowanym przebiegu” zaznacz jedną lub więcej scen i wybierz „Przenieś do historii”. Możesz podać wspólną datę, wskazać rozegraną sesję oraz miejsce na osi. „Cofnij do propozycji” przywraca wcześniejszą datę planu i usuwa automatycznie dodane powiązanie z sesją. Ręczne powiązania i wiedza graczy pozostają zachowane.
+
+Jeśli z planu wydarzyła się tylko część, otwórz scenę i wybierz „Zapisz osobny fakt”. W historii świata powstanie powiązany wpis. Treść, data i wiedza graczy pozostaną do uzupełnienia. Pierwotna propozycja będzie nadal dostępna.
 
 Pulpit pozwala wrócić do planu najbliższej sesji. Akcja „Podsumuj sesję” zachowuje plan, zapisuje relację z gry i osobną notatkę MG. Pozostałe propozycje zachowują status. W „Przeglądzie MG” i na kartach BN znajdziesz linki z sekcji `## Na sesji — co gracze widzieli` oraz z pozostałych części rozegranych sesji. Sam odnośnik może oznaczać pogłoskę. Wiedzę graczy wpisujesz osobno.
 

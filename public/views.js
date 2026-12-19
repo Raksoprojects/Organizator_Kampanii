@@ -1,8 +1,9 @@
 import { categories as cats,icon,esc,icons,byTitle,clean,excerpt as previewText } from './common.js'
 import {fold} from './links.js'
 import {panorama} from './panorama.js'
-import {dateKey,confirmed,isOpen,timelineGroup,chapterOf,chapterName,approximate} from './dates.js'
+import {dateKey,confirmed,isOpen,timelineGroup,chapterOf,chapterName,approximate,chronologyKeys} from './dates.js'
 import {transferEvents} from './transfer.js'
+import {overview} from './overview.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -55,7 +56,7 @@ export function dashboard(el,ctx) {
     <div class="tab-body"></div></section>
     <div class="stack"><section class="panel ledger"><div class="box-title row"><h2>${icon('history')}${world?'Ostatnie zmiany':'Sugerowany przebieg'}</h2>
     <button class="bare" data-new="${world?'notatka':'wydarzenie'}" title="Dodaj wpis">${icon('plus')}</button></div>
-    <div class="mini-time">${(world?entries.filter(e=>e.updated).sort(recent):scenes).slice(0,4).map(e=>`<button data-card="${e.id}"><small>${esc(world?cats[e.kind][2]:e.date||'Data nieustalona')}</small><strong>${esc(e.title)}</strong></button>`).join('')||empty('Brak wpisów do wyświetlenia.')}</div>
+    <div class="mini-time">${(world?entries.filter(e=>e.updated).sort(recent):scenes).slice(0,4).map(e=>`<button data-card="${e.id}"><small>${esc(world?cats[e.kind][2]:clean(e.date)||'Data nieustalona')}</small><strong>${esc(e.title)}</strong></button>`).join('')||empty('Brak wpisów do wyświetlenia.')}</div>
     <button class="more" data-view="${world?'library':'timeline'}" ${world?'':'data-timeline="wydarzenie"'}>${world?'Przeglądaj bazę':'Pełna oś czasu'} ${icon('arrow-right')}</button></section>
     ${world?'':pending
       ?`<button class="session-plan panel" data-card="${esc(pending.id)}">${icon('notebook-pen')}<span>Wróć do planu sesji ${esc(pending.order)}</span>${icon('arrow-right')}</button>`
@@ -181,7 +182,7 @@ function insertionMenu(ctx,events,anchor,position){
   function show(limit=40){
     hits=lookup(pool,search.value)
     options.innerHTML=hits.slice(0,limit).map((e,i)=>`<button data-place="${i}"><strong>${esc(e.title)}</strong>
-      <small>${e.order?'Pozycja '+esc(e.order):'Bez pozycji'}${e.date?' · '+esc(e.date):''}</small></button>`).join('')||
+      <small>${e.order?'Pozycja '+esc(e.order):'Bez pozycji'}${e.date?' · '+esc(clean(e.date)):''}</small></button>`).join('')||
       '<p class="muted">Brak pasujących wydarzeń.</p>'
     if(hits.length>limit){
       options.insertAdjacentHTML('beforeend','<button data-more>Pokaż kolejne</button>')
@@ -218,7 +219,7 @@ function scenePreview(entry,index){
   }
   const excerpt=previewText(entry.next?{...entry,summary:entry.next}:entry)
   return `<button class="tl-open" data-card="${esc(entry.id)}">
-    <small>${esc(entry.date||entry.realDate||'Brak daty')}</small>
+    <small>${esc(clean(entry.date||entry.realDate||'Brak daty'))}</small>
     <strong>${esc(entry.title)}</strong>
     ${excerpt?`<span>${esc(excerpt.slice(0,240))}${excerpt.length>240?'…':''}</span>`:''}
     <b>Otwórz kartę ${icon('arrow-up-right')}</b></button>
@@ -265,6 +266,7 @@ export function timeline(el,ctx){
       <button data-clear-filters>Wyczyść filtry</button><button data-latest>${icon('arrow-down-to-line')} Do końca</button>
     </div>
     <p class="muted" data-move-hint hidden></p>
+    <div class="tl-overview" hidden></div>
     <div class="tl-shell">
       <nav class="tl-nav" aria-label="Nawigacja po osi czasu">
         <div class="tl-selection row" hidden>
@@ -285,6 +287,7 @@ export function timeline(el,ctx){
   const preview=find('.tl-preview'),nav=find('.tl-nav'),toggle=find('[data-preview]'),hint=find('[data-move-hint]')
   const period=find('[data-period]'),lane=find('[data-lane]'),selectionBar=find('.tl-selection')
   const marked=new Set()
+  let highlight=()=>{}
   function updateSelection(){
     selectionBar.hidden=!marked.size
     selectionBar.querySelector('strong').textContent='Wybrane · '+marked.size
@@ -297,7 +300,8 @@ export function timeline(el,ctx){
     else marked.delete(box.dataset.mark)
     updateSelection()
   }
-  find('[data-transfer]').onclick=()=>transferEvents(ctx,[...marked].map(id=>ctx.index.byId.get(id)))
+  const sorting=()=>sort.value==='date'?chronologically:sort.value==='chapter'?byChapter:manualOrder
+  find('[data-transfer]').onclick=()=>transferEvents(ctx,ctx.entries.filter(e=>marked.has(e.id)).sort(sorting()))
   find('[data-unmark]').onclick=()=>{
     marked.clear()
     list.querySelectorAll('[data-mark]').forEach(box=>box.checked=false)
@@ -311,11 +315,8 @@ export function timeline(el,ctx){
     sel.hidden=!items.length
     sel.value=items.includes(savedValue)?savedValue:''
   }
-  const keys=new Map()
-  function dateOf(e){
-    if(!keys.has(e))keys.set(e,dateKey(e)||'')
-    return keys.get(e)
-  }
+  let keys
+  const dateOf=e=>keys.get(e)
   function chronologically(a,b){
     const x=dateOf(a),y=dateOf(b)
     if(x===y)return manualOrder(a,b)
@@ -330,6 +331,7 @@ export function timeline(el,ctx){
     updateSelection()
     saved=viewState(ctx.scope,'timeline',mode)
     const relevant=ctx.entries.filter(e=>timelineGroup(e)===mode)
+    keys=chronologyKeys(relevant.slice().sort(manualOrder))
     const isEvents=mode==='historia'||mode==='wydarzenie'
     populate(period,mode==='historia'?'Wszystkie epoki':'Wszystkie rozdziały',isEvents?relevant.slice().sort(mode==='historia'?manualOrder:byChapter).map(periodOf):[],saved.period)
     populate(lane,'Wszystkie tory',isEvents?relevant.map(e=>e.lane).sort():[],saved.lane)
@@ -338,10 +340,10 @@ export function timeline(el,ctx){
     state.hidden=!isEvents
     state.innerHTML='<option value="">Wszystkie</option>'+(mode==='historia'
       ?'<option value="important">Przełomowe</option><option value="estimated">Datowanie przybliżone</option><option value="exact">Daty ustalone</option>'
-      :'<option value="open">Otwarte i planowane</option><option value="closed">Zakończone i odwołane</option><option value="unknown">Bez statusu</option>')+
+      :'<option value="open">Otwarte i planowane</option><option value="closed">Odłożone i zakończone</option><option value="unknown">Bez statusu</option>')+
       '<option value="unsorted">Bez kolejności</option>'
     state.value=saved.filter??''
-    sort.value=saved.sort??(mode==='wydarzenie'&&relevant.some(chapterOf)?'chapter':'manual')
+    sort.value=saved.sort??(mode==='wydarzenie'&&relevant.some(e=>chapterOf(e)&&!e.order)?'chapter':'manual')
     el.querySelectorAll('[data-mode]').forEach(b=>{
       b.classList.toggle('selected',b.dataset.mode===mode)
       b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
@@ -359,17 +361,19 @@ export function timeline(el,ctx){
     const isEvents=['historia','wydarzenie'].includes(mode)
     const filtered=state.value||search.value.trim()||period.value||lane.value
     find('[data-clear-filters]').hidden=!filtered
-    movable=isEvents&&sort.value==='manual'&&!filtered&&!marked.size
+    movable=isEvents&&sort.value==='manual'&&!filtered
     hint.hidden=!isEvents
     hint.textContent=mode==='historia'?'Historia obejmuje potwierdzone wydarzenia. Zaznacz wpis, aby cofnąć go do propozycji.':'Zaznacz sceny, które już się wydarzyły, aby przenieść je do historii.'
     if(!movable&&isEvents)hint.textContent+=' Wstawianie między wpisami działa w kolejności ręcznej bez filtrów.'
     const source=ctx.entries.filter(e=>timelineGroup(e)===mode&&matchesTimeline(e,state.value)&&(!period.value||periodOf(e)===period.value)&&(!lane.value||e.lane===lane.value))
-    entries=lookup(source,search.value).sort(byDate?chronologically:sort.value==='chapter'?byChapter:manualOrder)
+    entries=lookup(source,search.value,ctx.bodies).sort(sorting())
     find('[data-latest]').disabled=!entries.length
     let unplaced=false
     list.innerHTML=entries.map((e,i)=>{
       let section=''
-      if(sort.value==='chapter'||mode==='historia'&&e.era){
+      if(mode==='wydarzenie'&&!e.order&&!chapterOf(e)&&!isOpen(e)){
+        if(!i||entries[i-1].order||chapterOf(entries[i-1])||isOpen(entries[i-1]))section='<h2>Odłożone warianty</h2>'
+      }else if(sort.value==='chapter'||mode==='historia'&&e.era||mode==='wydarzenie'&&!byDate&&chapterOf(e)){
         if(!i||periodOf(e)!==periodOf(entries[i-1]))section=`<h2>${esc(periodOf(e))}</h2>`
       }else if(mode==='sesja'&&!byDate){
         if(!i)section='<h2>Rozegrane sesje</h2>'
@@ -382,6 +386,7 @@ export function timeline(el,ctx){
       ?'Tu pojawią się rozegrane sesje. Wydarzenia znajdziesz w historii świata.'
       :'Nie ma tu jeszcze pasujących wpisów.')
     nodes=list.querySelectorAll('.moment')
+    highlight=overview(find('.tl-overview'),entries,mode,jump)
     nav.hidden=preview.hidden=!entries.length
     active=-1
     if(entries.length)select(Math.max(0,entries.findIndex(e=>e.id===saved.current)))
@@ -396,6 +401,7 @@ export function timeline(el,ctx){
       old.tabIndex=-1
     }
     active=i
+    highlight(i)
     saved.current=entries[i].id
     const point=nodes[i].querySelector('[data-point]')
     point.setAttribute('aria-current','step')
@@ -501,7 +507,15 @@ export function timeline(el,ctx){
   }
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>activate(b.dataset.mode))
   find('[data-history="sesja"]').onclick=()=>ctx.create('sesja',{status:'rozegrana'})
-  find('[data-history="wydarzenie"]').onclick=()=>ctx.create('wydarzenie',{status:'potwierdzone'})
+  find('[data-history="wydarzenie"]').onclick=()=>ctx.create('wydarzenie',{
+    status:'potwierdzone',era:period.value==='Bez epoki'?'':period.value,lane:lane.value
+  })
+  find('.tl-head [data-new]').onclick=event=>{
+    if(mode!=='wydarzenie')return
+    event.stopPropagation()
+    const anchor=ctx.entries.find(e=>timelineGroup(e)===mode&&periodOf(e)===period.value)
+    ctx.create('wydarzenie',{status:'planowane',chapter:anchor?chapterOf(anchor):0,lane:lane.value})
+  }
   find('.filters').oninput=render
   period.onchange=lane.onchange=render
   find('[data-clear-filters]').onclick=()=>{search.value=state.value=period.value=lane.value='';render()}

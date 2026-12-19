@@ -1,7 +1,7 @@
-import { categories, dialog, excerpt } from './common.js'
+import { categories, dialog, excerpt, clean } from './common.js'
 import { fold } from './links.js'
 import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
-import { confirmed, timelineGroup } from './dates.js'
+import { approximate, chapterName, chapterOf, confirmed, timelineGroup } from './dates.js'
 import { transferEvents } from './transfer.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
@@ -279,6 +279,22 @@ function prepareSections(sheet, signal) {
   select(buttons[0])
 }
 
+function dateLabel(e) {
+  return [clean(e.date), e.kind === 'wydarzenie' && approximate(e) && 'Data przybliżona'].filter(Boolean).join(' · ')
+}
+
+function eventBadges(e, { esc, icon }) {
+  if (e.kind !== 'wydarzenie') return ''
+  const chapter = chapterOf(e)
+  const labels = [
+    e.important && `<span class="ed-major">${icon('star')}Wydarzenie przełomowe</span>`,
+    e.era && `<span>Epoka · ${esc(e.era)}</span>`,
+    e.lane && `<span>Tor · ${esc(e.lane)}</span>`,
+    chapter && `<span>${esc(chapterName(chapter))}</span>`
+  ].filter(Boolean)
+  return labels.length ? `<div class="ed-badges ed-timeline">${labels.join('')}</div>` : ''
+}
+
 function sidebar(e, ctx, reader) {
   const { esc, index, icon } = ctx
   const section = (name, body, open = false) => `<details class="panel ed-section" ${open && e.kind !== 'sekret' ? 'open' : ''}>
@@ -287,6 +303,13 @@ function sidebar(e, ctx, reader) {
   const related = [...new Set([...outgoing, ...incoming])].map(id => index.byId.get(id)).filter(c => c && !c.deleted)
   const events = related.filter(c => c.kind === 'wydarzenie').length
   related.sort((a, b) => collator.compare(a.title, b.title))
+  const history = e.kind === 'wydarzenie' ? [] : related.filter(c => c.kind === 'wydarzenie' && confirmed(c))
+    .sort((a, b) => (a.order || Infinity) - (b.order || Infinity))
+  const historySection = history.length ? section('W historii świata · ' + history.length,
+    `<div class="ed-list ed-history">${history.map(c => {
+      const when = dateLabel(c) || (chapterOf(c) ? chapterName(chapterOf(c)) : 'Bez daty')
+      return `<button data-entry="${esc(c.id)}"><small>${esc(when)}</small>${esc(c.title)}</button>`
+    }).join('')}</div>`, history.length <= 3) : ''
   const list = related.map(c => {
     const from = incoming.has(c.id), to = outgoing.has(c.id)
     const direction = from && to ? '↔' : from ? '←' : '→'
@@ -323,6 +346,7 @@ function sidebar(e, ctx, reader) {
     <div class="stack ed-nav">
       <details class="panel ed-section ed-toc" open hidden><summary>Na tej karcie</summary><div class="ed-list"></div></details>
       ${mentions}
+      ${historySection}
       ${section('Powiązania · ' + related.length, relations, related.length > 0)}
       ${data || raw ? section('Metadane', `<dl>${data}</dl>` + raw) : ''}
       ${missing.length ? section('Nierozpoznane · ' + missing.length,
@@ -493,6 +517,7 @@ export function showEntry(el, e, ctx) {
   const images = photos(e)
   const secret = e.kind === 'sekret'
   const realDate = field(e, 'data_realna')
+  const date = dateLabel(e)
   const button = (action, i, name, style = '') =>
     `<button data-action="${action}" class="${style}">${icon(i)}${name}</button>`
   const side = sidebar(e, ctx, reader)
@@ -509,11 +534,12 @@ export function showEntry(el, e, ctx) {
         <h1>${esc(e.title)}</h1>
         <div class="ed-badges">
           ${status(e) ? `<span class="ed-status">${esc(status(e))}</span>` : ''}
-          ${e.date ? `<span>${icon('calendar-days')}${esc(e.date)}</span>` : ''}
+          ${date ? `<span>${icon('calendar-days')}${esc(date)}</span>` : ''}
           ${realDate ? `<span>Data sesji · ${esc(printable(realDate))}</span>` : ''}
           ${!e.known?.trim() ? '<span>Wiedza graczy niepotwierdzona</span>' : ''}
           ${(e.tags ?? []).map(tag => `<small>#${esc(tag)}</small>`).join('')}
         </div>
+        ${eventBadges(e, ctx)}
         ${e.scope === 'world' ? `<p class="ed-scope">${icon('globe')} Wspólny świat · ${scope === 'world'
           ? 'Zmiany zobaczysz w kampaniach korzystających z tej wersji.'
           : 'Edycja utworzy wersję tylko dla tej kampanii.'}</p>` : ''}
@@ -523,6 +549,7 @@ export function showEntry(el, e, ctx) {
     </header>
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
+      ${['sesja','wydarzenie'].includes(e.kind)&&timelineGroup(e) ? button('timeline','history','Pokaż na osi') : ''}
       ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
       ${e.kind==='wydarzenie' ? button('transfer','arrow-right-left',confirmed(e)?'Cofnij do propozycji':'Przenieś do historii') : ''}
       ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
@@ -609,8 +636,9 @@ export function showEntry(el, e, ctx) {
       case 'graph': return ctx.go('graph', e.id)
       case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
+      case 'timeline': return ctx.go('timeline',e.id)
       case 'transfer': return transferEvents(ctx,[e])
-      case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title})
+      case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title,chapter:chapterOf(e),lane:e.lane,era:e.era})
       case 'recap': return ctx.recap(e)
       case 'pin': return ctx.pin(e)
       case 'remove': return ctx.remove(e)

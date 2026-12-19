@@ -7,7 +7,7 @@ import {mountGraph} from './graph.js'
 import {shareEntry,showPlayers,showInbox} from './sharing.js'
 import {planSession,recapSession} from './planner.js'
 import {showReview} from './review.js'
-import {confirmed} from './dates.js'
+import {confirmed,chapterOf,timelineGroup} from './dates.js'
 import {atlas} from './atlas.js'
 import {quickNote} from './quick.js'
 import {showEvidence} from './evidence.js'
@@ -38,6 +38,13 @@ const notice=e=>toast(e.message||'Połączenie przerwane.')
 function go(dest,key='',replace=false){
   if(!['entry',...nav.map(n=>n[0])].includes(dest))dest='home'
   if(dest==='entry'&&!index.byId.has(key)){dest='library';key=''}
+  if(dest==='timeline'&&key){
+    const event=index.byId.get(key)
+    if(event&&['sesja','wydarzenie'].includes(event.kind)&&timelineGroup(event)){
+      timelineMode=timelineGroup(event)
+      timelineFocus=key
+    }else key=''
+  }
   view=dest
   id=key
   const hash='#'+route(dest,key)
@@ -147,7 +154,10 @@ function context(){
       window.scrollTo(0,y)
       return index.byId.get(key)
     },
-    insert:(anchor,mode)=>create('wydarzenie',{status:confirmed(anchor)?'potwierdzone':'planowane',placement:{mode,target:anchor.id}}),
+    insert:(anchor,mode)=>create('wydarzenie',{
+      status:confirmed(anchor)?'potwierdzone':'planowane',
+      chapter:chapterOf(anchor),era:anchor.era,placement:{mode,target:anchor.id}
+    }),
     place:async(e,anchor,mode)=>{
       await save(e,{placement:{mode,target:anchor.id}})
       if(view==='timeline')draw()
@@ -294,7 +304,7 @@ app.addEventListener('click',async e=>{
   const {do:what,view:dest,card,new:kind,edit:key,restore}=btn.dataset
   try{
     if(dest){
-      if(dest==='timeline')timelineMode=btn.dataset.timeline
+      if(dest==='timeline')timelineMode=btn.dataset.timeline||'historia'
       return go(dest)
     }
     if(card)return go('entry',card)

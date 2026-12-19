@@ -24,6 +24,14 @@
 .ed-sheet .ed-badges span { display: inline-flex; gap: 6px; align-items: center }
 .ed-sheet .ed-badges span svg { width: 15px; flex-shrink: 0 }
 .ed-sheet .ed-badges small { font-size: .79rem }
+.ed-sheet .ed-timeline { margin-top: 12px; gap: 6px }
+.ed-sheet .ed-timeline span {
+  border: 1px solid var(--ed-line);
+  border-radius: 6px;
+  padding: 4px 9px;
+  color: #c3ced7;
+}
+.ed-sheet .ed-timeline .ed-major { color: var(--ed-gold); border-color: #6f5639; background: #deae680c }
 .ed-sheet .ed-heading {
   display: flex;
   justify-content: space-between;
@@ -193,6 +201,8 @@
 }
 .ed-sheet .ed-list button:hover { color: var(--ed-gold); background: #ffffff04 }
 .ed-sheet .ed-list small { font-size: .75rem; color: var(--ed-muted); flex-shrink: 0 }
+.ed-sheet .ed-history button { flex-direction: column; align-items: stretch; gap: 3px }
+.ed-sheet .ed-history small { color: var(--ed-gold) }
 .ed-sheet .ed-photo {
   display: inline-flex;
   flex-direction: column;
