@@ -13,6 +13,23 @@ function str(value, limit = 512) {
 }
 const title = name => str(name, 350) || fail(400, 'Podaj nazwę.')
 const list = a => [...new Set(a.map(t=>str(t,1024)).filter(Boolean))]
+function transition(e,intoHistory,session){
+  if(intoHistory){
+    const origin={status:e.status??'',date:e.date??'',order:e.order||0,sortYear:e.sortYear??null,estimated:!!e.estimated}
+    const patch={status:'potwierdzone'}
+    if(session&&!e.related?.includes(session.id)){
+      origin.addedSession=session.id
+      patch.related=[...(e.related||[]),session.id]
+    }
+    return {origin,patch}
+  }
+  const prior=e.planOrigin,patch={status:prior?.status??'planowane'}
+  if(prior){
+    Object.assign(patch,{date:prior.date,sortYear:prior.sortYear,estimated:prior.estimated})
+    if(prior.addedSession)patch.related=(e.related||[]).filter(key=>key!==prior.addedSession)
+  }
+  return {origin:null,patch}
+}
 function keepGalleryMarkers(entry) {
   if(entry.markers?.length) {
     const files=new Set(entry.images?.map(image=>image.file))
@@ -91,6 +108,26 @@ export function createStore(db) {
     const e=old?{...old}:{id,meta:{},body:'',path:'',aliases:[],tags:[],related:[],date:'',status:'',next:'',order:0}
     if(action==='save'){
       if(old?.deleted) fail(400,'Najpierw przywróć wpis z kosza.')
+      if(old?.kind==='wydarzenie'&&(input.kind??old.kind)==='wydarzenie'&&'status' in input&&typeof input.status==='string'){
+        const intoHistory=fact({...old,status:input.status})
+        if(intoHistory!==fact(old)){
+          if(prior===undefined){
+            const move=transition(old,intoHistory)
+            prior=move.origin
+            // Zmiany wpisane przez MG w formularzu mają pierwszeństwo.
+            if('date' in input){delete move.patch.sortYear;delete move.patch.estimated}
+            input={...move.patch,...input}
+            if(!intoHistory&&old.planOrigin?.addedSession&&Array.isArray(input.related))
+              input.related=input.related.filter(key=>key!==old.planOrigin.addedSession)
+          }
+          const meta=input.meta??old.meta
+          if(meta&&typeof meta==='object'&&!Array.isArray(meta)){
+            input={...input,meta:{...meta}}
+            if('status' in meta)input.meta.status=input.status
+            if('date' in input&&'data_swiata' in meta)input.meta.data_swiata=input.date
+          }
+        }
+      }
       for(const k of ['body','date','status','next','notes','realDate','summary','appearance','development','known','gm']) if(k in input) {
         const value=input[k]
         if(typeof value!=='string'||value.length>8_000_000) fail(400,'Treść jest za długa.')
@@ -110,7 +147,7 @@ export function createStore(db) {
         else if(Number.isInteger(input.sortYear)&&Math.abs(input.sortYear)<100000)e.sortYear=input.sortYear
         else fail(400,'Sprawdź rok porządkowy.')
       }
-      if(prior===null)delete e.planOrigin
+      if(prior===null||e.kind!=='wydarzenie')delete e.planOrigin
       else if(prior)e.planOrigin=prior
       if(input.meta!==undefined) {
         if(!input.meta||typeof input.meta!=='object'||Array.isArray(input.meta)) fail(400,'Metadane powinny być obiektem.')
@@ -205,6 +242,7 @@ export function createStore(db) {
     db.exec('BEGIN IMMEDIATE')
     try {
       if(base!==version())fail(409,'Ktoś zmienił oś czasu. Odśwież ją przed wstawieniem sceny.')
+      const prior=input.id&&entry(scope,input.id)?.planOrigin
       const {id}=save(scope,input)
       const item=entry(scope,id)
       if(item.kind!=='wydarzenie')fail(400,'Wybierz wydarzenie.')
@@ -213,6 +251,10 @@ export function createStore(db) {
       let at
       if(placement.mode==='date'){
         at=placementIndex(rows,item)
+        if(prior?.order&&!fact(item)&&!('date' in input)&&!('chapter' in input)){
+          at=rows.findIndex(row=>row.order>prior.order)
+          if(at<0)at=rows.length
+        }
       }else{
         const target=rows.findIndex(e=>e.id===placement.target)
         if(target<0||!['before','after'].includes(placement.mode))fail(400,'Wybierz wydarzenie z określoną pozycją.')
@@ -262,30 +304,21 @@ export function createStore(db) {
       for(const id of ids){
         const e=events.find(e=>e.id===id)
         if(!e||fact(e)===intoHistory)fail(400,'Przenosić można tylko wydarzenia z przeciwnej osi.')
-        const origin=intoHistory?{status:e.status||'',date:e.date||'',order:e.order||0,sortYear:e.sortYear??null,estimated:!!e.estimated}:null
+        const {origin,patch}=transition(e,intoHistory,session)
         const prior=e.planOrigin
-        const patch={id,version:e.version,status:intoHistory?'potwierdzone':(prior?.status||'planowane')}
         if(intoHistory&&date!==undefined&&date!==''){
           patch.date=str(date)
           patch.sortYear=null
           patch.estimated=false
-        }else if(!intoHistory&&prior){
-          Object.assign(patch,{date:prior.date,sortYear:prior.sortYear,estimated:prior.estimated})
-        }
-        if(session){
-          patch.related=[...new Set([...(e.related||[]),session.id])]
-          if(!e.related?.includes(session.id))origin.addedSession=session.id
-        }else if(!intoHistory&&prior?.addedSession)patch.related=(e.related||[]).filter(key=>key!==prior.addedSession)
-        if(e.meta&&('status' in e.meta||'data_swiata' in e.meta)){
-          patch.meta={...e.meta}
-          if('status' in patch.meta)patch.meta.status=patch.status
-          if('date' in patch&&'data_swiata' in patch.meta)patch.meta.data_swiata=patch.date
         }
         const item={...e,...patch}
         let at=cursor
         if(mode==='date'){
           at=placementIndex(rows,item)
-          if(!intoHistory&&prior?.order)at=rows.findIndex(row=>row.order>prior.order)
+          if(!intoHistory&&prior?.order){
+            item.order=prior.order
+            at=rows.findIndex(row=>row.order>prior.order)
+          }
           if(at<0)at=rows.length
         }else cursor++
         rows.splice(at,0,item)

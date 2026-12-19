@@ -1,6 +1,6 @@
 import {fold} from './links.js'
 const closedStatuses=new Set(['zakończony','zamknięty','zamknięta','zamknięte','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany','potwierdzone'])
-export const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())
+export const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())&&!(e.kind==='wydarzenie'&&e.status?.trim().toLowerCase()==='do weryfikacji')
 export function timelineGroup(e){
   if(confirmed(e))return e.kind==='sesja'?'sesja':'historia'
   if(e.kind==='sesja')return isOpen(e)?'plany':null
@@ -43,6 +43,8 @@ function key(y,m,d,time=''){
 }
 export function dateKey(entry){
   let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:ok\.?|okolo|~|circa)\s*/,'').replace(/^−/,'-')
+  // Komentarze MG przed lub po pełnej dacie nie zmieniają jej kolejności.
+  s=s.replace(/\s+(ki|ik)\s*[,·].*$/,' $1').replace(/^.*?,\s*(?=\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\.? [a-z]+.* \d{3,4}(?: ki| ik)?$)/,'')
   const ancient=s.match(/^(\d{1,5}) (?:przed|p\.?) (?:ki|ik)\.?$/)
   if(ancient)return yearKey(-Number(ancient[1]))+'-00-00 00:00'
   s=s.replace(/\s+(ki|ik)\.?$/,'')
