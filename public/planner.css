@@ -1,11 +1,16 @@
 dialog.pl-dialog { width: min(940px, 94vw) }
 .pl-dialog .pl-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
-.pl-dialog .pl-columns > section { min-width: 0 }
-.pl-dialog .pl-columns select { max-width: 62% }
-.pl-dialog .pl-columns h3 { line-height: 42px }
+.pl-dialog .pl-columns > section { min-width: 0; display: flex; flex-direction: column }
+.pl-dialog .pl-columns select { flex: 1 1 0; min-width: 0; font-size: 13px; padding-inline: 8px }
+.pl-dialog .pl-filters select:first-child { flex-grow: 1.3 }
+.pl-dialog .pl-search { margin-top: 8px }
+.pl-dialog .pl-search input { font-size: 13px }
+.pl-dialog .pl-search small { white-space: nowrap; font-variant-numeric: tabular-nums }
+.pl-dialog .pl-top { justify-content: space-between; min-height: 40px; flex-wrap: wrap }
+.pl-dialog .pl-top small { color: var(--gold); font-variant-numeric: tabular-nums }
 .pl-dialog .pl-source, .pl-dialog .pl-plan {
   margin-top: 10px;
-  max-height: min(44dvh, 26rem);
+  max-height: min(38dvh, 24rem);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--edge);
@@ -27,8 +32,10 @@ dialog.pl-dialog { width: min(940px, 94vw) }
 .pl-dialog .pl-source button[aria-pressed=true] { background: #deae6812; color: var(--gold) }
 .pl-dialog .pl-source button:focus-visible { outline-offset: -2px }
 .pl-dialog .pl-source button:last-child, .pl-dialog .pl-plan .row:last-child { border-bottom: none }
-.pl-dialog .pl-source small { display: block; font-size: 12px; font-weight: 400; margin-top: 4px }
-.pl-dialog .pl-plan h3 { padding-left: 12px; color: var(--gold); border-bottom: 1px solid var(--edge) }
+.pl-dialog .pl-source small, .pl-dialog .pl-plan small { display: block; font-size: 12px; font-weight: 400; margin-top: 4px }
+.pl-dialog .pl-source [data-more] { color: var(--gold) }
+.pl-dialog .pl-plan { flex-grow: 1; max-height: min(calc(38dvh + 50px), calc(24rem + 50px)) }
+.pl-dialog .pl-plan h3 { padding: 10px 12px; color: var(--gold); border-bottom: 1px solid var(--edge) }
 .pl-dialog .pl-plan .row { font-size: 13px; padding: 8px 6px 8px 12px; gap: 0 }
 .pl-dialog .pl-plan button:disabled { opacity: .25 }
 .pl-dialog .pl-columns span { flex: 1; min-width: 0; overflow-wrap: anywhere }
@@ -36,8 +43,11 @@ dialog.pl-dialog { width: min(940px, 94vw) }
 .pl-dialog footer { flex-wrap: wrap; justify-content: space-between }
 @media (max-width: 700px) {
   .pl-dialog .pl-columns { grid-template-columns: 100%; gap: 8px }
-  .pl-dialog .pl-source, .pl-dialog .pl-plan { max-height: 26dvh; overscroll-behavior: auto }
+  .pl-dialog .pl-source, .pl-dialog .pl-plan { max-height: 23dvh; overscroll-behavior: auto }
+  .pl-dialog .pl-filters { flex-wrap: wrap; gap: 6px }
+  .pl-dialog .pl-filters select { flex-basis: 152px }
+  .pl-dialog .pl-top { gap: 4px }
   .pl-dialog .pl-plan { margin-top: 0 }
-  .pl-dialog .pl-plan .bare { min-height: 40px }
+  .pl-dialog .pl-plan .bare { min-height: 40px; min-width: 40px }
   .pl-dialog footer button { width: 100% }
 }

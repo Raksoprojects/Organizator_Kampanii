@@ -4,6 +4,7 @@ import {panorama} from './panorama.js'
 import {dateKey,confirmed,isOpen,timelineGroup,chapterOf,chapterName,approximate,chronologyKeys} from './dates.js'
 import {transferEvents} from './transfer.js'
 import {overview} from './overview.js'
+import {planSession} from './planner.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -278,6 +279,7 @@ export function timeline(el,ctx,linked){
       <nav class="tl-nav" aria-label="Nawigacja po osi czasu">
         <div class="tl-selection row" hidden>
           <strong aria-live="polite"></strong>
+          <button data-plan-selection title="Zaplanuj sesję z wybranymi wpisami" aria-label="Zaplanuj sesję z wybranymi wpisami">${icon('notebook-pen')}<span>Do planu sesji</span></button>
           <button class="primary" data-transfer></button>
           <button data-unmark aria-label="Usuń zaznaczenie" title="Usuń zaznaczenie">${icon('x')}</button>
         </div>
@@ -298,6 +300,8 @@ export function timeline(el,ctx,linked){
   function updateSelection(){
     selectionBar.hidden=!marked.size
     selectionBar.querySelector('strong').textContent='Wybrane · '+marked.size
+    find('[data-plan-selection]').hidden=ctx.scope==='world'
+    find('[data-plan-selection]').disabled=ctx.entries.some(e=>marked.has(e.id)&&!confirmed(e)&&!isOpen(e))
     find('[data-transfer]').textContent=mode==='historia'?'Cofnij do propozycji':'Przenieś do historii'
   }
   list.onchange=ev=>{
@@ -308,7 +312,9 @@ export function timeline(el,ctx,linked){
     updateSelection()
   }
   const sorting=()=>sort.value==='date'?chronologically:sort.value==='chapter'?byChapter:manualOrder
-  find('[data-transfer]').onclick=()=>transferEvents(ctx,ctx.entries.filter(e=>marked.has(e.id)).sort(sorting()))
+  const chosen=()=>ctx.entries.filter(e=>marked.has(e.id)).sort(sorting())
+  find('[data-transfer]').onclick=()=>transferEvents(ctx,chosen())
+  find('[data-plan-selection]').onclick=()=>planSession(ctx,chosen())
   find('[data-unmark]').onclick=()=>{
     marked.clear()
     list.querySelectorAll('[data-mark]').forEach(box=>box.checked=false)
@@ -416,7 +422,7 @@ export function timeline(el,ctx,linked){
     nav.querySelector('[data-step="-1"]').disabled=i===0
     nav.querySelector('[data-step="1"]').disabled=i===entries.length-1
     nav.querySelector('small').textContent=`${i+1} / ${entries.length}`
-    nav.querySelector('span').textContent=entries[i].title
+    nav.querySelector('[data-jump] span').textContent=entries[i].title
     preview.innerHTML=scenePreview(entries[i],ctx.index)
     preview.scrollTop=0
     window.lucide.createIcons({root:preview})

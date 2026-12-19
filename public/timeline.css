@@ -34,6 +34,15 @@
   background: var(--bg);
 }
 .tl-nav button { flex: none; width: 40px; height: 40px; padding: 8px; }
+.tl-nav [data-plan-selection] { width: auto; }
+@media(max-width:640px) {
+  .tl-nav [data-plan-selection] span { display:none; }
+  .tl-selection strong { font-size:12px; }
+}
+@media(max-width:370px) {
+  .tl-selection strong { max-width:42px; line-height:1.15; overflow-wrap:anywhere; }
+  .tl-selection [data-transfer] { max-width:130px; }
+}
 .tl-nav [data-jump] {
   flex: 1;
   background: transparent;
