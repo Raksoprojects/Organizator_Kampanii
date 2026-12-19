@@ -63,6 +63,23 @@ export function dateKey(entry){
   return Number.isInteger(entry?.sortYear)?yearKey(entry.sortYear)+'-00-00 00:00':''
 }
 
+// Zdarzenie opisane np. „Po uczcie” ma pozycję w ramach roku, ale nie
+// dopisujemy mu dnia. Utrzymuj tę pozycję również po odfiltrowaniu uczty.
+export function chronologyKeys(ordered){
+  const keys=new Map(), latest=new Map()
+  for(const entry of ordered){
+    let value=dateKey(entry)
+    if(value&&entry.order&&confirmed(entry)&&entry.kind==='wydarzenie'){
+      const year=value.split('-')[0]
+      if(value.endsWith('-00-00 00:00')&&entry.sortYear!=null&&!dateKey({date:entry.date}))
+        value=latest.get(year)||value
+      latest.set(year,value)
+    }
+    keys.set(entry,value)
+  }
+  return keys
+}
+
 export function placementIndex(rows,item){
   const date=dateKey(item), chapter=chapterOf(item)
   if(!confirmed(item)&&chapter){
@@ -75,6 +92,7 @@ export function placementIndex(rows,item){
     return last>=0?last+1:firstLater>=0?firstLater:rows.length
   }
   if(!date)return -1
-  const at=rows.findIndex(e=>dateKey(e)>date)
+  const keys=chronologyKeys(rows)
+  const at=rows.findIndex(e=>keys.get(e)>date)
   return at<0?rows.length:at
 }

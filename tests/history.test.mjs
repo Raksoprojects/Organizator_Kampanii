@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { createStore } from '../server/store.mjs'
-import { chapterOf, dateKey, timelineGroup, placementIndex } from '../public/dates.js'
+import { chapterOf, dateKey, timelineGroup, placementIndex, chronologyKeys } from '../public/dates.js'
 
 function setup(t){
   const db=new DatabaseSync(':memory:')
@@ -26,6 +26,16 @@ test('niepewne, dawne i względne daty nie zmieniają statusu',()=>{
   assert.equal(timelineGroup({kind:'wydarzenie',date:'-300 KI',status:''}),'wydarzenie')
   assert.equal(timelineGroup({kind:'sesja',status:'rozegrana'}),'sesja')
   assert.equal(timelineGroup({kind:'wydarzenie',status:'potwierdzone'}),'historia')
+})
+test('opis względny zachowuje kolejność w obrębie roku bez zmiany daty',()=>{
+  const rows=['17 Czasu Zbiorów 2523 KI','23 Czasu Zbiorów 2523 KI, przed ucztą','Po uczcie','Rok później'].map((date,i)=>({
+    kind:'wydarzenie',status:'potwierdzone',order:i+1,date,sortYear:i===3?2524:2523
+  }))
+  const keys=chronologyKeys(rows)
+  assert.equal(keys.get(rows[2]),keys.get(rows[1]))
+  assert.ok(keys.get(rows[3])>keys.get(rows[2]))
+  assert.equal(rows[2].date,'Po uczcie')
+  assert.equal(placementIndex(rows,{date:'22 Czasu Zbiorów 2523 KI'}),1)
 })
 test('grupowanie respektuje numer rozdziału i ręczną poprawkę',t=>{
   const {store,scope,add,get}=setup(t)
