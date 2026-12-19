@@ -31,6 +31,8 @@ Zapisz otwarte wpisy przed zatrzymaniem programu. `Zatrzymaj.cmd` kończy oba lo
 
 ## Plan, kronika i wiedza drużyny
 
+Z karty sesji lub wydarzenia przejdź wprost do jej miejsca przez „Pokaż na osi”. Na kartach postaci, miejsc, sesji i innych wpisów połączonych z wydarzeniami skorzystaj z „Osi powiązanych wydarzeń”. Zobaczysz wpisy z bezpośrednimi odsyłaczami w obu kierunkach. Zakładki oddzielają historię od propozycji. Nowy fakt utworzony w tym widoku od razu zyska powiązanie z wybraną kartą.
+
 Kliknij epokę, rozdział lub znacznik na miniaturze osi. Podczas przewijania podgląd śledzi bieżący wpis i jego powiązania. „Do końca” prowadzi do ostatniego widocznego wpisu. W historii możesz filtrować wydarzenia według epok, torów tematycznych, ważności oraz pewności datowania.
 
 Wyczyść filtry, wybierz kolejność ręczną i kliknij „Wstaw” pomiędzy scenami, by przenieść istniejący wpis lub utworzyć nowy. W edytorze automatyczne umieszczanie rozpoznaje m.in. `1200 przed KI`, `ok. 2300 KI`, `2523-08-03` i `3 Czasu Zbiorów 2523`. Dla czasu względnego możesz wpisać opis, zaznaczyć przybliżenie i podać pomocniczy rok porządkowy. Propozycję bez daty przypisz do rozdziału, np. wpisz `7` dla rozdziału VII. Data sama nie potwierdza wydarzenia.

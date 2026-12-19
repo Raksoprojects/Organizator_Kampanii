@@ -8,6 +8,8 @@
   margin: 10px 0 2px;
 }
 .tl-overview nav > div {
+  display: flex;
+  flex-direction: column;
   flex-basis: 76px;
   min-width: 84px;
   background: var(--panel);
@@ -24,9 +26,11 @@
 .tl-overview .tl-o-name {
   width: 100%;
   font-size: 12px;
-  height: 43px;
+  flex: 1 0 auto;
+  min-height: 28px;
+  max-height: 60px;
   line-height: 1.15;
-  padding: 2px 6px 0;
+  padding: 4px 5px 0;
   overflow: hidden;
   white-space: normal;
   overflow-wrap: anywhere;

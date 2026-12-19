@@ -39,8 +39,12 @@ function go(dest,key='',replace=false){
   if(!['entry',...nav.map(n=>n[0])].includes(dest))dest='home'
   if(dest==='entry'&&!index.byId.has(key)){dest='library';key=''}
   if(dest==='timeline'&&key){
+    const linked=key.startsWith('linked:')&&index.byId.get(key.slice(7))
     const event=index.byId.get(key)
-    if(event&&['sesja','wydarzenie'].includes(event.kind)&&timelineGroup(event)){
+    if(linked){
+      const related=new Set([...index.links.get(linked.id),...index.backlinks.get(linked.id)])
+      timelineMode=entries.some(e=>related.has(e.id)&&timelineGroup(e)==='historia')?'historia':'wydarzenie'
+    }else if(event&&['sesja','wydarzenie'].includes(event.kind)&&timelineGroup(event)){
       timelineMode=timelineGroup(event)
       timelineFocus=key
     }else key=''
@@ -288,7 +292,10 @@ function draw(){
   if(view==='home')dashboard(el,ctx)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
-  else if(view==='timeline'){timelineMode=timelineFocus=undefined;timeline(el,ctx)}
+  else if(view==='timeline'){
+    timelineMode=timelineFocus=undefined
+    timeline(el,ctx,id.startsWith('linked:')?index.byId.get(id.slice(7)):undefined)
+  }
   else if(view==='review')showReview(el,ctx)
   else if(view==='evidence')showEvidence(el,ctx)
   else if(view==='graph'){

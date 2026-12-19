@@ -550,6 +550,7 @@ export function showEntry(el, e, ctx) {
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
       ${['sesja','wydarzenie'].includes(e.kind)&&timelineGroup(e) ? button('timeline','history','Pokaż na osi') : ''}
+      ${side.events&&e.kind!=='wydarzenie' ? button('linked-timeline','list-tree','Oś powiązanych wydarzeń') : ''}
       ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
       ${e.kind==='wydarzenie' ? button('transfer','arrow-right-left',confirmed(e)?'Cofnij do propozycji':'Przenieś do historii') : ''}
       ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
@@ -637,6 +638,7 @@ export function showEntry(el, e, ctx) {
       case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
       case 'timeline': return ctx.go('timeline',e.id)
+      case 'linked-timeline': return ctx.go('timeline','linked:'+e.id)
       case 'transfer': return transferEvents(ctx,[e])
       case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title,chapter:chapterOf(e),lane:e.lane,era:e.era})
       case 'recap': return ctx.recap(e)

@@ -248,15 +248,22 @@ function sceneRow(entries,i,movable,checked){
       ${state}${e.kind==='wydarzenie'?`<input type="checkbox" data-mark="${esc(e.id)}" aria-label="Zaznacz · ${esc(e.title)}" ${checked?'checked':''}>`:''}${movable?sceneButtons(entries,i):''}<button class="bare" data-edit="${esc(e.id)}" aria-label="Edytuj kolejność i datę" title="Edytuj kolejność i datę">${icon('pencil')}</button>
     </div></div>${ordered?slot(i,'after'):''}`
 }
-export function timeline(el,ctx){
+export function timeline(el,ctx,linked){
+  const connections=linked&&new Set([...ctx.index.links.get(linked.id),...ctx.index.backlinks.get(linked.id)])
+  const available=connections?ctx.entries.filter(e=>connections.has(e.id)):ctx.entries
+  const relation=linked?{related:[linked.id]}:{}
+  const viewKey=linked?'timeline:'+linked.id:'timeline'
   const modes={historia:'Historia świata',sesja:'Kronika',wydarzenie:'Sugerowany przebieg',plany:'Plany sesji'}
-  const selection=viewState(ctx.scope,'timeline')
-  const background=ctx.entries.filter(e=>e.tags?.includes('tło-mg'))
+  const selection=viewState(ctx.scope,viewKey)
+  const background=linked?[]:ctx.entries.filter(e=>e.tags?.includes('tło-mg'))
   el.innerHTML=`<div class="view-head tl-head"><h1>Oś czasu</h1><div class="row">
     <button data-history="sesja">${icon('book-open')} Dodaj rozegraną sesję</button>
     <button class="primary" data-history="wydarzenie" title="Dodaj potwierdzone wydarzenie">${icon('plus')} Dodaj fakt</button>
     <button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div></div>
     ${background.length?`<div class="row tl-background">${icon('book-lock')} Tło MG ${background.map(e=>`<button data-card="${esc(e.id)}">${esc(e.title)}</button>`).join('')}</div>`:''}
+    ${linked?`<div class="row tl-background" data-linked>${icon('link-2')} Powiązane z kartą
+      <button data-card="${esc(linked.id)}">${esc(linked.title)}</button>
+      <button data-view="timeline">${icon('x')} Pełna oś czasu</button></div>`:''}
     <div class="tabbar modes tl-modes">${Object.entries(modes).map(([k,label])=>`<button data-mode="${k}">${label}</button>`).join('')}</div>
     <div class="filters tl-filters"><input type="search" placeholder="Szukaj wydarzenia lub daty…" aria-label="Szukaj sceny lub daty">
     <select aria-label="Stan"></select>
@@ -329,9 +336,9 @@ export function timeline(el,ctx){
     mode=selection.mode=Object.hasOwn(modes,key)?key:'historia'
     marked.clear()
     updateSelection()
-    saved=viewState(ctx.scope,'timeline',mode)
-    const relevant=ctx.entries.filter(e=>timelineGroup(e)===mode)
-    keys=chronologyKeys(relevant.slice().sort(manualOrder))
+    saved=viewState(ctx.scope,viewKey,mode)
+    const relevant=available.filter(e=>timelineGroup(e)===mode)
+    keys=chronologyKeys(ctx.entries.filter(e=>timelineGroup(e)===mode).sort(manualOrder))
     const isEvents=mode==='historia'||mode==='wydarzenie'
     populate(period,mode==='historia'?'Wszystkie epoki':'Wszystkie rozdziały',isEvents?relevant.slice().sort(mode==='historia'?manualOrder:byChapter).map(periodOf):[],saved.period)
     populate(lane,'Wszystkie tory',isEvents?relevant.map(e=>e.lane).sort():[],saved.lane)
@@ -361,11 +368,11 @@ export function timeline(el,ctx){
     const isEvents=['historia','wydarzenie'].includes(mode)
     const filtered=state.value||search.value.trim()||period.value||lane.value
     find('[data-clear-filters]').hidden=!filtered
-    movable=isEvents&&sort.value==='manual'&&!filtered
+    movable=isEvents&&sort.value==='manual'&&!filtered&&!linked
     hint.hidden=!isEvents
     hint.textContent=mode==='historia'?'Historia obejmuje potwierdzone wydarzenia. Zaznacz wpis, aby cofnąć go do propozycji.':'Zaznacz sceny, które już się wydarzyły, aby przenieść je do historii.'
-    if(!movable&&isEvents)hint.textContent+=' Wstawianie między wpisami działa w kolejności ręcznej bez filtrów.'
-    const source=ctx.entries.filter(e=>timelineGroup(e)===mode&&matchesTimeline(e,state.value)&&(!period.value||periodOf(e)===period.value)&&(!lane.value||e.lane===lane.value))
+    if(!movable&&isEvents)hint.textContent+=' Wstawianie między wpisami działa na pełnej osi w kolejności ręcznej bez filtrów.'
+    const source=available.filter(e=>timelineGroup(e)===mode&&matchesTimeline(e,state.value)&&(!period.value||periodOf(e)===period.value)&&(!lane.value||e.lane===lane.value))
     entries=lookup(source,search.value,ctx.bodies).sort(sorting())
     find('[data-latest]').disabled=!entries.length
     let unplaced=false
@@ -382,7 +389,7 @@ export function timeline(el,ctx){
         section=byDate?'<h2>Bez rozpoznanej daty</h2>':'<h2>Bez ustalonej kolejności</h2>'
       }
       return section+sceneRow(entries,i,movable,marked.has(e.id))
-    }).join('')||empty(mode==='sesja'&&!search.value&&!state.value
+    }).join('')||empty(linked?'Brak pasujących wpisów powiązanych z kartą „'+esc(linked.title)+'”.':mode==='sesja'&&!search.value&&!state.value
       ?'Tu pojawią się rozegrane sesje. Wydarzenia znajdziesz w historii świata.'
       :'Nie ma tu jeszcze pasujących wpisów.')
     nodes=list.querySelectorAll('.moment')
@@ -506,15 +513,16 @@ export function timeline(el,ctx){
     if(app)watcher.observe(app,{childList:true})
   }
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>activate(b.dataset.mode))
-  find('[data-history="sesja"]').onclick=()=>ctx.create('sesja',{status:'rozegrana'})
+  find('[data-history="sesja"]').onclick=()=>ctx.create('sesja',{status:'rozegrana',...relation})
   find('[data-history="wydarzenie"]').onclick=()=>ctx.create('wydarzenie',{
-    status:'potwierdzone',era:period.value==='Bez epoki'?'':period.value,lane:lane.value
+    status:'potwierdzone',era:period.value==='Bez epoki'?'':period.value,lane:lane.value,...relation
   })
   find('.tl-head [data-new]').onclick=event=>{
-    if(mode!=='wydarzenie')return
     event.stopPropagation()
+    if(mode==='plany')return ctx.create('sesja',relation)
+    if(mode!=='wydarzenie')return
     const anchor=ctx.entries.find(e=>timelineGroup(e)===mode&&periodOf(e)===period.value)
-    ctx.create('wydarzenie',{status:'planowane',chapter:anchor?chapterOf(anchor):0,lane:lane.value})
+    ctx.create('wydarzenie',{status:'planowane',chapter:anchor?chapterOf(anchor):0,lane:lane.value,...relation})
   }
   find('.filters').oninput=render
   period.onchange=lane.onchange=render
