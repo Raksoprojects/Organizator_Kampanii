@@ -5,6 +5,7 @@ import { createStore,fail } from './store.mjs'
 import { createAuth,plainFragment } from './auth.mjs'
 import { saveImage,imagePattern } from './images.mjs'
 import { createScreens } from './screens.mjs'
+import { createBoards } from './boards.mjs'
 
 const vendors = {
   '/icons.js':'lucide/dist/umd/lucide.min.js',
@@ -33,6 +34,7 @@ async function payload(req){
 export function application(db,folder,network=[]) {
   const store=createStore(db),auth=createAuth(db),attempts=new Map()
   const screens=createScreens(db,store)
+  const boards=createBoards(db,store)
   const cache=new Map()
   return async (req,res)=>{
     res.setHeader('Cache-Control','no-store')
@@ -96,6 +98,7 @@ export function application(db,folder,network=[]) {
         }
         case '/api/campaigns':return json(store.campaigns())
         case '/api/screen':return json(screens.read(scope,url.searchParams.get('key')))
+        case '/api/boards':return json(url.searchParams.has('id')?boards.read(scope,url.searchParams.get('id')):boards.list(scope))
         case '/api/network':return json(network)
         case '/api/players':return json(auth.players(user))
         case '/api/version':return json({version:store.version()})
@@ -124,6 +127,7 @@ export function application(db,folder,network=[]) {
         case '/api/transfer':return json(store.transfer(scope,data))
         case '/api/entry':return json(store.write(scope,data.entry,data.action,data.base))
         case '/api/screen':return json(screens.write(scope,data))
+        case '/api/boards':return json(boards.write(scope,data))
         case '/api/image':return json(saveImage(folder,data.image))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
