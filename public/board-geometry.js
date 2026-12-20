@@ -43,7 +43,7 @@ export function fitView(nodes, width, height) {
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y)
   const left = Math.min(...xs), right = Math.max(...xs) + WIDTH
   const top = Math.min(...ys), bottom = Math.max(...ys) + HEIGHT
-  const scale = Math.max(0.1, Math.min(1, width / (right - left + 128), height / (bottom - top + 128)))
+  const scale = Math.max(0.1, Math.min(1, width / (right - left + 56), height / (bottom - top + 56)))
   return { x: (width - (left + right) * scale) / 2, y: (height - (top + bottom) * scale) / 2, scale }
 }
 

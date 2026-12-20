@@ -4,6 +4,7 @@ import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
 import { approximate, chapterName, chapterOf, confirmed, timelineGroup } from './dates.js'
 import { transferEvents } from './transfer.js'
 import { attachCards, isMaterial } from './screen-plan.js'
+import { attachBoard } from './board-attach.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
@@ -564,6 +565,7 @@ export function showEntry(el, e, ctx) {
       ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
       ${timelineGroup(e)==='plany' ? button('screen','panels-top-left','Prowadź sesję') : ''}
       ${scope!=='world'&&timelineGroup(e)!=='plany'&&isMaterial(e) ? button('attach','panels-top-left','Na ekran MG') : ''}
+      ${button('board', 'layout-dashboard', 'Na tablicę')}
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
@@ -654,6 +656,7 @@ export function showEntry(el, e, ctx) {
       case 'recap': return ctx.recap(e)
       case 'screen': return ctx.go('screen',e.id)
       case 'attach': return attachCards(ctx,[e])
+      case 'board': return attachBoard(ctx, e)
       case 'pin': return ctx.pin(e)
       case 'remove': return ctx.remove(e)
       case 'revert': return ctx.revert(e)

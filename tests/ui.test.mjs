@@ -430,4 +430,60 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
     assert.ok(find('[data-return-bookmark]').hidden)
     assert.equal(win.localStorage.getItem(key),'nowy-wpis-z-drugiej-karty')
   })
+
+  await t.test('tablica fabuły pozwala cofnąć usunięcie połączenia i zachowuje treść po archiwizacji', async () => {
+    click('nav [data-view=boards]')
+    await wait('[data-new-board]')
+    click('[data-new-board]')
+    fill('.bd-title [name=title]','Tropy nad rzeką')
+    click('.bd-title [type=submit]')
+    await wait('[data-wb=note]')
+
+    const notes=[['Goniec','Zgubił list.'],['Strażnik','Znalazł pieczęć.']]
+    for(const [title,text] of notes){
+      click('[data-wb=note]')
+      fill('.bd-node input[name=title]',title)
+      fill('.bd-node textarea[name=text]',text)
+      click('.bd-node [type=submit]')
+      await t.waitFor(()=>assert.ok(!find('.bd-node')))
+    }
+    click('[data-wb=connect]')
+    for(const [title] of notes)click(`[data-node][title="${title}"]`)
+    fill('.bd-edge [name=label]','podejrzewa')
+    click('.bd-edge [type=submit]')
+    await t.waitFor(()=>assert.ok(!find('.bd-edge')))
+    const edge='.wb-tag[data-edge]'
+    assert.equal(find(edge).textContent.trim(),'podejrzewa')
+    click(edge)
+    click('[data-wb=remove]')
+    assert.equal(find(edge),null)
+    assert.equal(win.document.querySelectorAll('[data-node]').length,2)
+    click('[data-wb=undo]')
+    assert.equal(find(edge).textContent.trim(),'podejrzewa')
+
+    const checkBoard=async()=>{
+      await wait(edge)
+      assert.equal(find('main h1').textContent,'Tropy nad rzeką')
+      assert.equal(find(edge).textContent.trim(),'podejrzewa')
+      const saved=[...win.document.querySelectorAll('[data-node]')].map(node=>[
+        node.querySelector('strong').textContent,node.querySelector('small').textContent
+      ])
+      assert.deepEqual(saved,notes)
+    }
+    click('[data-wb=list]')
+    await wait('[data-open-board]')
+    assert.equal(find('[data-open-board] strong').textContent,'Tropy nad rzeką')
+    click('[data-open-board]')
+    await checkBoard()
+    click('[data-wb=list]')
+    await wait('[data-archive-board]')
+    click('[data-archive-board]')
+    click('dialog [data-ok]')
+    await wait('.wb-archive summary')
+    click('.wb-archive summary')
+    assert.equal(find('.wb-archive [data-open-board]').disabled,true)
+    assert.equal(find('[data-open-board]:enabled'),null)
+    click('.wb-archive [data-archive-board]')
+    await checkBoard()
+  })
 })

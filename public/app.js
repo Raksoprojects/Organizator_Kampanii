@@ -12,6 +12,7 @@ import {atlas} from './atlas.js'
 import {quickNote} from './quick.js'
 import {showEvidence} from './evidence.js'
 import {showScreen} from './screen.js'
+import {showBoards} from './boards.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -27,6 +28,7 @@ const nav=[
   ['effects','footprints','Konsekwencje'],
   ['sessions','book-open','Sesje'],
   ['graph','network','Mapa powiązań'],
+  ['boards','waypoints','Tablice fabuły'],
   ['library','library','Biblioteka'],
   ['pins','pin','Przypięte'],
   ['evidence','book-check','Przegląd MG'],
@@ -63,12 +65,12 @@ function go(dest,key='',replace=false){
   draw()
   window.scrollTo(0,replace?(history.state?.scrollY??0):0)
 }
-async function load(target){
+async function load(target,accept=()=>true){
   const n=++loading
   const available=await api('/api/campaigns')
   const s=target==='world'||available.some(c=>!c.archived&&c.id===target)?target:available.find(c=>!c.archived)?.id||'world'
   const state=await api('/api/state?scope='+encodeURIComponent(s))
-  if(n!==loading)return false
+  if(n!==loading||!accept())return false
   campaigns=available
   scope=s
   localStorage.setItem('campaign',s)
@@ -287,9 +289,9 @@ function draw(){
   app.innerHTML=`<aside class="sidebar">
    ${brand}<button class="campaign" data-do="campaign">${icon('book-marked')}<span>${esc(current())}</span>${icon('chevrons-up-down')}</button>
    <div class="nav-caption">Kampania</div>
-   <nav>${nav.slice(0,7).map(navButton).join('')}</nav>
+   <nav>${nav.slice(0,8).map(navButton).join('')}</nav>
    <div class="nav-caption">Archiwum</div>
-   <nav>${nav.slice(7).map(navButton).join('')}</nav>
+   <nav>${nav.slice(8).map(navButton).join('')}</nav>
    <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div>${demo?'':`<button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button>`}</footer>
    </aside><div class="scrim" data-do="menu"></div>
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
@@ -303,6 +305,7 @@ function draw(){
   const ctx=context()
   if(view==='home')dashboard(el,ctx)
   else if(view==='screen')screen=showScreen(el,ctx,id)
+  else if(view==='boards')screen=showBoards(el,ctx,id)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){
@@ -394,10 +397,22 @@ async function start(){
     if(document.hidden||document.querySelector('dialog[open]'))return
     try{
       if(user.role==='player')return await showInbox(app.querySelector('main'),context())
-      if(screen?.busy())return
-      if(screen)await screen.check()
-      if((await api('/api/version')).version!==version&&!document.querySelector('dialog[open]')){
-        if(!screen?.busy()&&await load(scope)&&!screen?.busy())go(view,id,true)
+      const currentScreen=screen,previousScope=scope
+      const idle=()=>currentScreen===screen&&!screen?.busy()&&!document.querySelector('dialog[open]')
+      if(!idle())return
+      let missing=false
+      try{await currentScreen?.check()}catch(error){
+        if(error.status!==404)throw error
+        missing=true
+      }
+      if((missing||(await api('/api/version')).version!==version)&&idle()&&await load(scope,idle)){
+        if(scope!==previousScope){
+          go('home','',true)
+          toast('Kampania trafiła do archiwum. Możesz ją przywrócić w menu kampanii.')
+        }else if(screen?.refresh&&!missing){
+          document.querySelector('.campaign span').textContent=current()
+          screen.refresh(context())
+        }else go(view,id,true)
       }
     }catch(e){notice(e)}
   },15000)
