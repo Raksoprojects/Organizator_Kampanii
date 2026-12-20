@@ -6,6 +6,7 @@ import {transferEvents} from './transfer.js'
 import {overview} from './overview.js'
 import {planSession} from './planner.js'
 import {attachCards} from './screen-plan.js'
+import {attachBoard} from './board-attach.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -282,6 +283,7 @@ export function timeline(el,ctx,linked){
       <nav class="tl-nav" aria-label="Nawigacja po osi czasu">
         <div class="tl-selection row" hidden>
           <strong aria-live="polite"><span>Wybrane · </span><b></b></strong>
+          <button data-to-board title="Dodaj na tablicę" aria-label="Dodaj na tablicę">${icon('waypoints')}<span>Na tablicę</span></button>
           <button data-to-screen title="Dodaj na ekran MG" aria-label="Dodaj na ekran MG">${icon('panels-top-left')}<span>Na ekran MG</span></button>
           <button data-plan-selection title="Zaplanuj sesję z wybranymi wpisami" aria-label="Nowy plan sesji z wybranymi wpisami">${icon('notebook-pen')}<span>Nowy plan</span></button>
           <button class="primary" data-transfer></button>
@@ -323,6 +325,7 @@ export function timeline(el,ctx,linked){
   find('[data-transfer]').onclick=()=>transferEvents(ctx,chosen())
   find('[data-plan-selection]').onclick=()=>planSession(ctx,chosen())
   find('[data-to-screen]').onclick=()=>attachCards(ctx,chosen())
+  find('[data-to-board]').onclick=()=>attachBoard(ctx,chosen())
   find('[data-unmark]').onclick=()=>{
     marked.clear()
     list.querySelectorAll('[data-mark]').forEach(box=>box.checked=false)

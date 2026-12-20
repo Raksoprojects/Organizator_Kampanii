@@ -22,6 +22,7 @@ body:has(.wb-full){overflow:hidden}
 body:has(.wb-full) #toast{z-index:90}
 .wb-results{margin-top:16px;gap:6px;max-height:55dvh;overflow:auto}
 .wb-results button{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.wb-attach label.row{flex-direction:row}
 .wb-head{gap:12px}
 .wb-head>div:first-of-type{min-width:0}
 .wb-head h1{font-size:clamp(26px,2.8vw,38px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}

@@ -43,7 +43,7 @@ async function openApp(t) {
   }
 
   // Moduł ES uruchamia Node. Przywracamy środowisko po zakończeniu testu.
-  for (const key of ['window', 'document', 'location', 'history', 'localStorage', 'FormData', 'Event', 'fetch','Option']) {
+  for (const key of ['window', 'document', 'location', 'history', 'localStorage', 'FormData', 'Event', 'fetch','Option','FileReader']) {
     const original = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: window[key] })
     t.after(() => {
@@ -185,7 +185,8 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
   fill('dialog [name=gm]','Wie, gdzie jest list.')
   click('dialog [type=submit]')
   await t.waitFor(()=>assert.ok(!find('dialog [name=report]')))
-  assert.equal(find('.ed-status').textContent,'rozegrana')
+  // Po zamknięciu formularza screenSaved pobiera jeszcze aktualny stan kampanii.
+  await t.waitFor(()=>assert.equal(find('.ed-status')?.textContent,'rozegrana'))
   assert.match(find('.ed-secret').textContent,/gdzie jest list/)
   click('nav [data-view=evidence]')
   assert.equal(find('.mg-sessions button').textContent,'Sesja 1')
@@ -485,5 +486,78 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
     assert.equal(find('[data-open-board]:enabled'),null)
     click('.wb-archive [data-archive-board]')
     await checkBoard()
+  })
+
+  await t.test('obraz trafia do plików MG, podpis przetrwa ponowne otwarcie tablicy',async()=>{
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
+    click('[data-wb=image]')
+    const file=new win.File([png],'pieczec.png',{type:'image/png'})
+    Object.defineProperty(find('.bd-node [name=file]'),'files',{value:[file]})
+    fill('.bd-node [name=title]','Pieczęć')
+    fill('.bd-node [name=text]','Tylko dla MG')
+    // JSDOM nie oferuje systemowego okna wyboru pliku.
+    find('.bd-node form').dispatchEvent(new win.Event('submit',{cancelable:true}))
+    await wait('.wb-image img')
+    const src=find('.wb-image img').getAttribute('src')
+    assert.match(src,/^\/api\/image\?file=[a-f0-9]{64}\.png$/)
+    const res=await win.fetch(src)
+    assert.equal(res.status,200)
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),png)
+    click('[data-wb=list]')
+    await wait('[data-open-board]')
+    click('[data-open-board]')
+    await wait('.wb-image')
+    click('.wb-image')
+    click('[data-wb=preview]')
+    assert.equal(find('.wb-lightbox img').getAttribute('src'),src)
+    assert.equal(find('.wb-lightbox p').textContent,'Tylko dla MG')
+    click('.wb-lightbox [data-close]')
+  })
+
+  await t.test('archiwizacja kampanii na drugim urządzeniu pozwala odzyskać niezapisany układ',async()=>{
+    const scope=win.localStorage.getItem('campaign')
+    assert.notEqual(scope,'world')
+    const archived=await win.fetch('/api/campaign',{
+      method:'POST',headers:{'Content-Type':'application/json','X-Kroniki':'1'},
+      body:JSON.stringify({id:scope,archived:true})
+    })
+    assert.equal(archived.status,200)
+    click('[data-wb=rename]')
+    fill('.bd-title [name=title]','Odzyskane tropy')
+    click('.bd-title [type=submit]')
+    await t.waitFor(()=>assert.ok(!find('.bd-title')))
+    click('[data-wb=list]')
+    await wait('[data-wb=restore]')
+    click('[data-wb=restore]')
+    click('dialog [data-ok]')
+    await t.waitFor(()=>assert.equal(find('.wb-status').textContent,'Zapisano'))
+    click('[data-wb=list]')
+    await wait('[data-open-board]')
+    assert.equal(find('[data-open-board] strong').textContent,'Odzyskane tropy')
+  })
+
+  await t.test('wybrane fakty z osi tworzą sekwencję na nowej tablicy bez zmiany historii',async()=>{
+    click('nav [data-view=timeline]')
+    click('[data-mode=historia]')
+    const facts=()=>[...win.document.querySelectorAll('.timeline [data-mark]')].map(e=>e.dataset.mark)
+    const before=facts()
+    assert.ok(before.length>=2)
+    for (const id of before.slice(0,2))click(`.timeline [data-mark="${id}"]`)
+    click('[data-to-board]')
+    await wait('.wb-attach select:enabled')
+    const select=find('.wb-attach select')
+    select.value=''
+    select.dispatchEvent(new win.Event('change'))
+    fill('.wb-attach [name=title]','Kolejność zdarzeń')
+    click('.wb-attach [name=chain]')
+    click('.wb-attach [type=submit]')
+    await wait('.wb-tag')
+    assert.equal(find('.wb-tag').textContent,'następnie')
+    assert.equal(win.document.querySelectorAll('.wb-node.wb-blue').length,2)
+    const [scope,,id]=win.location.hash.slice(1).split('/')
+    const {state}=await (await win.fetch('/api/boards?'+new URLSearchParams({scope,id}))).json()
+    assert.deepEqual(state.nodes.map(n=>n.cardId),before.slice(0,2))
+    click('nav [data-view=timeline]')
+    assert.deepEqual(facts(),before)
   })
 })

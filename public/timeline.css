@@ -35,7 +35,10 @@
   background: var(--bg);
 }
 .tl-nav button { flex: none; width: 40px; height: 40px; padding: 8px; }
-.tl-nav [data-plan-selection],.tl-nav [data-to-screen] { width: auto; }
+.tl-nav [data-plan-selection],.tl-nav [data-to-screen],.tl-nav [data-to-board] { width: auto; }
+@media (min-width:761px) and (max-width:1360px) {
+  .tl-selection :is([data-to-board],[data-plan-selection],[data-to-screen]) span { display:none }
+}
 .tl-nav [data-jump] {
   flex: 1;
   background: transparent;
@@ -202,6 +205,7 @@
   .tl-selection button span { white-space:normal; overflow:visible; text-wrap:balance }
   .tl-selection button:not([data-unmark]) { flex:1; font-size:12px; padding:2px; line-height:1.15 }
   .tl-selection button[data-transfer] { flex:1.45 }
+  .tl-selection button[data-to-screen] { flex:1.18 }
   .tl-selection [data-unmark] { width:32px; padding:5px }
   .tl-refine { gap: 6px; }
   .tl-refine select { flex: 1 1 42%; padding-inline:6px; }

@@ -124,7 +124,7 @@ const empty = { title: board.title, nodes: [], edges: [] }
 const pinned = { id: 'n', kind: 'card', cardId: card.id, x: 0, y: 0, color: 'gold' }
 
 // Każdy odczyt zwraca kolejną wersję tablicy po edycji na drugim urządzeniu.
-async function attach(t, versions = [], conflicts = 0) {
+async function attach(t, versions = [], conflicts = 0, selection = card) {
   setup(t)
   const saves = [], visits = [], messages = []
   let reads = 0
@@ -140,7 +140,7 @@ async function attach(t, versions = [], conflicts = 0) {
       if (saves.length <= conflicts) throw Object.assign(Error('Konflikt'), { status: 409 })
       return { id: data.id ?? 'new', rev: data.rev + 1 }
     }
-  }, card)
+  }, selection)
   const d = document.querySelector('dialog'), form = d.querySelector('form')
   const error = d.querySelector('[role=alert]')
   async function submit() {
@@ -168,6 +168,38 @@ test('nowa tablica wymaga nazwy i zapisuje jeden odnośnik do karty', async t =>
   const [node] = saves[0].state.nodes
   assert.ok(node.id && node.kind === 'card' && node.cardId === card.id)
   assert.deepEqual(saves[0], { op: 'save', scope: 'świat', rev: 0, state: { title: 'Trop', nodes: [node], edges: [] } })
+})
+
+test('tablica z osi zachowuje kolejność i rozróżnia fakty i propozycje', async t => {
+  const entries = Array.from({length:7},(_,i)=>Object.freeze({
+    id:String(7-i), kind:'wydarzenie', status:i?'planowane':'potwierdzone'
+  }))
+  const {form,submit,saves} = await attach(t,[],0,entries)
+  change(form.elements.board,'')
+  change(form.elements.title,'Przeprawa')
+  form.elements.chain.click()
+  await submit()
+  assert.equal(saves.length,1)
+  const {nodes,edges}=saves[0].state
+  assert.deepEqual(nodes.map(n=>n.cardId),entries.map(e=>e.id))
+  assert.deepEqual(nodes.map(n=>n.color),['blue',...Array(6).fill('gold')])
+  assert.equal(edges.length,6)
+  for (const [i,edge] of edges.entries()){
+    assert.equal(edge.from,nodes[i].id)
+    assert.equal(edge.to,nodes[i+1].id)
+    assert.ok(nodes[i].x===nodes[i+1].x||nodes[i].y===nodes[i+1].y)
+  }
+})
+
+test('grupa dopina tylko brakujące wydarzenia i zachowuje układ istniejącej tablicy',async t=>{
+  const state={...empty,nodes:[pinned]}
+  const {form,submit,saves}=await attach(t,[{rev:2,state}],0,[card,{...card,id:'kolejny'}])
+  assert.ok(form.elements.chain.disabled)
+  await submit()
+  assert.equal(saves.length,1)
+  assert.deepEqual(saves[0].state.nodes.map(n=>n.cardId),[card.id,'kolejny'])
+  assert.deepEqual(saves[0].state.nodes[0],pinned)
+  assert.deepEqual(saves[0].state.edges,[])
 })
 
 test('po konflikcie dopina kartę do nowego układu, zachowując niedostępną kartę i jej połączenie', async t => {

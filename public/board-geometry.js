@@ -1,6 +1,7 @@
 export const WIDTH = 224
 export const HEIGHT = 126
-const gap = 48
+export const STEP_X = WIDTH + 136
+export const STEP_Y = HEIGHT + 70
 const limit = 100000
 
 // Obie orientacje korzystają z tej samej krzywej. W układzie pionowym
@@ -53,9 +54,9 @@ export function freeSpot(nodes, cx, cy) {
   const clamp = n => Math.max(-limit, Math.min(limit, Math.round(n)))
   let x = clamp(cx - WIDTH / 2), y = clamp(cy - HEIGHT / 2)
   const free = () => Math.abs(x) <= limit && Math.abs(y) <= limit &&
-    nodes.every(n => Math.abs(x - n.x) >= WIDTH + gap || Math.abs(y - n.y) >= HEIGHT + gap)
+    nodes.every(n => Math.abs(x - n.x) >= STEP_X || Math.abs(y - n.y) >= STEP_Y)
   if (free()) return { x, y }
-  const steps = [[WIDTH + gap, 0], [0, HEIGHT + gap], [-WIDTH - gap, 0], [0, -HEIGHT - gap]]
+  const steps = [[STEP_X, 0], [0, STEP_Y], [-STEP_X, 0], [0, -STEP_Y]]
   for (let side = 0; ; side++) {
     const [dx, dy] = steps[side % 4]
     const length = Math.floor(side / 2) + 1

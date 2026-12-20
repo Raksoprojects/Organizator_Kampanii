@@ -82,6 +82,8 @@ Kto sprzedał trumny i dlaczego bije zatopiony dzwon? Po uruchomieniu `Demo.cmd`
 4. Przesuwaj tło palcem lub myszą. Przybliżaj dwoma palcami, kółkiem myszy albo przyciskami **+** i **−**. Na mocno pomniejszonej tablicy dotknij karty, by ją powiększyć. Lupa na pasku tablicy wyszukuje także w dopiskach. **Dopasuj do okna** pokazuje cały układ.
 5. Zaznacz wydarzenie i wybierz **Oś czasu**, aby zobaczyć jego miejsce w historii lub w propozycjach. **Na ekran MG** w dolnym pasku dodaje wybraną kartę do planu sesji. Ten sam przycisk w górnym pasku zbiera wszystkie dostępne materiały z tablicy, pomijając prywatne dopiski, luźne notatki i obrazy.
 
+**Z osi czasu prosto na tablicę.** Zaznacz kilka wydarzeń i wybierz **Na tablicę**. Przy tworzeniu nowej zaznacz **Połącz strzałkami w kolejności z osi**, żeby rozrysować sekwencję według wybranego sortowania. Na istniejącej tablicy pojawią się tylko brakujące karty. Samodzielnie ustalisz, do czego je podłączyć.
+
 **Strzałki i hipotezy nie potwierdzają wydarzeń ani nie zmieniają wiedzy graczy.** Przygotuj inny wariant śledztwa przez **Zapisz kopię**. Kopia zachowuje układ i odwołania do tych samych kart biblioteki.
 
 Zmiany zapisują się automatycznie. Przed przejściem na telefon poczekaj na **Zapisano**. Otwarta tablica sprawdza aktualizacje co 15 sekund. Jeżeli oba urządzenia zmieniły ten sam układ, użyj **Zapisz kopię** przy komunikacie o konflikcie, aby zachować obie wersje. Na jednej tablicy zmieścisz 200 elementów i 500 połączeń. Niepotrzebną tablicę możesz zarchiwizować i później przywrócić z listy.
