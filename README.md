@@ -2,7 +2,7 @@
 
 Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Oś czasu](#oś-czasu) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
 ![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
@@ -69,6 +69,22 @@ Po zatrzymaniu demo wpisy znikają. Przesłane obrazy mogą pozostać w `.tmp/de
 Kliknij nazwę pod logo, by przełączyć kampanię, zmienić jej nazwę, zarchiwizować ją lub przywrócić. W **Wspólnym świecie** możesz przygotować np. miasto z jego historią i mieszkańcami. Wpisy świata są widoczne w każdej kampanii. Pierwsza edycja takiego wpisu w kampanii tworzy jej lokalną wersję. Na karcie możesz potem przywrócić wersję świata.
 
 Na **Pulpicie** sprawdzisz ostatnią sesję, aktywne wątki, przypięte materiały i decyzje do podjęcia. Przy wątku uzupełnij „Następny krok”, żeby widzieć go od razu na liście. Opcja „Zaplanuj sesję” otwiera wybór scen i materiałów. Usunięty wpis możesz przywrócić w **Koszu**.
+
+## Tablice fabuły
+
+Kto sprzedał trumny i dlaczego bije zatopiony dzwon? Po uruchomieniu `Demo.cmd` przejdź do [Tablic fabuły w Graufeld](http://127.0.0.1:4312/#graufeld/boards/) i otwórz **Kto ciągnie za linę?**. Wybierz **Pełny ekran** w prawym górnym rogu. Zacznij od księgi i podążaj za strzałkami.
+
+![Przykładowe śledztwo na pełnym ekranie. Połączenia między bohaterami, księgą przepraw, faktem z osi czasu i notatkami MG](docs/screenshots/tablice.jpg)
+
+1. W swojej kampanii wybierz **Tablice fabuły → Nowa tablica** albo otwórz wpis i kliknij **Na tablicę**. Tablice wspólnego świata i poszczególnych kampanii mają oddzielne listy. Widzi je wyłącznie MG.
+2. Przez **Karty** wybierz kilka wpisów naraz. Możesz przełączać grupy między historią świata i sugerowanym przebiegiem, zachowując zaznaczenie. Użyj **Notatki** do zapisania hipotezy lub dodaj **Obraz** z urządzenia. **Dopisek MG** i kolor karty dotyczą tylko tej tablicy.
+3. Przeciągnij karty. Kliknij **Połącz**, wskaż początek i koniec strzałki, wpisz np. „szantażuje” i zapisz. Aby zmienić opis lub kierunek, wybierz strzałkę i kliknij **Edytuj**. Usunięcie elementu z tablicy usuwa jego strzałki, a wpis w bibliotece pozostaje. W bieżącym widoku możesz cofnąć do 30 zmian klawiszami `Ctrl+Z` i ponowić je przez `Ctrl+Y`.
+4. Przesuwaj tło palcem lub myszą. Przybliżaj dwoma palcami, kółkiem myszy albo przyciskami **+** i **−**. Na mocno pomniejszonej tablicy dotknij karty, by ją powiększyć. Lupa na pasku tablicy wyszukuje także w dopiskach. **Dopasuj do okna** pokazuje cały układ.
+5. Zaznacz wydarzenie i wybierz **Oś czasu**, aby zobaczyć jego miejsce w historii lub w propozycjach. **Na ekran MG** w dolnym pasku dodaje wybraną kartę do planu sesji. Ten sam przycisk w górnym pasku zbiera wszystkie dostępne materiały z tablicy, pomijając prywatne dopiski, luźne notatki i obrazy.
+
+**Strzałki i hipotezy nie potwierdzają wydarzeń ani nie zmieniają wiedzy graczy.** Przygotuj inny wariant śledztwa przez **Zapisz kopię**. Kopia zachowuje układ i odwołania do tych samych kart biblioteki.
+
+Zmiany zapisują się automatycznie. Przed przejściem na telefon poczekaj na **Zapisano**. Otwarta tablica sprawdza aktualizacje co 15 sekund. Jeżeli oba urządzenia zmieniły ten sam układ, użyj **Zapisz kopię** przy komunikacie o konflikcie, aby zachować obie wersje. Na jednej tablicy zmieścisz 200 elementów i 500 połączeń. Niepotrzebną tablicę możesz zarchiwizować i później przywrócić z listy.
 
 ## Oś czasu
 
