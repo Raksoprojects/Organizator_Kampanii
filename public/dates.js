@@ -37,14 +37,38 @@ export const months=[
 ]
 const names=new Map(months.flatMap((list,i)=>list.map(label=>[fold(label),i+1])))
 const pad=n=>String(n).padStart(2,'0')
+export const festivals=[
+  {name:'Hexentag',before:1},
+  {name:'Mitterfrühl',before:3},
+  {name:'Sonnstill',before:6},
+  {name:'Geheimnistag',before:7},
+  {name:'Mittherbst',before:9},
+  {name:'Mondstille',before:12}
+]
+const festivalAliases={
+  Hexentag:['Hexennacht','Hexensnacht','Hexenstag','Dzień Wiedźm','Noc Wiedźm','Dzień Czarów','Noc Czarów','Dzień Czarownic','Noc Czarownic','Nowy Rok'],
+  Mitterfrühl:['Równonoc Wiosenna','Wiosenna Równonoc'],
+  Sonnstill:['Sonnenstill','Sonnstille','Przesilenie Letnie','Letnie Przesilenie'],
+  Geheimnistag:['Geheimnisnacht','Dzień Tajemnic','Noc Tajemnic','Dzień Tajemnicy','Noc Tajemnicy'],
+  Mittherbst:['Mitterbst','Mitterherbst','Równonoc Jesienna','Jesienna Równonoc'],
+  Mondstille:['Monstille','Przesilenie Zimowe','Zimowe Przesilenie']
+}
+const festivalNames=new Map(festivals.flatMap(({name},i)=>[name,...festivalAliases[name]].map(label=>[fold(label),i])))
+// Dzień 34 służy wyłącznie do sortowania świąt po ostatnim dniu miesiąca.
+const festivalDays=festivals.map(({before})=>before===1?'00-01':pad(before-1)+'-34')
+export function festivalIndex(key){
+  return festivalDays.indexOf(key?.slice(6,11))
+}
 function key(y,m,d,time=''){
   if (y<1||m>12||d>33||m<1||d<1)return ''
   return String(y).padStart(5,'0')+'-'+pad(+m)+'-'+pad(+d)+' '+(time||'00:00')
 }
 export function dateKey(entry){
   let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:ok\.?|okolo|~|circa)\s*/,'').replace(/^−/,'-')
+  // „Hexentag 2523 KI, 19:00” zawiera godzinę, którą trzeba zachować przed usunięciem komentarza.
+  s=s.replace(/^([a-z ]+ \d{1,4}) (?:ki|ik)\.?(?=,? \d{2}:\d{2}$)/,'$1')
   // Komentarze MG przed lub po pełnej dacie nie zmieniają jej kolejności.
-  s=s.replace(/\s+(ki|ik)\s*[,·].*$/,' $1').replace(/^.*?,\s*(?=\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\.? [a-z]+.* \d{3,4}(?: ki| ik)?$)/,'')
+  s=s.replace(/\s+(ki|ik)\s*[,·].*$/,' $1').replace(/^.*?,\s*(?=\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\.? [a-z]+.* \d{1,4}(?: ki| ik)?$)/,'')
   const ancient=s.match(/^(\d{1,5}) (?:przed|p\.?) (?:ki|ik)\.?$/)
   if(ancient)return yearKey(-Number(ancient[1]))+'-00-00 00:00'
   s=s.replace(/\s+(ki|ik)\.?$/,'')
@@ -55,11 +79,13 @@ export function dateKey(entry){
   if(iso)return key(+iso[1],+iso[2],+iso[3],time)
   const numeric=s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/)
   if(numeric)return key(+numeric[3],+numeric[2],+numeric[1],time)
-  const written=s.match(/^(\d{1,2})(?:\s*[-–—]\s*\d{1,2})?\.? (.+?) (\d{3,4})$/)
+  const written=s.match(/^(\d{1,2})(?:\s*[-–—]\s*\d{1,2})?\.? (.+?) (\d{1,4})$/)
   if(written&&names.has(written[2]))return key(+written[3],names.get(written[2]),+written[1],time)
   const year=s.match(/^(-?\d{1,5})(?:\s*[–—-]\s*-?\d{1,5})?$/)
   if(year)return yearKey(Number(year[1]))+'-00-00 00:00'
-  if(/^hexentag \d{4}$/.test(s))return s.slice(-4).padStart(5,'0')+'-00-01 00:00'
+  const festival=s.match(/^([a-z ]+) (\d{1,4})$/)
+  if(festival&&+festival[2]>0&&festivalNames.has(festival[1]))
+    return yearKey(+festival[2])+'-'+festivalDays[festivalNames.get(festival[1])]+' '+(time||'00:00')
   return Number.isInteger(entry?.sortYear)?yearKey(entry.sortYear)+'-00-00 00:00':''
 }
 
