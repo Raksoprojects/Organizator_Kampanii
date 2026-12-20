@@ -363,4 +363,39 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
       assert.equal(find('.sc [data-field=gm]').value,'Wiadomość z telefonu')
     } finally {globalThis.fetch=previous}
   })
+
+  await t.test('dodanie faktu z osi czasu do sesji 3 zachowuje notatki MG i nie powiela materiałów', async () => {
+    const plan=find('.sc [data-session]').value
+    assert.equal(find('.sc [data-session]').selectedOptions[0].textContent,'Sesja 3')
+    for(let i=0;i<2;i++){
+      click('nav [data-view=timeline]')
+      click('[data-mode=historia]')
+      click('.timeline [data-mark][aria-label="Zaznacz · Przeprawa"]')
+      click('[data-to-screen]')
+      await wait('.sc-attach select')
+      assert.equal(find('.sc-attach select').value,plan)
+      click('.sc-attach [data-add-open]')
+      await wait('.sc [data-session]')
+      assert.equal(find('.sc [data-session]').value,plan)
+      assert.equal(find('.sc [data-field=gm]').value,'Wiadomość z telefonu')
+      const titles=[...win.document.querySelectorAll('.sc [data-list] [data-open] strong')].map(e=>e.textContent)
+      assert.deepEqual(titles,['Przeprawa'])
+    }
+  })
+
+  await t.test('dodanie z karty pozostawia ją otwartą i zachowuje kolejność na ekranie MG', async () => {
+    click('nav [data-view=timeline]')
+    click('[data-mode=historia]')
+    click('.timeline .moment.major [data-card]')
+    assert.equal(find('main h1').textContent,'Przejście brodem')
+    click('[data-action=attach]')
+    click('.sc-attach [type=submit]:not([data-add-open])')
+    await t.waitFor(()=>assert.ok(!find('.sc-attach')))
+    assert.equal(find('main h1').textContent,'Przejście brodem')
+    click('nav [data-view=screen]')
+    await wait('.sc [data-session]')
+    assert.equal(find('.sc [data-field=gm]').value,'Wiadomość z telefonu')
+    const titles=[...win.document.querySelectorAll('.sc [data-list] [data-open] strong')].map(e=>e.textContent)
+    assert.deepEqual(titles,['Przeprawa','Przejście brodem'])
+  })
 })

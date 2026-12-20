@@ -34,15 +34,7 @@
   background: var(--bg);
 }
 .tl-nav button { flex: none; width: 40px; height: 40px; padding: 8px; }
-.tl-nav [data-plan-selection] { width: auto; }
-@media(max-width:640px) {
-  .tl-nav [data-plan-selection] span { display:none; }
-  .tl-selection strong { font-size:12px; }
-}
-@media(max-width:370px) {
-  .tl-selection strong { max-width:42px; line-height:1.15; overflow-wrap:anywhere; }
-  .tl-selection [data-transfer] { max-width:130px; }
-}
+.tl-nav [data-plan-selection],.tl-nav [data-to-screen] { width: auto; }
 .tl-nav [data-jump] {
   flex: 1;
   background: transparent;
@@ -193,7 +185,12 @@
 }
 @media (max-width: 760px) {
   .tl-selection { gap:4px; }
-  .tl-selection [data-transfer] { font-size:12px; padding-inline:8px; }
+  .tl-selection strong { padding:0 3px; text-align:center }
+  .tl-selection strong span,.tl-selection button:not([data-unmark]) svg { display:none }
+  .tl-selection button span { white-space:normal; overflow:visible; text-wrap:balance }
+  .tl-selection button:not([data-unmark]) { flex:1; font-size:12px; padding:2px; line-height:1.15 }
+  .tl-selection button[data-transfer] { flex:1.45 }
+  .tl-selection [data-unmark] { width:32px; padding:5px }
   .tl-refine { gap: 6px; }
   .tl-refine select { flex: 1 1 42%; padding-inline:6px; }
   .tl-refine [data-latest] { margin-left:0; }

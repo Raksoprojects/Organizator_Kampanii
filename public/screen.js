@@ -5,6 +5,7 @@ import {mountInitiative} from './initiative.js'
 import {screenWriter} from './screen-save.js'
 import {pickMaterials} from './screen-pick.js'
 import {previewCard} from './screen-card.js'
+import {initialDraft,isMaterial,materialLimit} from './screen-plan.js'
 
 const proposal=e=>e?.kind==='wydarzenie'&&isOpen(e)&&!confirmed(e)
 const facts=e=>e.kind==='wydarzenie'&&confirmed(e)
@@ -90,9 +91,7 @@ export function showScreen(el,ctx,requested){
     const previous=sessions.find(confirmed)
     const recent=ctx.entries.filter(facts).sort(lastFirst)
     const latest=recent[0]
-    const links=session?[...new Set([...(session.related||[]),...ctx.index.links.get(key)])].filter(id=>ctx.index.byId.has(id)).slice(0,300):[]
-    const goal=session?.body?.match(/^## Cel sesji\r?\n([\s\S]*?)(?=\r?\n## |(?![\s\S]))/m)?.[1]?.trim()
-    const data=state||{title:session?.title||'',goal:goal==='…'?'':goal||'',date:session?.date||'',report:'',gm:'',items:links,done:[],initiative:null}
+    const data=state||initialDraft(session,ctx.index)
     let otherDate
     if(session){
       const current=session.date||''
@@ -104,12 +103,9 @@ export function showScreen(el,ctx,requested){
     }
     const title=session?.title||'Sesja '+order
     const selected=id=>data.items.includes(id)
-    const allowed=id=>{
-      const e=ctx.index.byId.get(id)
-      return e&&id!==key&&e.kind!=='szablon'&&(e.kind!=='wydarzenie'||proposal(e)||confirmed(e))
-    }
+    const allowed=id=>id!==key&&isMaterial(ctx.index.byId.get(id))
     const addCard=id=>{
-      if(!allowed(id)||selected(id)||data.items.length>=300)return false
+      if(!allowed(id)||selected(id)||data.items.length>=materialLimit)return false
       data.items.push(id)
       updateList()
       writer.changed()

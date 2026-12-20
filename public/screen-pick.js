@@ -1,14 +1,14 @@
 import { byTitle, categories, clean, dialog, esc, icon } from './common.js'
 import { chapterName, chapterOf, confirmed, isOpen } from './dates.js'
 import { fold } from './links.js'
+import { isMaterial } from './screen-plan.js'
 
 const isScene = e => e.kind === 'wydarzenie'
 const isFact = e => isScene(e) && confirmed(e)
 const byScene = (a, b) => (a.order || Infinity) - (b.order || Infinity) || byTitle(a, b)
 
 function materials(ctx) {
-  const all = ctx.entries.filter(e => !e.deleted && e.id !== ctx.sessionId && e.kind !== 'szablon'
-    && (!isScene(e) || isFact(e) || isOpen(e)))
+  const all = ctx.entries.filter(e => e.id !== ctx.sessionId && isMaterial(e))
   const facts = all.filter(isFact).sort((a, b) => (b.order || 0) - (a.order || 0) || byTitle(a, b))
   const handy = new Set()
   const related = new Set()

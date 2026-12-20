@@ -5,6 +5,7 @@ import {dateKey,confirmed,isOpen,timelineGroup,chapterOf,chapterName,approximate
 import {transferEvents} from './transfer.js'
 import {overview} from './overview.js'
 import {planSession} from './planner.js'
+import {attachCards} from './screen-plan.js'
 
 export const art=panorama()
 const viewStates=new Map()
@@ -278,8 +279,9 @@ export function timeline(el,ctx,linked){
     <div class="tl-shell">
       <nav class="tl-nav" aria-label="Nawigacja po osi czasu">
         <div class="tl-selection row" hidden>
-          <strong aria-live="polite"></strong>
-          <button data-plan-selection title="Zaplanuj sesję z wybranymi wpisami" aria-label="Zaplanuj sesję z wybranymi wpisami">${icon('notebook-pen')}<span>Do planu sesji</span></button>
+          <strong aria-live="polite"><span>Wybrane · </span><b></b></strong>
+          <button data-to-screen title="Dodaj na ekran MG" aria-label="Dodaj na ekran MG">${icon('panels-top-left')}<span>Na ekran MG</span></button>
+          <button data-plan-selection title="Zaplanuj sesję z wybranymi wpisami" aria-label="Nowy plan sesji z wybranymi wpisami">${icon('notebook-pen')}<span>Nowy plan</span></button>
           <button class="primary" data-transfer></button>
           <button data-unmark aria-label="Usuń zaznaczenie" title="Usuń zaznaczenie">${icon('x')}</button>
         </div>
@@ -299,9 +301,12 @@ export function timeline(el,ctx,linked){
   let highlight=()=>{}
   function updateSelection(){
     selectionBar.hidden=!marked.size
-    selectionBar.querySelector('strong').textContent='Wybrane · '+marked.size
+    selectionBar.querySelector('strong b').textContent=marked.size
+    selectionBar.querySelector('strong').setAttribute('aria-label','Wybrane wpisy · '+marked.size)
     find('[data-plan-selection]').hidden=ctx.scope==='world'
     find('[data-plan-selection]').disabled=ctx.entries.some(e=>marked.has(e.id)&&!confirmed(e)&&!isOpen(e))
+    find('[data-to-screen]').hidden=ctx.scope==='world'
+    find('[data-to-screen]').disabled=find('[data-plan-selection]').disabled
     find('[data-transfer]').textContent=mode==='historia'?'Cofnij do propozycji':'Przenieś do historii'
   }
   list.onchange=ev=>{
@@ -315,6 +320,7 @@ export function timeline(el,ctx,linked){
   const chosen=()=>ctx.entries.filter(e=>marked.has(e.id)).sort(sorting())
   find('[data-transfer]').onclick=()=>transferEvents(ctx,chosen())
   find('[data-plan-selection]').onclick=()=>planSession(ctx,chosen())
+  find('[data-to-screen]').onclick=()=>attachCards(ctx,chosen())
   find('[data-unmark]').onclick=()=>{
     marked.clear()
     list.querySelectorAll('[data-mark]').forEach(box=>box.checked=false)

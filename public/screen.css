@@ -72,6 +72,10 @@
 .sc-versions section>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:10px }
 .sc-versions textarea { line-height:1.55; font-weight:400 }
 .sc-finish .sc-actions { justify-content:end }
+.sc-attach summary { color:var(--gold); cursor:pointer }
+.sc-attach ul { padding-left:22px; max-height:24dvh; overflow:auto; overflow-wrap:anywhere; margin:6px 0 0 }
+.sc-attach .sc-actions { justify-content:end }
+.sc-attach select { max-width:100% }
 @media (max-width:825px) {
   .sc-layout { grid-template-columns:minmax(0,1fr) }
   .sc-tools { position:static; max-height:none }
