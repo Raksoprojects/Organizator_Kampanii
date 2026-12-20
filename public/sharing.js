@@ -57,16 +57,51 @@ function accountDialog(ctx, action, item, refresh) {
 }
 
 function networkCard(network, { icon, esc }) {
+  const demo = window.location.port === '4312' && window.location.hostname === '127.0.0.1'
+  const empty = demo
+    ? '<p class="muted">Demo działa tylko na komputerze. Aby korzystać z własnej kampanii na telefonie, kliknij dwukrotnie plik <strong>Uruchom.cmd</strong> i otwórz „Gracze i dostęp”.</p>'
+    : `<p>Brak adresu dla telefonu</p>
+      <button data-network-retry type="button">${icon('refresh-cw')} Sprawdź ponownie</button>
+      <p class="muted">Sprawdź połączenie komputera z domową siecią. Zapisz zmiany i zatrzymaj serwer. Jeśli działa w trybie <code>--local</code>, naciśnij <kbd>Ctrl+C</kbd> w jego oknie.</p>
+      <p class="muted">Kliknij dwukrotnie plik <strong>Uruchom.cmd</strong>. Jeśli kod QR nadal się nie pojawia, sprawdź komunikaty w oknie serwera.</p>`
   return `<aside class="panel sh-card stack">
     <h2>${icon('smartphone')} Telefon i Wi-Fi</h2>
-    ${network.length ? `<p class="muted">Połącz telefon z domową siecią Wi-Fi i zeskanuj kod. Komputer musi pozostać włączony.</p>
-      ${network.map(({ url, qr, fingerprint }, i) => `<details class="sh-address" ${i ? '' : 'open'}>
-        <summary>${esc(url)}</summary>
+    ${network.length ? `<ol class="sh-connect muted">
+        <li>Połącz telefon przez Wi-Fi z tą samą siecią domową. Komputer i serwer muszą pozostać włączone.</li>
+        <li>Wybierz kartę sieciową komputera. Zeskanuj kod QR lub wpisz adres w przeglądarce telefonu.</li>
+        <li>Porównaj odcisk SHA-256 certyfikatu na telefonie z podanym poniżej. Zaloguj się na konto MG tylko wtedy, gdy są identyczne.</li>
+      </ol>
+      ${network.map(({ name, url, qr, fingerprint }, i) => `<details class="sh-address" ${i ? '' : 'open'}>
+        <summary>${esc(name || 'Karta sieciowa ' + (i + 1))}<span>${esc(url)}</span></summary>
         <img alt="Kod QR z adresem logowania" src="${esc(qr)}" width="172" height="172">
-        ${fingerprint ? `<p class="muted">Porównaj odcisk certyfikatu na telefonie przed logowaniem.</p>
-        <code>${esc(fingerprint)}</code>` : ''}
-      </details>`).join('')}` : '<p class="muted">Dostęp z telefonu jest wyłączony. Uruchom aplikację w trybie sieciowym, aby zobaczyć adres i kod QR.</p>'}
+        <button type="button" data-copy-address="${i}">${icon('copy')}Kopiuj adres</button>
+        <input hidden readonly aria-label="Adres do ręcznego skopiowania" value="${esc(url)}">
+        <p role="status"></p>
+        ${fingerprint ? `<p class="muted">Odcisk SHA-256</p><code>${esc(fingerprint)}</code>` : ''}
+      </details>`).join('')}` : empty}
   </aside>`
+}
+
+function bindAddresses(root, network) {
+  for (const button of root.querySelectorAll('[data-copy-address]')) {
+    const address = button.closest('.sh-address')
+    const field = address.querySelector('input')
+    const status = address.querySelector('[role=status]')
+    button.onclick = async () => {
+      button.disabled = true
+      status.textContent = ''
+      field.hidden = true
+      try {
+        await window.navigator.clipboard.writeText(network[button.dataset.copyAddress].url)
+        status.textContent = 'Skopiowano adres.'
+      } catch {
+        field.hidden = false
+        field.focus()
+        field.select()
+        status.textContent = 'Schowek niedostępny. Skopiuj zaznaczony adres ręcznie.'
+      } finally { button.disabled = false }
+    }
+  }
 }
 
 export async function showPlayers(el, ctx) {
@@ -107,6 +142,12 @@ export async function showPlayers(el, ctx) {
           <div class="sh-grants"></div>
         </section>
       </div>${networkCard(network, ctx)}</div>`
+    bindAddresses(root, network)
+    const retry = root.querySelector('[data-network-retry]')
+    if (retry) retry.onclick = async () => {
+      retry.disabled = true
+      await refresh()
+    }
     const select = root.querySelector('select')
     function renderGrants() {
       const box = root.querySelector('.sh-grants')

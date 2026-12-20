@@ -68,21 +68,38 @@
 .sh-grant summary, .sh-source summary, .sh-address summary { cursor: pointer; }
 .sh-grant summary:hover { color: #deae68; }
 .sh-grant summary span { display: block; margin-top: 4px; font-size: .8rem; }
+.sh-connect { margin: 0; padding-left: 1.3em; }
+.sh-connect li + li { margin-top: 6px; }
+.sh-connect li::marker { color: var(--gold); font-weight: 600; }
+.sh-address { border-top: 1px solid var(--edge); padding-top: 12px; }
 .sh-address summary, .sh-source summary { font-size: .89rem; }
+.sh-address summary span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: .84rem;
+  user-select: all;
+}
 .sh-address img {
   display: block;
-  margin: 16px auto;
+  margin: 12px auto;
   width: min(100%, 188px);
   height: auto;
   border: 7px solid white;
   border-radius: 7px;
 }
+.sh-address button { width: 100%; }
+.sh-address input { margin-top: 8px; }
+.sh-address [role=status] { color: var(--gold); font-size: .82rem; margin-top: 6px; }
+.sh-address [role=status]:empty { display: none; }
+.sh-address p.muted { margin-top: 12px; font-size: .8rem; }
 .sh-address code {
   display: block;
-  margin-top: 10px;
-  font-size: .74rem;
+  margin-top: 4px;
+  font-size: .8rem;
   line-height: 1.5;
-  color: #99a6b1;
+  color: var(--ink);
+  user-select: all;
 }
 .sh-inbox { max-width: 800px; margin: 0 auto; width: 100%; }
 .sh-inbox h2 { margin-top: 14px; font-size: 2rem; }

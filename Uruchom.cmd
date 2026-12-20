@@ -1,15 +1,24 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where node >nul 2>nul
+node -e "process.exit(parseInt(process.versions.node,10) >= 24 ? 0 : 1)" >nul 2>nul
 if errorlevel 1 (
-  echo Zainstaluj Node.js 24 lub nowszy i uruchom ponownie.
+  echo Zainstaluj Node.js 24 lub nowszy z npm i ponownie uruchom ten skrypt.
   pause
   exit /b 1
 )
-if not exist "node_modules\yaml\package.json" (
-  call npm ci --omit=dev
+node -e "for(const dep of Object.keys(require('./package.json').dependencies))require.resolve(dep)" >nul 2>nul
+if errorlevel 1 (
+  where npm.cmd >nul 2>nul
   if errorlevel 1 (
+    echo Brak npm. Zainstaluj Node.js z npm i ponownie uruchom ten skrypt.
+    pause
+    exit /b 1
+  )
+  echo Brakuje pakietow. Pobranie zaleznosci wymaga internetu.
+  call npm.cmd ci --omit=dev
+  if errorlevel 1 (
+    echo Instalacja pakietow nie powiodla sie. Sprawdz polaczenie i komunikat powyzej.
     pause
     exit /b 1
   )

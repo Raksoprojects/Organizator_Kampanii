@@ -26,7 +26,15 @@ loopback.listen(port,'127.0.0.1',()=>{
   }
 })
 loopback.on('error',err=>{console.error(err.message);process.exit(1)})
-const addresses=Object.values(networkInterfaces()).flat().filter(i=>i.family==='IPv4'&&!i.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map(i=>i.address)
+const interfaces=new Map()
+for(const [name,items] of Object.entries(networkInterfaces())){
+  for(const item of items||[]){
+    if(item.family==='IPv4'&&!item.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(item.address)){
+      interfaces.set(item.address,name)
+    }
+  }
+}
+const addresses=[...interfaces.keys()]
 if(addresses.length && !process.argv.includes('--local')){
   const path='data/lan.json'
   let tls=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null
@@ -50,7 +58,7 @@ if(addresses.length && !process.argv.includes('--local')){
     const server=https.createServer(tls,handler)
     server.on('error',err=>console.warn('Wi-Fi:',err.message))
     server.listen(lanPort,address,()=>{
-      network.push({url,qr,fingerprint})
+      network.push({name:interfaces.get(address),url,qr,fingerprint})
       console.log('Sieć lokalna • '+url+' • SHA-256 '+fingerprint)
     })
   }
