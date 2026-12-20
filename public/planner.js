@@ -22,7 +22,14 @@ export function recapPatch(entry,{date,report,gm}){
   return patch
 }
 
-export function recapSession(entry,ctx){
+export async function recapSession(entry,ctx){
+  const key=entry.id,scope=ctx.scope
+  const {rev,state}=await ctx.api('/api/screen?'+new URLSearchParams({scope,key}))
+  if(!ctx.active())return
+  if(state){
+    ctx.go('screen',key)
+    return ctx.toast('Otwieram zapisane notatki. Wybierz „Podsumuj”, aby zatwierdzić relację i sceny.')
+  }
   const d=dialog('Podsumuj sesję',`<form class="stack">
     <p><strong>${esc(entry.title)}</strong></p>
     <p class="muted">Po zapisie sesja trafi do kroniki. Zachowasz jej plan. Powiązane propozycje pozostaną bez zmian, a gracze nie otrzymają żadnych materiałów.</p>
@@ -50,11 +57,13 @@ export function recapSession(entry,ctx){
     ev.preventDefault()
     if(form.inert)return
     try{
-      const patch=recapPatch(entry,Object.fromEntries(new FormData(form)))
+      const state=Object.fromEntries(new FormData(form))
+      if(!state.report.trim())throw Error('Wpisz, co rzeczywiście wydarzyło się na sesji.')
       form.inert=close.disabled=true
-      await ctx.persist(entry,patch)
+      await ctx.api('/api/screen',{scope,key,rev,state,base:ctx.base,op:'finish'})
       d.close()
       ctx.toast('Sesja trafiła do kroniki. Powiązane sceny zachowały swoje statusy.')
+      await ctx.screenSaved('entry',key).catch(()=>ctx.toast('Zapisano sesję. Odśwież stronę, aby zobaczyć zmiany.'))
     }catch(error){form.querySelector('[role=alert]').textContent=error.message}
     finally{form.inert=close.disabled=false}
   }
@@ -72,8 +81,11 @@ export function draft(goal, scenes, cards, index) {
     return `[[${target}${label}]]`
   }
   const sections = ['## Cel sesji\n' + (goal || '…')]
-  // Nie przenoś do szkicu poufnej treści z kart zablokowanych przez MG.
-  const next = e => e.meta?.tylko_mg === true ? '' : step(e)
+  // Prywatne karty pozostają w powiązaniach. Nawet tytuł może zdradzać sekret.
+  const visible = e => e.meta?.tylko_mg !== true && e.kind !== 'sekret'
+  scenes = scenes.filter(visible)
+  cards = cards.filter(visible)
+  const next = step
   for (const [title, rows, info] of [
     ['Wątki', cards.filter(e => e.kind === 'wątek'), next],
     ['Konsekwencje do rozstrzygnięcia', cards.filter(e => e.kind === 'konsekwencja'), next],

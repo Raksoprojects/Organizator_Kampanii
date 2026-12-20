@@ -133,7 +133,7 @@ function query(source, entry, ctx) {
   return { rows, columns }
 }
 
-function makeReader(entry, ctx) {
+export function makeReader(entry, ctx) {
   const { esc, index } = ctx
   const images = photos(entry)
   const md = window.markdownit({ html: false, linkify: false })
@@ -214,11 +214,14 @@ function makeReader(entry, ctx) {
     return `<blockquote class="ed-callout ed-${esc(meta.kind)}">${title}`
   }
   rules.blockquote_close = (tokens, i) => ['sekret', 'secret'].includes(tokens[i].meta?.kind) ? '</details>' : '</blockquote>'
-  return { render: text => md.render(text), value }
+  return {
+    render: text => md.render(text), value,
+    cover: () => images.length ? photoButton(images[0], 0, esc, 'ed-cover') : '',
+    zoom: i => images[i] && openGallery(images, i, ctx)
+  }
 }
 
-function prepareSections(sheet, signal) {
-  const body = sheet.querySelector('.ed-prose')
+export function foldSecrets(body) {
   // Część notatek używa nagłówka zamiast bloku [!sekret].
   for (const h of body.querySelectorAll(':scope > :is(h1,h2,h3,h4,h5,h6)')) {
     if (!/^(?:🔒\s*|sekret(?:y|ów)?\b|(?:tylko |materiał(?:y)? )?dla MG\b|materiał(?:y)? MG\b|tylko MG\b)/i.test(h.textContent.trim())) continue
@@ -233,6 +236,10 @@ function prepareSections(sheet, signal) {
       box.append(next)
     }
   }
+}
+
+function prepareSections(sheet, signal) {
+  foldSecrets(sheet.querySelector('.ed-prose'))
   const headings = [...sheet.querySelectorAll('.ed-reader :is(h1,h2,h3)')]
     .filter(h => !h.closest('details, blockquote, table') && h.textContent.trim())
   if (!headings.length) return
@@ -554,6 +561,7 @@ export function showEntry(el, e, ctx) {
       ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
       ${e.kind==='wydarzenie' ? button('transfer','arrow-right-left',confirmed(e)?'Cofnij do propozycji':'Przenieś do historii') : ''}
       ${timelineGroup(e)==='plany' ? button('recap','book-check','Podsumuj sesję') : ''}
+      ${timelineGroup(e)==='plany' ? button('screen','panels-top-left','Prowadź sesję') : ''}
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
@@ -642,6 +650,7 @@ export function showEntry(el, e, ctx) {
       case 'transfer': return transferEvents(ctx,[e])
       case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title,chapter:chapterOf(e),lane:e.lane,era:e.era})
       case 'recap': return ctx.recap(e)
+      case 'screen': return ctx.go('screen',e.id)
       case 'pin': return ctx.pin(e)
       case 'remove': return ctx.remove(e)
       case 'revert': return ctx.revert(e)

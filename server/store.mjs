@@ -284,7 +284,7 @@ export function createStore(db) {
   function transfer(scope,{base,ids,to,mode='date',target,date,sessionId}){
     if(!['historia','wydarzenie'].includes(to)||!Array.isArray(ids)||!ids.length||ids.length>500||
        new Set(ids).size!==ids.length||!['date','before','after','append'].includes(mode))fail(400,'Sprawdź wybór wydarzeń.')
-    db.exec('BEGIN IMMEDIATE')
+    db.exec('SAVEPOINT move_events')
     try{
       if(base!==version())fail(409,'Oś czasu uległa zmianie. Odśwież widok przed przeniesieniem.')
       const all=read(scope).filter(e=>!e.deleted)
@@ -334,9 +334,9 @@ export function createStore(db) {
         save(scope,{id:e.id,version:e.version,...move?.patch,order},'save',move?.origin)
         changes.push(entry(scope,e.id))
       }
-      db.exec('COMMIT')
+      db.exec('RELEASE move_events')
       return {changes,version:version(),base}
-    }catch(error){db.exec('ROLLBACK');throw error}
+    }catch(error){db.exec('ROLLBACK TO move_events; RELEASE move_events');throw error}
   }
   return {campaigns,campaign,changeCampaign,importVault,save,read,version,entry,reorder,write,transfer}
 }

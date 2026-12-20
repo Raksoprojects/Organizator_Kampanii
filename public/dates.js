@@ -1,5 +1,5 @@
 import {fold} from './links.js'
-const closedStatuses=new Set(['zakończony','zamknięty','zamknięta','zamknięte','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany','potwierdzone'])
+const closedStatuses=new Set(['zakończony','zamknięty','zamknięta','zamknięte','zrealizowana','rozwiązana','rozstrzygnięta','odrzucona','odrzucone','odrzucony','rozegrana','rozegrane','zakończona','zakończone','odwołane','odwołana','odwołany','potwierdzone'])
 export const isOpen=e=>!closedStatuses.has(e.status?.trim().toLowerCase())&&!(e.kind==='wydarzenie'&&e.status?.trim().toLowerCase()==='do weryfikacji')
 export function timelineGroup(e){
   if(confirmed(e))return e.kind==='sesja'?'sesja':'historia'

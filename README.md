@@ -43,6 +43,17 @@ Jeśli z planu wydarzyła się tylko część, otwórz scenę i wybierz „Zapis
 
 Pulpit pozwala wrócić do planu najbliższej sesji. Akcja „Podsumuj sesję” zachowuje plan, zapisuje relację z gry i osobną notatkę MG. Pozostałe propozycje zachowują status. W „Przeglądzie MG” i na kartach BN znajdziesz linki z sekcji `## Na sesji — co gracze widzieli` oraz z pozostałych części rozegranych sesji. Sam odnośnik może oznaczać pogłoskę. Wiedzę graczy wpisujesz osobno.
 
+## Ekran MG
+
+Wybierz „Ekran MG” w menu kampanii. Wrócisz do najbliższego planu albo do szkicu następnej sesji. Z listy u góry możesz wybrać inny plan lub nowy szkic. Przycisk „Prowadź sesję” na karcie otwiera plan tej sesji.
+
+1. Wpisz cel i datę w świecie. „Dodaj materiały” pozwala wyszukać sceny, postacie, wątki, miejsca i inne karty. Kliknij tytuł karty, by podejrzeć jej treść i powiązania. Strzałkami zmienisz kolejność. Odhaczenie na liście pomaga śledzić postępy i pozostawia wydarzenie w propozycjach.
+2. „Utwórz plan” zapisuje szkic jako planowaną sesję. Możesz też zacząć od osi czasu, zaznaczyć wpisy i wybrać „Do planu sesji”. Sekrety i karty oznaczone „Tylko MG” zostają w powiązaniach. Ich tytuły i opisy są pomijane przy tworzeniu treści planu.
+3. Podczas gry zapisuj przebieg w polu „Co gracze widzieli”, a własne ustalenia w „Za kulisami”. Zakładka „Walka” przechowuje kolejkę inicjatywy, punkty życia i bieżącą rundę. „Kości” porównują k100 z progiem albo sumują rzuty. Ostatnie 20 wyników jest dostępnych tylko do czasu przeładowania widoku.
+4. Wybierz „Podsumuj”. Wskaż tylko te sceny, które wydarzyły się w całości. Możesz podać im wspólną datę lub wyczyścić pole, by zachować daty scen. „Zapisz jako rozegraną” przenosi sesję do kroniki i wybrane wydarzenia do historii. Prywatne ustalenia trafiają do pola MG. Publikacja dla graczy wymaga osobnego działania.
+
+Szkice zapisują się automatycznie na serwerze domowym, osobno dla każdej kampanii i sesji. Poczekaj na „Szkic zapisany” przed zamknięciem karty. Przy równoczesnej edycji na dwóch urządzeniach wybierz „Porównaj wersje” i sprawdź różnice przed zastąpieniem jednej z nich.
+
 ## Szybkie karty i mapy
 
 Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpis typu „Mapa” z ilustracją udostępnia atlas z powiększaniem, przełączaniem plansz oraz pinezkami prowadzącymi do kart.

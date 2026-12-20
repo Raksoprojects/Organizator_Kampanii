@@ -11,15 +11,17 @@ import {confirmed,chapterOf,timelineGroup} from './dates.js'
 import {atlas} from './atlas.js'
 import {quickNote} from './quick.js'
 import {showEvidence} from './evidence.js'
+import {showScreen} from './screen.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
-let view='home',id='',timer
+let view='home',id='',timer,screen
 let timelineMode,timelineFocus
 const demo=location.port==='4312' && location.hostname==='127.0.0.1'
 const brand=`<div class="brand"><img src="/seal.svg" alt=""><div>Kroniki<small>STAREGO ŚWIATA</small></div></div>`
 const nav=[
   ['home','layout-dashboard','Pulpit'],
+  ['screen','panels-top-left','Ekran MG'],
   ['threads','git-branch','Wątki'],
   ['timeline','history','Oś czasu'],
   ['effects','footprints','Konsekwencje'],
@@ -36,6 +38,7 @@ const current=()=>campaigns.find(c=>c.id===scope)?.title||'Wspólny świat'
 const route=(view,id)=>[scope,view,id].map(x=>encodeURIComponent(x||'')).join('/')
 const notice=e=>toast(e.message||'Połączenie przerwane.')
 function go(dest,key='',replace=false){
+  if(screen?.dirty())return screen.flush().then(()=>go(dest,key,replace)).catch(notice)
   if(!['entry',...nav.map(n=>n[0])].includes(dest))dest='home'
   if(dest==='entry'&&!index.byId.has(key)){dest='library';key=''}
   if(dest==='timeline'&&key){
@@ -88,6 +91,9 @@ function update(state){
 }
 async function followHash(){
   if(user?.role!=='gm')return
+  if(screen?.dirty()){
+    try{await screen.flush()}catch(error){history.replaceState(null,'','#'+route(view,id));throw error}
+  }
   if(document.querySelector('dialog[open]')){
     history.replaceState(null,'','#'+route(view,id))
     return
@@ -135,8 +141,12 @@ function create(kind,initial={}){
   edit({kind,...next,...initial})
 }
 function context(){
-  const originScope=scope,base=version
-  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,timelineFocus,
+  const originScope=scope,base=version,main=app.querySelector('#main')
+  const active=()=>originScope===scope&&main?.isConnected
+  return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,timelineFocus,base,active,
+    screenSaved:async(dest,key)=>{
+      if(active()&&await load(scope)&&active())go(dest,key,true)
+    },
     transfer:async options=>{
       if(originScope!==scope)throw Error('Zmieniła się kampania.')
       const result=await api('/api/transfer',{scope,base,...options})
@@ -150,7 +160,7 @@ function context(){
       toast('Przeniesiono wydarzenia · '+options.ids.length+'. Wiedza graczy bez zmian.')
     },
     atlas:e=>atlas(e,context()),
-    recap:e=>recapSession(e,context()),
+    recap:e=>recapSession(e,context()).catch(notice),
     persist:async(e,patch)=>{
       const key=await save(e,patch)
       const y=window.scrollY
@@ -267,6 +277,8 @@ function chooseType(){
   d.querySelector('.choices').onclick=e=>{const b=e.target.closest('button');if(b){d.close();create(b.dataset.kind)}}
 }
 function draw(){
+  screen?.stop()
+  screen=undefined
   app.classList.remove('expanded')
   const navButton=([key,symbol,label])=>`<button class="${key===view?'on':''}" data-view="${key}">${icon(symbol)}${label}</button>`
   const title=nav.find(n=>n[0]===view)?.[2]||'Karta wpisu'
@@ -275,9 +287,9 @@ function draw(){
   app.innerHTML=`<aside class="sidebar">
    ${brand}<button class="campaign" data-do="campaign">${icon('book-marked')}<span>${esc(current())}</span>${icon('chevrons-up-down')}</button>
    <div class="nav-caption">Kampania</div>
-   <nav>${nav.slice(0,6).map(navButton).join('')}</nav>
+   <nav>${nav.slice(0,7).map(navButton).join('')}</nav>
    <div class="nav-caption">Archiwum</div>
-   <nav>${nav.slice(6).map(navButton).join('')}</nav>
+   <nav>${nav.slice(7).map(navButton).join('')}</nav>
    <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div>${demo?'':`<button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button>`}</footer>
    </aside><div class="scrim" data-do="menu"></div>
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
@@ -290,6 +302,7 @@ function draw(){
   const el=app.querySelector('#main')
   const ctx=context()
   if(view==='home')dashboard(el,ctx)
+  else if(view==='screen')screen=showScreen(el,ctx,id)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){
@@ -310,6 +323,7 @@ app.addEventListener('click',async e=>{
   if(!btn)return
   const {do:what,view:dest,card,new:kind,edit:key,restore}=btn.dataset
   try{
+    if(screen?.dirty()&&what!=='menu')await screen.flush()
     if(dest){
       if(dest==='timeline')timelineMode=btn.dataset.timeline||'historia'
       return go(dest)
@@ -380,13 +394,15 @@ async function start(){
     if(document.hidden||document.querySelector('dialog[open]'))return
     try{
       if(user.role==='player')return await showInbox(app.querySelector('main'),context())
+      if(screen?.busy())return
+      if(screen)await screen.check()
       if((await api('/api/version')).version!==version&&!document.querySelector('dialog[open]')){
-        if(await load(scope))go(view,id,true)
+        if(!screen?.busy()&&await load(scope)&&!screen?.busy())go(view,id,true)
       }
     }catch(e){notice(e)}
   },15000)
 }
-window.addEventListener('expired',()=>{if(!document.querySelector('dialog[open]'))location.reload()})
+window.addEventListener('expired',()=>{if(!screen?.dirty()&&!document.querySelector('dialog[open]'))location.reload()})
 history.scrollRestoration='manual'
 window.addEventListener('popstate',()=>followHash().catch(notice))
 document.addEventListener('keydown',e=>{

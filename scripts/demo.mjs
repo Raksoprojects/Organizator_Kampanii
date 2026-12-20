@@ -22,7 +22,7 @@ const server=createServer((req,res)=>{
     res.writeHead(403).end()
     return
   }
-  if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
+  if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/screen','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
     res.writeHead(403).end()
     return
   }

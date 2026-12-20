@@ -1,0 +1,29 @@
+dialog.sc-dialog[open] {
+  width: min(760px, 94vw);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 3vw, 22px);
+  overflow: hidden;
+}
+.sc-dialog .dialoghead { margin-bottom: 12px; }
+.sc-dialog .dialoghead h2 { max-height: 18dvh; overflow-y: auto; }
+.sc-dialog .dialoghead button { flex-shrink: 0; }
+.sc-bar { flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
+.sc-bar button { padding: 8px 10px; }
+.sc-bar [data-add] { margin-left: auto; }
+.sc-bar [role=alert] { flex-basis: 100%; margin: 0; }
+.sc-bar [role=alert]:empty { display: none; }
+.sc-dialog article { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+.sc-dialog .ed-badges { padding: 13px 0; }
+.sc-dialog .ed-section > summary { padding: 11px 14px; }
+.sc-dialog .sc-relations input { width: calc(100% - 24px); margin: 0 12px 10px; }
+.sc-dialog .ed-reader { padding: 10px 0 0; font-size: .92rem; }
+.sc-dialog .ed-reader :is(h1,h2,h3) { margin-top: .9em; font-size: 1.4rem; }
+.sc-dialog .ed-reader .ed-cover { width: min(100%, 220px); margin-bottom: 8px; }
+@media (max-width: 500px) {
+  .sc-dialog .dialoghead h2 { font-size: 1.45rem; }
+  .sc-bar button { padding-inline: 8px; font-size: 12px; min-height: 40px; }
+  .sc-bar [data-full] svg { display: none; }
+  .sc-dialog .ed-list button { flex-wrap: wrap; }
+}

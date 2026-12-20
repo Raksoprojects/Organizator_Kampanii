@@ -199,3 +199,56 @@ test('podgląd, publikacja tylko wybranemu graczowi i cofnięcie dostępu do mig
   assert.deepEqual(await one.get('shares'), [])
   assert.deepEqual(await gm.get('shares'), [])
 })
+
+test('gracz z udostępnionym fragmentem sesji nie może odczytać ani zmienić jej ekranu MG', async t => {
+  const client = await fixture(t)
+  const gm = client(), player = client(), guest = client()
+  await gm.post('setup', owner)
+  const login = { login: 'Ewa', password: 'Hasło gracza do testów' }
+  const account = await gm.post('player', login)
+  await player.post('login', login)
+  const { id: scope } = await gm.post('campaign', { name: 'Rzeka' })
+  const { id: key } = await gm.save(scope, { kind: 'sesja', title: 'W porcie', status: 'planowana' })
+  const fragment = { title: 'Przystań', body: 'Dwa statki przy nabrzeżu.' }
+  const [share] = await gm.post('publish', { campaignId: scope, entryId: key, playerIds: [account.id], ...fragment })
+  const route = 'screen?scope=' + scope + '&key=' + key
+  const state = { gm: 'W ładowni jest szpieg.', report: 'Znaleziono monetę.' }
+  const { rev } = await gm.post('screen', { scope, key, rev: 0, state })
+  const before = await gm.get(route)
+  assert.equal(before.state.gm, state.gm)
+  for (const [session, status] of [[guest, 401], [player, 403]]) {
+    const denied = await session.get(route, status)
+    assert.deepEqual(Object.keys(denied), ['error'])
+    await session.post('screen', { scope, key, rev, state: { gm: 'Zmiana' } }, status)
+    await session.get('screen?scope=' + scope + '&key=next', status)
+  }
+  assert.deepEqual(await gm.get(route), before)
+  assert.deepEqual(await player.get('shares'), [{ ...fragment, id: share.id, created: share.created }])
+})
+
+test('dwa logowania MG synchronizują szkic, konflikt zachowuje nowsze dane i wersję katalogu', async t => {
+  const client = await fixture(t)
+  const desktop = client(), phone = client()
+  await desktop.post('setup', owner)
+  await phone.post('login', owner)
+  const { id: scope } = await desktop.post('campaign', { name: 'Na trakcie' })
+  const { id } = await desktop.save(scope, { kind: 'wątek', title: 'Zaginiony woźnica' })
+  const catalog = await phone.state(scope)
+  const key = 'next'
+  const route = 'screen?scope=' + scope + '&key=' + key
+  const initial = await phone.get(route)
+  assert.deepEqual(initial, { rev: 0, state: null })
+  const state = { items: [id], gm: 'Nocny trop' }
+  const saved = await desktop.post('screen', { scope, key, rev: initial.rev, state })
+  await phone.post('screen', { scope, key, rev: initial.rev, state: { gm: 'Stary szkic' } }, 409)
+  const fresh = await phone.get(route)
+  assert.equal(fresh.rev, saved.rev)
+  assert.equal(fresh.state.gm, state.gm)
+  assert.deepEqual(fresh.state.items, state.items)
+  const updated = { ...fresh.state, done: [id], report: 'Odnaleziono wóz.' }
+  const next = await phone.post('screen', { scope, key, rev: fresh.rev, state: updated })
+  assert.ok(next.rev > fresh.rev)
+  assert.deepEqual(await desktop.get(route), { rev: next.rev, state: updated })
+  assert.deepEqual(await desktop.get('version'), { version: catalog.version })
+  assert.deepEqual(await desktop.state(scope), catalog)
+})
