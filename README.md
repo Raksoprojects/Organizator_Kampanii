@@ -1,39 +1,91 @@
 # Kroniki Starego Świata
 
-Prywatny organizator dla Mistrza Gry. Program działa na Windowsie i podaje ten sam stan kampanii przeglądarce na komputerze oraz telefonie w sieci lokalnej. GitHub przechowuje kod programu. Baza, pliki, kopie i dane logowania pozostają w katalogu `data`.
+Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-## Uruchomienie
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Oś czasu](#oś-czasu) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
-**Chcesz wypróbować interfejs bez konta?** Po instalacji Node.js uruchom `Demo.cmd` lub po `npm ci` wpisz `npm run demo`. [Dzwony nad Graufeld](http://127.0.0.1:4312) zawierają 30 przykładowych kart. Spróbuj zaplanować sesję 4 albo otwórz powiązania wątku „Czwarty dzwon”. Demo działa na tym komputerze w oddzielnej pamięci i traci zmiany po zatrzymaniu procesu. Nie wpisuj tam prawdziwych danych graczy ani haseł.
+![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
-Zainstaluj Node.js 24 lub nowszy. Uruchom `Uruchom.cmd` dwuklikiem. Skrypt w razie potrzeby pobiera zależności i otwiera [Kroniki](http://127.0.0.1:4310). Podczas pracy pozostaw okno serwera otwarte. Przy pierwszym uruchomieniu utwórz na komputerze konto MG, wybierając login i hasło o długości co najmniej 10 znaków. Zachowaj je w bezpiecznym miejscu. Nie ma resetowania hasła MG przez e-mail.
+Na zrzutach widać fikcyjną kampanię **Dzwony nad Graufeld**. Własne kampanie, ilustracje i konta przechowujesz w folderze `data` na komputerze. Telefon łączy się z tym samym serwerem przez domową sieć. Do gry nie potrzebujesz konta GitHub ani hostingu.
 
-Możesz też użyć terminala w katalogu programu.
+## Windows
+
+1. Zainstaluj [Node.js dla Windows](https://nodejs.org/en/download) w wersji **24 lub nowszej**, razem z npm. Najprościej wybrać instalator `.msi` wydania LTS.
+2. [Pobierz Kroniki jako ZIP](https://github.com/Raksoprojects/Organizator_Kampanii/archive/refs/heads/main.zip) i **rozpakuj całość** do folderu, w którym możesz zapisywać pliki. Otwórz folder zawierający `Uruchom.cmd` i `package.json`.
+3. Kliknij dwukrotnie **`Uruchom.cmd`**. Przy pierwszym starcie skrypt pobierze pakiety z internetu. Zostaw okno serwera otwarte. Jeśli przeglądarka nie otworzy się sama, przejdź na komputerze do [http://127.0.0.1:4310](http://127.0.0.1:4310).
+4. **Załóż konto MG na tym komputerze.** Wpisz login (2–48 znaków) i dwukrotnie hasło (10–256 znaków). Zapisz je w bezpiecznym miejscu. Aplikacja nie wysyła linków do odzyskiwania hasła.
+5. Pod logo kliknij **Wspólny świat**. W polu **Nowa kampania** podaj nazwę i wybierz **Utwórz kampanię**. Kliknij **Dodaj wpis**, wybierz typ i zapisz pierwszą kartę.
+
+Przy następnym uruchomieniu wystarczy ten sam plik `Uruchom.cmd`. Przed zamknięciem serwera zapisz otwarte wpisy i poczekaj na zapis szkicu MG. **`Zatrzymaj.cmd`** zatrzymuje standardowo uruchomione Kroniki i demo, także w tle. Zamknięcie samej karty przeglądarki pozostawia serwer włączony.
+
+<details>
+<summary>Uruchamianie w PowerShell i tryb tylko na komputerze</summary>
+
+Poniższe polecenie instaluje pakiety przy pierwszym uruchomieniu lub po aktualizacji. Wykonaj je w folderze z `package.json`.
 
 ```powershell
-npm ci
-npm start
+npm.cmd ci --omit=dev
 ```
 
-Polecenie `npm start -- --local` uruchamia serwer wyłącznie na komputerze. Skrót `Ctrl+C` zatrzymuje proces w terminalu. Uruchom tylko jedną instancję programu na danej bazie.
+Wybierz **jedno** polecenie startowe.
 
-Zapisz otwarte wpisy przed zatrzymaniem programu. `Zatrzymaj.cmd` kończy oba lokalne serwery uruchomione standardowymi skryptami, w tym procesy działające w tle.
+| Tryb | Polecenie | Gdzie otworzyć |
+| --- | --- | --- |
+| Komputer i domowe Wi-Fi | `npm.cmd start` | Na komputerze `http://127.0.0.1:4310`, na telefonie adres z kodu QR |
+| Tylko komputer | `npm.cmd start -- --local` | `http://127.0.0.1:4310` |
+| Osobna baza demonstracyjna | `npm.cmd run demo` | `http://127.0.0.1:4312` |
 
-## Codzienna praca
+Zatrzymaj proces przez `Ctrl+C` w jego terminalu. Przed zmianą trybu zakończ poprzedni proces. Nie uruchamiaj dwóch serwerów na tej samej bazie.
 
-1. **Świat i kampanie.** Kliknij nazwę pod logo, aby utworzyć kampanię, zmienić jej nazwę, przenieść ją do archiwum lub przywrócić. Wpisy utworzone we wspólnym świecie są widoczne w każdej kampanii. Pierwsza zmiana takiej karty w kampanii tworzy jej lokalną wersję wraz z treścią. Możesz potem przywrócić wersję świata. Karty utworzone w kampanii pozostają w niej.
-2. **Pulpit.** W aktywnych wątkach zapisuj następny krok. Przypnij wpis potrzebny przy stole. „Zaplanuj sesję” pozwala zebrać sceny i wątki oraz otworzyć szkic w edytorze. Zapisany plan możesz uzupełnić po grze i oznaczyć jako rozegrany.
-3. **Konsekwencje.** Na karcie wątku lub wydarzenia dodaj konsekwencję. Powstanie oddzielny wpis powiązany z przyczyną. Po rozegraniu zmień jego status na „rozstrzygnięta”.
-4. **Oś czasu.** Domyślna „Historia świata” zbiera potwierdzone wydarzenia, także te sprzed gry lub spoza wiedzy drużyny. „Kronika” zawiera rozegrane sesje. „Sugerowany przebieg” i „Plany sesji” służą do przygotowań. Konsekwencje mają osobny widok. Tag `tło-mg` dodaje nad osią skrót do karty tła.
-5. **Biblioteka.** `Ctrl+K` lub `Ctrl+O` wyszukuje m.in. nazwy, aliasy, tagi i tekst bez konieczności wpisywania polskich znaków. W edytorze `Ctrl+K` wstawia link, a `Ctrl+S` zapisuje. Możesz używać składni `[[Nazwa|etykieta]]` i tabel Markdown. „Brakujące linki” pomaga znaleźć cele wymagające doprecyzowania.
-6. **Mapa powiązań.** Otwórz ją z karty. Ustaw środek, filtruj sąsiadów, dodawaj ręczne relacje, przesuwaj węzły i zapisz układ. Powiązania wynikające z treści zmienisz, edytując link w notatce.
-7. **Kosz.** Usunięty wpis można przywrócić. Kopie już przekazane graczom są niezależne od oryginału.
+</details>
 
-## Plan, kronika i wiedza drużyny
+## Telefon
+
+Telefon potrzebuje tylko przeglądarki. **Komputer musi działać, pozostać wybudzony i mieć uruchomione Kroniki.** Oba urządzenia powinny być w tej samej zaufanej sieci domowej. Komputer może być połączony z routerem kablem.
+
+1. Na komputerze uruchom `Uruchom.cmd` i zaloguj się jako MG. W menu wybierz **Gracze i dostęp → Telefon i Wi-Fi**.
+2. Rozwiń nazwę odpowiedniej karty sieciowej, np. **Ethernet** lub **Wi-Fi**. Zeskanuj kod QR aparatem telefonu albo użyj **Kopiuj adres**. Adres zaczyna się od `https://` i domyślnie kończy się na `:4311`. Na telefonie `127.0.0.1` wskazuje sam telefon.
+3. **Przed wpisaniem hasła sprawdź adres i certyfikat.** Kroniki generują lokalny certyfikat HTTPS, więc przeglądarka może ostrzec o nieznanym wystawcy. W szczegółach certyfikatu na telefonie porównaj cały odcisk SHA-256 z odciskiem pod kodem QR na komputerze. Jeżeli wartości się różnią albo nie możesz ich sprawdzić, przerwij logowanie i użyj wersji na komputerze.
+4. Zaloguj się na telefonie **tym samym kontem MG**. Otwórz menu ☰, wybierz tę samą kampanię i przejdź do **Ekranu MG**.
+5. **Sprawdź synchronizację.** Na komputerze wpisz cel sesji i poczekaj na „Szkic zapisany”. Na telefonie pozostaw otwarty ten sam szkic bez edycji. Aplikacja sprawdza aktualizacje co 15 sekund. W razie konfliktu wybierz **Porównaj wersje** przed zastąpieniem szkicu.
+
+<p align="center">
+  <img src="docs/screenshots/telefon.jpg" width="300" alt="Notatki z gry i oddzielne zapiski MG na telefonie">
+  <img src="docs/screenshots/walka.jpg" width="300" alt="Walka na telefonie z aktywną turą Marty, inicjatywą i punktami życia">
+</p>
+
+Serwer nasłuchuje na prywatnych adresach IPv4 komputera, również na niektórych kartach wirtualnych lub VPN. Wybór kodu QR wskazuje adres dla telefonu, pozostawiając pozostałe interfejsy aktywne. Do pracy poza zaufaną siecią użyj na komputerze trybu `--local`. Aplikacja nie tworzy publicznego tunelu i nie zmienia ustawień zapory ani routera.
+
+## Demo
+
+Po zainstalowaniu Node.js i rozpakowaniu projektu uruchom **`Demo.cmd`**. Otwórz na komputerze [Dzwony nad Graufeld](http://127.0.0.1:4312). Demo loguje automatycznie jako MG i działa wyłącznie na komputerze.
+
+Na początek otwórz **Czwarty dzwon → Powiązania**, a potem na osi wybierz **Sugerowany przebieg**. Zaznacz „Głos spod lodu” i „Sąd na targu”. Kliknij **Na ekran MG → Dodaj i otwórz**, aby przygotować sesję 4. Możesz swobodnie zmieniać ten przykład.
+
+Po zatrzymaniu demo wpisy znikają. Przesłane obrazy mogą pozostać w `.tmp/demo/files`. Używaj wyłącznie fikcyjnych danych i przykładowych ilustracji.
+
+## Świat i kampanie
+
+Kliknij nazwę pod logo, by przełączyć kampanię, zmienić jej nazwę, zarchiwizować ją lub przywrócić. W **Wspólnym świecie** możesz przygotować np. miasto z jego historią i mieszkańcami. Wpisy świata są widoczne w każdej kampanii. Pierwsza edycja takiego wpisu w kampanii tworzy jej lokalną wersję. Na karcie możesz potem przywrócić wersję świata.
+
+Na **Pulpicie** sprawdzisz ostatnią sesję, aktywne wątki, przypięte materiały i decyzje do podjęcia. Przy wątku uzupełnij „Następny krok”, żeby widzieć go od razu na liście. Opcja „Zaplanuj sesję” otwiera wybór scen i materiałów. Usunięty wpis możesz przywrócić w **Koszu**.
+
+## Oś czasu
+
+| Widok | Co tu zapisać |
+| --- | --- |
+| **Historia świata** | Wydarzenia, które rzeczywiście zaszły, również przed rozpoczęciem kampanii lub poza wiedzą drużyny |
+| **Kronika** | Rozegrane sesje w kolejności spotkań |
+| **Sugerowany przebieg** | Prawdopodobne sceny i możliwe warianty |
+| **Plany sesji** | Przygotowania do kolejnych spotkań |
+
+![Oś czasu Graufeld z trzema epokami, linią wydarzeń, filtrami i podglądem powiązanych kart](docs/screenshots/os-czasu.jpg)
+
+**Nawigacja.** Kliknij epokę, rozdział lub znacznik na miniaturze osi. Podczas przewijania podgląd śledzi bieżący wpis. „Do końca” prowadzi do ostatniego widocznego wpisu. W historii możesz filtrować wydarzenia według epok, torów tematycznych, ważności oraz pewności datowania. Tag `tło-mg` dodaje nad osią skrót do karty tła.
+
+**Zakładka.** W podglądzie kliknij **Zapamiętaj miejsce**. Na telefonie najpierw otwórz podgląd ikoną oka. Przycisk **Wróć do zakładki** w nagłówku przywraca właściwą część osi i odsłania wpis ukryty przez filtry. W każdej kampanii masz jedną zakładkę zapisaną w danej przeglądarce. Możesz ją zastąpić lub usunąć.
 
 Z karty sesji lub wydarzenia przejdź wprost do jej miejsca przez „Pokaż na osi”. Na kartach postaci, miejsc, sesji i innych wpisów połączonych z wydarzeniami skorzystaj z „Osi powiązanych wydarzeń”. Zobaczysz wpisy z bezpośrednimi odsyłaczami w obu kierunkach. Zakładki oddzielają historię od propozycji. Nowy fakt utworzony w tym widoku od razu zyska powiązanie z wybraną kartą.
-
-Kliknij epokę, rozdział lub znacznik na miniaturze osi. Podczas przewijania podgląd śledzi bieżący wpis i jego powiązania. „Do końca” prowadzi do ostatniego widocznego wpisu. W historii możesz filtrować wydarzenia według epok, torów tematycznych, ważności oraz pewności datowania.
 
 Wyczyść filtry, wybierz kolejność ręczną i kliknij „Wstaw” pomiędzy scenami, by przenieść istniejący wpis lub utworzyć nowy. W edytorze automatyczne umieszczanie rozpoznaje m.in. `1200 przed KI`, `ok. 2300 KI`, `2523-08-03` i `3 Czasu Zbiorów 2523`. Dla czasu względnego możesz wpisać opis, zaznaczyć przybliżenie i podać pomocniczy rok porządkowy. Propozycję bez daty przypisz do rozdziału, np. wpisz `7` dla rozdziału VII. Data sama nie potwierdza wydarzenia.
 
@@ -45,7 +97,9 @@ Pulpit pozwala wrócić do planu najbliższej sesji. Akcja „Podsumuj sesję”
 
 ## Ekran MG
 
-Wybierz „Ekran MG” w menu kampanii. Wrócisz do najbliższego planu albo do szkicu następnej sesji. Z listy u góry możesz wybrać inny plan lub nowy szkic. Przycisk „Prowadź sesję” na karcie otwiera plan tej sesji.
+Wybierz „Ekran MG” w menu kampanii. Wrócisz do najbliższego planu albo do szkicu następnej sesji. Z listy u góry możesz wybrać inny plan lub nowy szkic. Przycisk „Prowadź sesję” na karcie otwiera plan tej sesji. Na telefonie użyj zakładek **Plan**, **Notatki**, **Walka** i **Kości**.
+
+![Ekran MG z listą materiałów, ostatnim wydarzeniem, relacją z gry i zapiskami zza kulis](docs/screenshots/ekran-mg.jpg)
 
 1. Wpisz cel i datę w świecie. „Dodaj materiały” pozwala wyszukać sceny, postacie, wątki, miejsca i inne karty. Kliknij tytuł karty, by podejrzeć jej treść i powiązania. Strzałkami zmienisz kolejność. Odhaczenie na liście pomaga śledzić postępy i pozostawia wydarzenie w propozycjach.
 2. „Utwórz plan” zapisuje szkic jako planowaną sesję. Możesz też zacząć od osi czasu, zaznaczyć wpisy i wybrać „Nowy plan”. Sekrety i karty oznaczone „Tylko MG” zostają w powiązaniach. Ich tytuły i opisy są pomijane przy tworzeniu treści planu.
@@ -56,26 +110,54 @@ Wybierz „Ekran MG” w menu kampanii. Wrócisz do najbliższego planu albo do 
 
 Szkice zapisują się automatycznie na serwerze domowym, osobno dla każdej kampanii i sesji. Poczekaj na „Szkic zapisany” przed zamknięciem karty. Przy równoczesnej edycji na dwóch urządzeniach wybierz „Porównaj wersje” i sprawdź różnice przed zastąpieniem jednej z nich.
 
-## Szybkie karty i mapy
+## Karty, powiązania i mapy
 
-Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpis typu „Mapa” z ilustracją udostępnia atlas z powiększaniem, przełączaniem plansz oraz pinezkami prowadzącymi do kart.
+**Biblioteka i edytor.** `Ctrl+K` lub `Ctrl+O` wyszukuje m.in. nazwy, aliasy, tagi i tekst, także bez polskich znaków. W edytorze `Ctrl+K` wstawia link, a `Ctrl+S` zapisuje. Możesz używać składni `[[Nazwa|etykieta]]` i tabel Markdown. Widok „Brakujące linki” pomaga znaleźć cele wymagające doprecyzowania.
+
+![Karta wątku Czwarty dzwon z następnym krokiem, tropami, spisem treści i historią powiązanych wydarzeń](docs/screenshots/karta.jpg)
+
+**Konsekwencje.** Na karcie wątku lub wydarzenia dodaj konsekwencję. Powstanie oddzielny wpis powiązany z przyczyną. Po rozegraniu zmień jego status na „rozstrzygnięta”. Konsekwencje mają własny widok w menu.
+
+**Mapa powiązań.** Na karcie wybierz **Powiązania**. Ustaw środek mapy, filtruj sąsiadów i dodawaj ręczne relacje. Przeciągnij karty, a następnie kliknij **Zapisz układ**. Powiązania wynikające z treści zmienisz, edytując link w notatce.
+
+![Mapa połączeń wątku Czwarty dzwon z frakcją, postacią, księgą i wydarzeniami](docs/screenshots/powiazania.jpg)
+
+**Ilustracje i atlas.** Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpis typu „Mapa” z ilustracją udostępnia atlas z powiększaniem, przełączaniem plansz oraz pinezkami prowadzącymi do kart.
+
+## Udostępnianie graczom
 
 Wszystkie wpisy są prywatne. Odblokowanie sekretu pozostawia decyzję o udostępnieniu MG. Opcja „Zablokuj udostępnianie z tej karty” wyłącza tworzenie nowych udostępnień dla danej karty. Wcześniejsze kopie możesz wycofać w panelu graczy.
 
-## Telefon i konta graczy
+1. W menu **Gracze i dostęp** wybierz **Dodaj gracza**. Utwórz osobne konto dla każdej osoby i prywatnie przekaż jej dane logowania.
+2. Na karcie zaznacz jawny fragment i wybierz **Udostępnij fragment**. Wpisz tytuł widoczny dla graczy, sprawdź tekst i zaznacz odbiorców.
+3. Kliknij **Pokaż podgląd**. Po sprawdzeniu treści i listy osób wybierz **Udostępnij**.
+4. Gracz w tej samej sieci domowej otwiera adres z kodu QR, sprawdza certyfikat i loguje się na **własne konto**. W widoku **Moje materiały** znajdzie przekazane mu fragmenty.
 
-Otwórz na komputerze **Gracze i dostęp**. Wybierz kod QR karty sieciowej używanej w domu i zeskanuj go telefonem podłączonym do tego samego Wi-Fi. Komputer i program muszą pozostać włączone. Serwer używa portu TCP 4311 oraz lokalnego certyfikatu HTTPS. Telefon może zgłosić nieznanego wystawcę. Przed podaniem hasła sprawdź adres i porównaj odcisk SHA-256 certyfikatu z wartością na ekranie MG. Jeżeli nie da się potwierdzić zgodności, przerwij logowanie. Zmiana adresu IP komputera może spowodować wygenerowanie nowego certyfikatu.
+Materiał jest kopią zwykłego tekstu. Serwer nie wysyła graczom oryginalnej karty, metadanych ani grafu. Zmiany na karcie nie aktualizują przekazanych kopii. Panel „Gracze i dostęp” pozwala cofnąć dostęp lub zmienić hasło gracza. Cofnięcie nie usuwa tekstu, który ktoś wcześniej skopiował.
 
-Korzystaj wyłącznie z zaufanej sieci domowej. Program nasłuchuje na prywatnych adresach IPv4 komputera, także niektórych kart wirtualnych. Zapora lub izolacja urządzeń Wi-Fi może blokować dostęp. Program nie konfiguruje zapory, routera ani publicznego tunelu.
+## Rozwiązywanie problemów
 
-Na telefonie użyj własnego konta MG. Otwarte widoki sprawdzają zmiany co 15 sekund, poza czasem edycji. Konflikt wersji wstrzymuje zapis. Zachowaj tekst z edytora przed odświeżeniem.
+| Objaw | Co sprawdzić |
+| --- | --- |
+| Okno startowe zgłasza brak Node.js lub npm | Po instalacji otwórz nowy PowerShell i sprawdź `node --version` oraz `npm.cmd --version`. Wymagany jest Node.js 24+. |
+| Pobieranie pakietów zostało przerwane | Zatrzymaj serwery. W folderze programu uruchom `npm.cmd ci --omit=dev` i ponów start. |
+| Strona na komputerze nie odpowiada | Sprawdź komunikat w oknie serwera i otwórz właściwy port. Aplikacja używa `4310`, demo `4312`. |
+| Brakuje kodu QR | Tuż po starcie kliknij **Sprawdź ponownie**. Jeśli komputer połączył się z siecią dopiero po uruchomieniu Kronik, zrestartuj serwer. Demo i tryb `--local` działają tylko na komputerze. Zakończ tryb lokalny przez `Ctrl+C` i uruchom `Uruchom.cmd`. |
+| Telefon nie ładuje strony | Sprawdź domowe Wi-Fi, adres i port z bieżącego QR, wybudzenie komputera oraz izolację urządzeń w sieci gościnnej. Po zmianie adresu IP uruchom serwer ponownie i zeskanuj nowy kod. |
+| Zapora blokuje połączenie | Sprawdź, czy właściwy program Node.js ma dostęp w zaufanej sieci prywatnej. Zobacz [zalecenia Microsoft dotyczące Zapory systemu Windows](https://support.microsoft.com/pl-pl/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall). Nie wyłączaj zapory i nie przekierowuj portów na routerze. |
+| Zmienił się certyfikat | Po zmianie adresu IP lub odtworzeniu bazy serwer może wygenerować nowy certyfikat. Przed logowaniem ponownie sprawdź odcisk na komputerze. |
+| Na drugim urządzeniu widać poprzedni stan | Sprawdź konto i kampanię. Dokończ zapis i zamknij okno edycji. Przed odświeżeniem zachowaj własne niezapisane zmiany. |
 
-Dla każdego gracza utwórz oddzielne konto. Zaznacz jawny fragment na karcie, wybierz „Udostępnij fragment”, sprawdź podgląd i wskaż odbiorców. Materiał jest kopią zwykłego tekstu. Serwer nie wysyła graczom oryginalnej karty, metadanych ani grafu. Zmiany na karcie nie aktualizują przekazanych kopii. Panel „Gracze i dostęp” pozwala cofnąć dostęp lub zmienić hasło gracza. Cofnięcie nie usuwa tekstu, który ktoś wcześniej skopiował.
+## Aktualizacja
+
+1. Zapisz zmiany na wszystkich urządzeniach, zatrzymaj program i wykonaj `npm.cmd run backup` w folderze starej wersji. Zachowaj kopię również poza tym dyskiem.
+2. Przy instalacji z ZIP rozpakuj nową wersję do **osobnego folderu**. Skopiuj do niego cały folder `data` ze starej, zatrzymanej wersji. Zachowaj oryginał do czasu sprawdzenia aktualizacji. Jeśli korzystasz z Git, zamiast rozpakowywać ZIP zaktualizuj czystą gałąź `main` przez `git pull --ff-only`, a następnie wykonaj `npm.cmd ci --omit=dev`.
+3. Uruchom `Uruchom.cmd` z aktualnej wersji. Sprawdź kampanie i załączniki. Jeżeli zamiast logowania pojawia się tworzenie konta MG, zatrzymaj program i sprawdź, czy obok `package.json` znajduje się `data/kroniki.sqlite` ze starej wersji.
 
 ## Import Obsidiana
 
 ```powershell
-npm run import -- "D:\Sciezka\Do\Skarbca"
+npm.cmd run import -- "D:\Sciezka\Do\Skarbca"
 ```
 
 Importer odczytuje skarbiec i zapisuje lokalną kopię w kampanii „Tysiąc Tronów”. Zachowuje Markdown, oryginalne nagłówki, aliasy, szablony i obsługiwane załączniki. Podział na typy i odczyt kolejności scen korzystają z układu folderów tej kampanii. Ukryte katalogi, skrypty i dowiązania są pomijane. Raport znajdziesz w `data/import.json`. Oryginały pozostają bez zmian.
@@ -84,10 +166,10 @@ Ponowne uruchomienie dodaje nowe ścieżki. Dopisz `--refresh` po ścieżce, aby
 
 ## Kopie i odtwarzanie
 
-Polecenie `npm run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite oraz katalog `files`. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
+Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite oraz katalog `files`. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
 
 Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite` i cały katalog `files`. Serwer utworzy nowy certyfikat przy uruchomieniu. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
 
 ## Testy
 
-Po `npm ci` uruchom `npm test`. Testy korzystają z fikcyjnych danych, przejściowych plików w `.tmp` i serwera HTTP na pętli zwrotnej. Polecenie `node scripts/benchmark.mjs` wymaga lokalnej kampanii po imporcie. Mierzy pracę serwera na jej kopii w pamięci, bez renderowania w przeglądarce. Nie wysyła wyników ani treści poza komputer.
+W folderze programu uruchom `npm.cmd ci` z zależnościami deweloperskimi, a następnie `npm.cmd test`. Testy korzystają z fikcyjnych danych, przejściowych plików w `.tmp` i serwera HTTP na pętli zwrotnej. Polecenie `node scripts/benchmark.mjs` wymaga lokalnej kampanii po imporcie. Mierzy pracę serwera na jej kopii w pamięci, bez renderowania w przeglądarce. Nie wysyła wyników ani treści poza komputer.
