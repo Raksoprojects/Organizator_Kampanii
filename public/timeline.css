@@ -3,6 +3,7 @@
   --tl-axis: 20px;
 }
 .tl-head, .tl-head .row { flex-wrap: wrap; }
+.tl-head [data-return-bookmark] { color:var(--gold); border-color:#795e40 }
 .tl-background { flex-wrap: wrap; font-size: 13px; margin-bottom: 12px; color: var(--gold); }
 .tl-background button { padding: 6px 12px; overflow-wrap: anywhere; }
 .tl-filters select { flex: 0 0 auto; }
@@ -73,6 +74,15 @@
 }
 .tl-preview button:hover { color: var(--gold); background: #ffffff06; }
 .tl-preview button:focus-visible { outline-offset: -3px; }
+.tl-preview .tl-bookmark {
+  font-size: 13px;
+  padding: 11px 18px;
+  color: var(--muted);
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+}
+.tl-preview .tl-bookmark[aria-pressed=true] { color:var(--gold); background:#e1b2730c }
+.tl-bookmark[aria-pressed=true] svg { fill:currentColor }
 .tl-open { display: grid; padding: 18px; gap: 10px; }
 .tl-open strong { font: 600 1.65rem/1.1 var(--serif); }
 .tl-open small, .tl-open b, .tl-related svg { color: var(--gold); }
@@ -179,7 +189,9 @@
     max-height: 36dvh;
     box-shadow: 0 6px 18px #0005;
   }
-  .tl-preview.is-open:not([hidden]) { display: block; }
+  .tl-preview.is-open:not([hidden]) { display:flex; flex-direction:column }
+  .tl-preview > * { flex:none }
+  .tl-preview .tl-bookmark { order:-1; padding-inline:12px; border-top:0; border-bottom:1px solid var(--edge) }
   .tl-open { padding: 12px; gap: 6px; }
   .tl-open strong { font-size: 1.35rem; }
 }

@@ -66,6 +66,62 @@ Jeśli [[Kompania Solna]] otworzy spichlerz, rada odda jej prawo do poboru myta.
     status: 'decyzja MG', next: 'Ustalić cenę otwarcia spichlerza.', order: 2
   })
 
+  let factOrder = 0
+  function fact(id, title, date, era, lane, summary, body, fields = {}) {
+    add(id, 'wydarzenie', title, body, {
+      date, era, lane, summary, status: 'potwierdzone', order: ++factOrder, ...fields
+    })
+  }
+  const crossing = 'Czasy pierwszych promów'
+  const autumn = 'Jesień pustych grobów'
+  const winter = 'Zima nad rzeką'
+  fact('hist-brod', 'Pierwszy prom w Graufeld', 'ok. 2430 KI', crossing, 'Przeprawa',
+    'Sześć rodzin założyło przystań przy kamiennym brodzie.',
+    'Na zachodnim brzegu [[Graufeld]] rybacy wkopali sześć pali. Po jednym na każdą rodzinę, która oddała łódź pod budowę promu. Ich znaki do dziś nosi pieczęć [[Bractwo Przewoźników|Bractwa Przewoźników]].',
+    { estimated: true, important: true, related: ['wieza'] })
+  fact('hist-wieza', 'Cztery dzwony nad brodem', '16 Sigmarzeit 2441', crossing, 'Dzwony',
+    'Pierwsze trzy wzywały prom. Czwarty ostrzegał przed krą.',
+    'Przewoźnicy wznieśli strażnicę z czerwonej cegły. [[Wieża przy brodzie]] miała cztery liny. W dniu otwarcia [[Czwarty dzwon|najcięższy dzwon]] słychać było aż za lasem.')
+  fact('hist-myto', 'Prawo do poboru myta', '4 Erntezeit 2468', crossing, 'Przeprawa',
+    'Rada oddała pobór opłat w ręce przewoźników.',
+    'Pierwsza [[Księga przepraw]] wymieniała dwie stawki. Pieszy płacił grosz, wóz trzy. Zwolnienie wdów z opłaty potwierdziło własną pieczęcią [[Bractwo Przewoźników]].')
+  fact('hist-mlyn', 'Młyn przechodzi w ręce kupców', 'ok. 2492 KI', crossing, 'Handel solą',
+    'Kupcy uzyskali prawo składowania soli na obu brzegach.',
+    'Po pożarze spichlerza [[Kompania Solna]] odbudowała [[Czarny Młyn]]. W zamian otrzymała dzierżawę młyna i dwie parcele przy przystani.',
+    { estimated: true })
+
+  fact('hist-weksel', 'Sześć grobów na kredyt', '3 Brauzeit 2511', autumn, 'Handel solą',
+    'Otto zaciągnął dług pod zastaw ziemi na cmentarzu.',
+    '[[Otto Weiss]] wykopał sześć grobów. W kasie [[Kompania Solna|Kompanii Solnej]] zostawił weksel z odciskiem kciuka. Tak powstał [[Dług grabarza]].')
+  fact('hist-reuter', 'Pogrzeb kapitana straży', '18 Brauzeit 2511', autumn, 'Przeprawa',
+    'Lotte Voss przejęła klucze do strażnicy.',
+    'Strażnicy pochowali kapitana Reutera na wzgórzu nad [[Graufeld]]. [[Lotte Voss]] zamknęła jego kancelarię. Od następnego ranka pod drzwiami znajdowała [[Rozkaz z pustej strażnicy|zapieczętowane rozkazy]].')
+  fact('hist-ladunek', 'Nocny załadunek', 'ok. 7 Kaldezeit 2511', autumn, 'Dzwony',
+    'Na barce przewoźników złożono sześć kamiennych trumien.',
+    '[[Otto Weiss]] dostarczył [[Sześć kamiennych trumien|trumny]] na przystań. [[Bractwo Przewoźników]] przyjęło je jako balast. W rubryce dla pasażerów [[Księga przepraw]] odnotowała sześć osób.',
+    { estimated: true, meta: { tylko_mg: true } })
+  fact('hist-zatopienie', 'Noc zerwanej liny', '8 Kaldezeit 2511', autumn, 'Dzwony',
+    'Przewoźnicy zatopili czwarty dzwon pod pomostem.',
+    'W nocy [[Bractwo Przewoźników]] zdjęło [[Czwarty dzwon|dzwon]] z wieży. Do jego korony przywiązano [[Sześć kamiennych trumien|kamienne trumny]]. Brat [[Elsa Krell|Elsy]] zaplątał się w linę i zniknął pod wodą.',
+    { important: true, meta: { tylko_mg: true } })
+
+  fact('hist-konwoj', 'Powrót sześciu sań', '9 Nachexen 2512', winter, 'Handel solą',
+    'Drużyna dotarła do bram. W śniegu zostało siedem par śladów.',
+    'Razem z [[Konwój bez cieni|konwojem]] do [[Graufeld]] przybyli [[Marta Fink]] i [[Bruno Holz]]. Przy bramie [[Lotte Voss]] zażądała listu przewozowego.',
+    { related: ['droga'] })
+  fact('hist-piekarnia', 'Alarm przy piekarni', '10 Nachexen 2512', winter, 'Handel solą',
+    'Po odkryciu zębów w chlebie piekarz zamknął sklep.',
+    '[[Marta Fink]] ostrzegła mieszkańców przed [[Popiół w chlebie|skażonym chlebem]]. W kolejce przed piekarnią zapamiętano znak na worku mąki. Należał do [[Czarny Młyn|Czarnego Młyna]].',
+    { related: ['chleb', 'lud'] })
+  fact('hist-pieczec', 'Włamanie do ładowni', '11 Nachexen 2512', winter, 'Przeprawa',
+    'Bruno zerwał pieczęć. Pod pokładem znalazł podpis grabarza.',
+    '[[Bruno Holz]] wszedł na barkę [[Bractwo Przewoźników|przewoźników]]. W ładowni leżała [[Księga przepraw]]. Odbiór zapłaty za transport dzwonu pokwitował [[Otto Weiss]].',
+    { related: ['ladownia', 'zakaz'] })
+  fact('hist-bicie', 'Dzwon pod lodem', '11 Nachexen 2512', winter, 'Dzwony',
+    'Drużyna usłyszała czwarte uderzenie z głębi rzeki.',
+    'Tuż po północy w [[Graufeld]] rozległ się [[Czwarty dzwon]]. Z każdym uderzeniem pod lodem skrzypiały wiosła. Na szczycie [[Wieża przy brodzie|wieży]] wciąż wisiały tylko trzy dzwony.',
+    { important: true, related: ['ladownia', 'elsa'] })
+
   function scene(id, title, date, next, body) {
     add(id, 'wydarzenie', title, body, {
       date, next, status: 'planowane', order: ++sceneOrder

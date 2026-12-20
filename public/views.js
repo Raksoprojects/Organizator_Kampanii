@@ -225,6 +225,7 @@ function scenePreview(entry,index){
     <strong>${esc(entry.title)}</strong>
     ${excerpt?`<span>${esc(excerpt.slice(0,240))}${excerpt.length>240?'…':''}</span>`:''}
     <b>Otwórz kartę ${icon('arrow-up-right')}</b></button>
+    <button class="tl-bookmark" data-bookmark>${icon('bookmark')}<span></span></button>
     <div class="tl-related"><small>Powiązania · ${links.size}</small>
     ${connected.join('')||'<p class="muted">Brak powiązanych wpisów.</p>'}
     ${links.size>connected.length?`<button data-card="${esc(entry.id)}">Zobacz wszystkie powiązania</button>`:''}</div>`
@@ -259,6 +260,7 @@ export function timeline(el,ctx,linked){
   const selection=viewState(ctx.scope,viewKey)
   const background=linked?[]:ctx.entries.filter(e=>e.tags?.includes('tło-mg'))
   el.innerHTML=`<div class="view-head tl-head"><h1>Oś czasu</h1><div class="row">
+    <button data-return-bookmark hidden>${icon('bookmark')} Wróć do zakładki</button>
     <button data-history="sesja">${icon('book-open')} Dodaj rozegraną sesję</button>
     <button class="primary" data-history="wydarzenie" title="Dodaj potwierdzone wydarzenie">${icon('plus')} Dodaj fakt</button>
     <button class="primary" data-new="wydarzenie">${icon('plus')} Dodaj wpis</button></div></div>
@@ -344,6 +346,49 @@ export function timeline(el,ctx,linked){
   }
   let mode,saved
   let entries=[],nodes=[],active=-1,movable=false,moving=false
+  const bookmarkKey='timeline-bookmark:'+ctx.scope
+  const returnButton=find('[data-return-bookmark]')
+  let bookmark
+  function showBookmark(){
+    const button=preview.querySelector('[data-bookmark]')
+    if(!button)return
+    const current=entries[active]?.id===bookmark?.id
+    button.setAttribute('aria-pressed',String(current))
+    button.querySelector('span').textContent=current?'Usuń zakładkę':'Zapamiętaj miejsce'
+    button.title=current?'Usuń zakładkę na tym urządzeniu':bookmark?'Zastąp zakładkę „'+bookmark.title+'”':'Zapisz zakładkę na tym urządzeniu'
+  }
+  function readBookmark(){
+    bookmark=null
+    try{
+      const id=window.localStorage.getItem(bookmarkKey)
+      const entry=id&&ctx.index.byId.get(id)
+      if(entry&&!entry.deleted&&Object.hasOwn(modes,timelineGroup(entry)))bookmark=entry
+      else if(id)window.localStorage.removeItem(bookmarkKey)
+    }catch{} // Oś działa również z zablokowaną pamięcią przeglądarki.
+    returnButton.hidden=!bookmark
+    returnButton.title=bookmark?modes[timelineGroup(bookmark)]+' · '+bookmark.title:''
+    showBookmark()
+  }
+  readBookmark()
+  preview.onclick=ev=>{
+    if(!ev.target.closest('[data-bookmark]')||!entries[active])return
+    const id=entries[active].id
+    const remove=id===bookmark?.id
+    try{
+      if(remove)window.localStorage.removeItem(bookmarkKey)
+      else window.localStorage.setItem(bookmarkKey,id)
+    }catch{return ctx.toast('Przeglądarka zablokowała zapis zakładki.')}
+    readBookmark()
+    ctx.toast(remove?'Usunięto zakładkę.':'Zapamiętano miejsce na tym urządzeniu.')
+  }
+  returnButton.onclick=()=>{
+    readBookmark()
+    if(bookmark)ctx.go('timeline',bookmark.id)
+    else ctx.toast('Zakładka nie jest już dostępna.')
+  }
+  function bookmarkChanged(ev){
+    if(ev.key===bookmarkKey||ev.key===null)readBookmark()
+  }
   function activate(key){
     mode=selection.mode=Object.hasOwn(modes,key)?key:'historia'
     marked.clear()
@@ -430,6 +475,7 @@ export function timeline(el,ctx,linked){
     nav.querySelector('small').textContent=`${i+1} / ${entries.length}`
     nav.querySelector('[data-jump] span').textContent=entries[i].title
     preview.innerHTML=scenePreview(entries[i],ctx.index)
+    showBookmark()
     preview.scrollTop=0
     window.lucide.createIcons({root:preview})
   }
@@ -513,10 +559,12 @@ export function timeline(el,ctx,linked){
   }
   if(el.isConnected){
     window.addEventListener('scroll',schedule,{passive:true})
+    window.addEventListener('storage',bookmarkChanged)
     const watcher=new window.MutationObserver(()=>{
       if(root.isConnected)return
       watcher.disconnect()
       window.removeEventListener('scroll',schedule)
+      window.removeEventListener('storage',bookmarkChanged)
       if(frame!=null)window.cancelAnimationFrame(frame)
     })
     watcher.observe(el,{childList:true})
