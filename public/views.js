@@ -363,7 +363,7 @@ export function timeline(el,ctx,linked){
       const id=window.localStorage.getItem(bookmarkKey)
       const entry=id&&ctx.index.byId.get(id)
       if(entry&&!entry.deleted&&Object.hasOwn(modes,timelineGroup(entry)))bookmark=entry
-      else if(id)window.localStorage.removeItem(bookmarkKey)
+      // Inna karta mogła zapisać zakładkę do wpisu, którego jeszcze nie wczytaliśmy.
     }catch{} // Oś działa również z zablokowaną pamięcią przeglądarki.
     returnButton.hidden=!bookmark
     returnButton.title=bookmark?modes[timelineGroup(bookmark)]+' · '+bookmark.title:''

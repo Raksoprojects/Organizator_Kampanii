@@ -161,6 +161,9 @@ Wie, co kryje [[Wieża przy brodzie]]. Może uchylić [[Zakaz przeprawy|zakaz pr
   add('otto', 'bn', 'Otto Weiss', 'Grabarz z [[Graufeld]]. Zasypia przy pracy, więc do łopaty przywiązał dzwoneczek. Boi się, że ktoś odkryje [[Dług grabarza|jego dług]].', {
     status: 'żyje', meta: { profesja: 'Grabarz', relacja_druzyna: 0 }
   })
+  add('kapitan', 'bn', 'Kapitan Reuter', 'Dawny dowódca straży w [[Graufeld]]. Po jego pogrzebie [[Lotte Voss]] zamknęła kancelarię. Mimo to co rano pod drzwiami znajduje [[Rozkaz z pustej strażnicy|rozkaz]] z jego podpisem.', {
+    status: 'nie żyje', related: ['hist-reuter']
+  })
   add('lotte', 'bn', 'Lotte Voss', 'Dowodzi nocną wartą w [[Graufeld]]. Nie czyta. Każdy [[Rozkaz z pustej strażnicy|rozkaz]] daje do odczytania dwóm różnym osobom.', {
     status: 'żyje', meta: { profesja: 'Sierżant', relacja_druzyna: -1 }
   })

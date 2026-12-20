@@ -10,6 +10,7 @@ test('Graufeld oddziela historię od propozycji i wiąże fakty z rozegranymi se
   assert.equal(index.byId.size, entries.length)
   for (const e of entries) {
     assert.equal(index.resolve(e.title)?.id, e.id, e.title)
+    assert.deepEqual([...index.missing.get(e.id)], [], e.title)
     for (const id of e.related) assert.ok(index.links.get(e.id).has(id), e.id + ' → ' + id)
   }
 
