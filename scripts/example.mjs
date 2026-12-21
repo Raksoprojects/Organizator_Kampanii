@@ -167,6 +167,21 @@ Wie, co kryje [[Wieża przy brodzie]]. Może uchylić [[Zakaz przeprawy|zakaz pr
   add('lotte', 'bn', 'Lotte Voss', 'Dowodzi nocną wartą w [[Graufeld]]. Nie czyta. Każdy [[Rozkaz z pustej strażnicy|rozkaz]] daje do odczytania dwóm różnym osobom.', {
     status: 'żyje', meta: { profesja: 'Sierżant', relacja_druzyna: -1 }
   })
+  add('jost', 'bn', 'Jost Krell', 'Młodszy brat [[Elsa Krell|Elsy]]. W [[Noc zerwanej liny|noc zerwanej liny]] zniknął pod pomostem. Co świt na progu wieży leży jego mokra rękawica, choć Elsa co wieczór wrzuca ją do pieca.', {
+    status: 'zaginiony', meta: { profesja: 'Łamacz kry' }
+  })
+  add('lorenz', 'bn', 'Lorenz Krell', 'Ojciec [[Elsa Krell|Elsy]] i [[Jost Krell|Josta]]. Prowadzi [[Łamacze Kry|Łamaczy Kry]] na rzekę. Od zaginięcia syna codziennie wycina w lodzie otwór szeroki na ludzkie ramiona.', {
+    status: 'żyje', meta: { profesja: 'Brygadzista' }
+  })
+  add('ida', 'bn', 'Ida Krell', 'Matka [[Elsa Krell|Elsy]] waży sól w składzie [[Kompania Solna|Kompanii Solnej]]. Kto odda jej rękawicę syna, dostanie listę wypłat za [[Nocny załadunek|nocny załadunek]].', {
+    status: 'żyje', meta: { profesja: 'Wagowa' }
+  })
+  add('arno', 'bn', 'Arno Krell', 'Starszy [[Bractwo Przewoźników|Bractwa Przewoźników]]. Odkąd zaginął mu wnuk, sam sprawdza każdą barkę. Do jednej ładowni zagląda tylko przez dziurkę od klucza.', {
+    status: 'żyje', meta: { profesja: 'Przewoźnik' }
+  })
+  add('berta', 'bn', 'Berta Krell', 'Babcia [[Elsa Krell|Elsy]] szyje żagle. W rąbek najstarszego wszyła [[Prawo do poboru myta|przywilej]] zwalniający wdowy z opłat. Wypruje go przy świadkach na [[Sąd na targu|targu]].', {
+    status: 'żyje', meta: { profesja: 'Żaglomistrzyni' }
+  })
   add('marta', 'bg', 'Marta Fink', '**Flisaczka.** Szuka ojca, który odpłynął na ostatniej barce przed mrozami. W kieszeni trzyma list z zatartym podpisem.\n\n## Cel\nOdczytać [[Imiona pod lodem|imiona pod lodem]].', { status: 'żyje' })
   add('bruno', 'bg', 'Bruno Holz', '**Były mytnik.** Na pamięć zna pieczęcie z obu stron granicy. [[Kompania Solna]] obiecała zwrócić mu posadę za odzyskanie brakujących sań.', { status: 'żyje' })
   add('miasto', 'lokacja', 'Graufeld', 'Przygraniczne miasteczko nad zamarzniętą rzeką. W dzień pachnie ługiem, nocą mokrą wełną.\n\n## Punkty orientacyjne\n- [[Wieża przy brodzie]] na zachodnim brzegu\n- [[Czarny Młyn]] za lasem', {
@@ -176,6 +191,8 @@ Wie, co kryje [[Wieża przy brodzie]]. Może uchylić [[Zakaz przeprawy|zakaz pr
   add('mlyn', 'lokacja', 'Czarny Młyn', 'Na skraju lasu koło młyńskie obraca się pod prąd. W rynnie tkwi kawałek płótna z godłem [[Kompania Solna|Kompanii Solnej]].')
   add('bractwo', 'frakcja', 'Bractwo Przewoźników', 'Pilnuje jedynej legalnej przeprawy w [[Graufeld]]. Każdy nowicjusz składa przysięgę nad otwartą [[Księga przepraw|księgą]].', { aliases: ['Przewoźnicy'] })
   add('kompania', 'frakcja', 'Kompania Solna', 'Dzierżawi spichlerz i [[Czarny Młyn]]. Chce przejąć prom. W tym celu skupuje długi mieszkańców [[Graufeld]].')
+  add('lamacze', 'frakcja', 'Łamacze Kry', 'Zimą wyrąbują drogę dla promu [[Bractwo Przewoźników|Bractwa]]. Po zmroku za garść soli otwierają też wąski przesmyk pod murem. [[Lorenz Krell]] oznacza go czerwonym sznurem.')
+  add('warta', 'frakcja', 'Nocna Warta', 'Po zamknięciu bram [[Lotte Voss]] wysyła obu strażników pod mur. Wracają z przeciętym czerwonym sznurem. Rano [[Łamacze Kry]] wieszają nowy.')
   add('ksiega', 'przedmiot', 'Księga przepraw', 'Oprawa z rybiej skóry. Kartki pachną roztopionym łojem. Na ostatniej stronie [[Otto Weiss]] pokwitował przewóz dzwonu i sześciu pasażerów.', { tags: ['dowód'] })
   add('olow', 'sekret', 'Ołów w wosku', '## Tylko dla MG\nOpiłki w pieczęci pochodzą z ołowianych tabliczek nagrobnych. Gdy [[Elsa Krell]] przyłoży je do ucha, słyszy głos brata. To on ciągnie za linę na dnie rzeki.', {
     meta: { ujawniony: false }
