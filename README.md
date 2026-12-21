@@ -2,7 +2,7 @@
 
 Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Rody i frakcje](#rody-i-frakcje) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
 ![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
@@ -69,6 +69,33 @@ Po zatrzymaniu demo wpisy znikają. Przesłane obrazy mogą pozostać w `.tmp/de
 Kliknij nazwę pod logo, by przełączyć kampanię, zmienić jej nazwę, zarchiwizować ją lub przywrócić. W **Wspólnym świecie** możesz przygotować np. miasto z jego historią i mieszkańcami. Wpisy świata są widoczne w każdej kampanii. Pierwsza edycja takiego wpisu w kampanii tworzy jej lokalną wersję. Na karcie możesz potem przywrócić wersję świata.
 
 Na **Pulpicie** sprawdzisz ostatnią sesję, aktywne wątki, przypięte materiały i decyzje do podjęcia. Przy wątku uzupełnij „Następny krok”, żeby widzieć go od razu na liście. Opcja „Zaplanuj sesję” otwiera wybór scen i materiałów. Usunięty wpis możesz przywrócić w **Koszu**.
+
+## Rody i frakcje
+
+Jak Elsa Krell jest związana z dowódczynią Nocnej Warty? Uruchom `Demo.cmd` i otwórz [drzewo Krellów](http://127.0.0.1:4312/#graufeld/relations/family%3Aelsa). Pod diagramem kliknij **Znajdź połączenie** i wybierz **Lotte Voss**. Zobaczysz najkrótszą drogę przez Bractwo Przewoźników i jego sojusz z Wartą. Kliknięcie dowolnej karty na tej drodze otwiera jej opis.
+
+![Trzy pokolenia Krellów w Graufeld. Przy Elsie widać rodziców, brata i przynależność do Bractwa Przewoźników](docs/screenshots/rody.jpg)
+
+**Pierwsza relacja w Twojej kampanii**
+
+1. Utwórz lub wybierz dwie karty z biblioteki. Wejdź w **Rody i frakcje** z menu albo otwórz diagram bezpośrednio z karty postaci lub frakcji.
+2. Kliknij **Dodaj relację**. Ustaw rodzaj więzi i wyszukaj obie karty po nazwie lub aliasie. Przy rodzicielstwie sprawdź, kto jest rodzicem, a kto dzieckiem. W razie potrzeby kliknij **Odwróć kierunek**.
+3. Dopisz, co łączy te osoby i co ukrywają, po czym kliknij **Zapisz**. Diagramy i notatki o relacjach widzi tylko MG. Udostępnienie fragmentu karty graczowi nie udostępnia jej relacji.
+4. Kliknij kartę na diagramie, aby sprawdzić jej najbliższe więzi. Ponowne kliknięcie otwiera podgląd. Kliknij linię lub ołówek przy konkretnej więzi, aby ją edytować. **Rejestr** pozwala przeszukać wszystkie relacje, również ukryte i powiązane z kartą w koszu.
+
+| Widok | Co można zaznaczyć |
+| --- | --- |
+| Drzewo rodzinne | Rodzice, dzieci, adopcja, partnerstwo i rodzeństwo postaci graczy oraz BN |
+| Hierarchia | Podległe frakcje, ich przywódcy i członkowie |
+| [Dyplomacja w Graufeld](http://127.0.0.1:4312/#graufeld/relations/diplomacy%3Abractwo) | Sojusz, handel, rywalizacja i wrogość między frakcjami |
+
+![Dyplomacja w Graufeld. Kolory i wzory linii rozróżniają cztery rodzaje stosunków między frakcjami](docs/screenshots/dyplomacja.jpg)
+
+**Przy stole.** Przesuwaj tło palcem lub myszą. Przybliżaj gestem dwóch palców, kółkiem myszy albo przyciskami **+** i **−**. Wybierz **Bezpośrednie**, żeby skupić się na jednej osobie. Widok **Cała sieć** pokazuje do 50 najbliższych kart w wybranym trybie. W dużym rodzie zmień punkt początkowy przez **Znajdź postać**. Wyszukiwanie połączeń obejmuje całą sieć wszystkich trzech widoków.
+
+**Przygotowanie sesji.** Kliknij **Na ekran MG**, aby zebrać widoczne karty w planie sesji. Przez **Na tablicę → Nowa tablica** skopiujesz układ z opcjonalnymi podpisami strzałek. Notatki o więziach pozostaną w rejestrze. Kopię możesz swobodnie przebudować. Do istniejącej tablicy trafią tylko brakujące karty.
+
+**Świat i kampania.** Relacja utworzona we wspólnym świecie jest widoczna we wszystkich kampaniach. Możesz ją lokalnie zmienić lub ukryć. W **Rejestrze** wybierz **Przywróć wersję świata**, aby wrócić do aktualnej więzi ze świata. Przywrócenie usuwa lokalną wersję wraz z jej notatką. Zwykłe linki z Obsidiana pozostają na mapie powiązań. Tylko MG decyduje, które więzi istnieją w fabule.
 
 ## Tablice fabuły
 
