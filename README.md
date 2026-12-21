@@ -2,7 +2,7 @@
 
 Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
 ![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
@@ -112,6 +112,29 @@ W „Sugerowanym przebiegu” zaznacz jedną lub więcej scen i wybierz „Przen
 Jeśli z planu wydarzyła się tylko część, otwórz scenę i wybierz „Zapisz osobny fakt”. W historii świata powstanie powiązany wpis. Treść, data i wiedza graczy pozostaną do uzupełnienia. Pierwotna propozycja będzie nadal dostępna.
 
 Pulpit pozwala wrócić do planu najbliższej sesji. Akcja „Podsumuj sesję” zachowuje plan, zapisuje relację z gry i osobną notatkę MG. Pozostałe propozycje zachowują status. W „Przeglądzie MG” i na kartach BN znajdziesz linki z sekcji `## Na sesji — co gracze widzieli` oraz z pozostałych części rozegranych sesji. Sam odnośnik może oznaczać pogłoskę. Wiedzę graczy wpisujesz osobno.
+
+## Kalendarz imperialny
+
+Po uruchomieniu `Demo.cmd` otwórz [kalendarz Graufeld](http://127.0.0.1:4312/#graufeld/calendar/). Wybierz 11 Nachexen 2512 KI. W tym dniu zobaczysz rozegraną sesję, dwa potwierdzone wydarzenia i prywatną wskazówkę o kluczu do wieży. Sprawdź też 14, 22 i 30 Nachexen. Rozliczenie myta powtarza się co osiem dni.
+
+![Kalendarz Graufeld z fazami Mannslieba, wpisami na 11 Nachexen i prywatnym terminem MG](docs/screenshots/kalendarz.jpg)
+
+**Przeglądanie i prowadzenie czasu**
+
+- Kliknij **Wybierz dzień**, wpisz rok i wybierz miesiąc oraz dzień. Święta występują na początku listy dni następnego miesiąca. Kliknięcie daty pozwala przejrzeć wpisy bez przesuwania czasu gry.
+- **Ustaw dzień kampanii** zapisuje wybraną datę po potwierdzeniu. Dopóki jej nie ustawisz, widok zaczyna się od końca ostatniej rozegranej sesji z dokładną datą, następnie od ostatniego datowanego faktu, a przy braku obu od 1 Nachexen 2512 KI. Flaga nad kalendarzem przywraca ten widok lub prowadzi do zapisanej daty.
+- **Następny dzień** przesuwa zapisaną datę o jeden dzień. Zmiana daty nie zatwierdza propozycji, nie kończy sesji i nie zmienia wiedzy graczy. Każda kampania i wspólny świat mają własną datę oraz osobne przypomnienia. Drugi otwarty kalendarz sprawdza aktualizacje co 15 sekund.
+- **Historia**, **Propozycje**, **Sesje** i **Przypomnienia** to niezależne filtry. Wybierz wpis, żeby przeczytać kartę, lub ikonę zegara obok tytułu, by przejść na oś czasu. Materiały z danego dnia możesz zebrać na tablicy fabuły albo na ekranie MG.
+
+<p align="center"><img src="docs/screenshots/kalendarz-telefon.jpg" width="300" alt="Miesiąc w widoku telefonu z kolorowymi oznaczeniami wpisów i szczegółami dnia"></p>
+
+**Wydarzenie czy przypomnienie?**
+
+Wybierz **Zaplanuj wydarzenie**, gdy chcesz rozpocząć nową kartę propozycji z datą. Na karcie wpisu możesz użyć przycisku obok „Data w świecie” albo wpisać własny opis. Zakres w obrębie miesiąca, np. `3–5 Nachexen 2512 KI`, pokazuje wpis we wszystkich trzech dniach. W **Bez dnia** znajdziesz aktywne i rozegrane wpisy z datą opisową, samym rokiem lub bez dokładnego dnia. Nie dostają wymyślonej daty.
+
+Użyj **Przypomnienia** do pilnowania terminów MG, np. powrotu patrolu, końca leczenia lub rocznicy. Termin może wystąpić raz, co roku lub co 1–4000 dni. Dzwonek nad kalendarzem otwiera listę wszystkich przypomnień, w tym minionych. Edycja i usunięcie dotyczą całej serii. Przypomnienia są widoczne w aplikacji, bez powiadomień systemowych.
+
+**Rachuba czasu.** Rok ma 400 dni. Sześć świąt nie przesuwa ośmiodniowego tygodnia. Domyślnie 1 Nachexen 2512 KI wypada w Wellentag. W ustawieniach kalendarza możesz zmienić początek tygodnia dla własnej kampanii. Fazy Mannslieba są przybliżone w cyklu 25 dni. Z pełni Morrslieba zaznaczamy tylko dwie przewidywalne. Opisy zasad znajdziesz w [The Calendar Explained](https://www.godproductions.org/warhammer/calendarexplained.pdf), [omówieniu kalendarza imperialnego](https://whfb-de.lexicanum.com/wiki/Imperialer_Kalender) i [opisie obu księżyców](https://whfb.lexicanum.com/wiki/Mannslieb_%26_Morrslieb).
 
 ## Ekran MG
 
