@@ -14,6 +14,7 @@ import {showEvidence} from './evidence.js'
 import {showScreen} from './screen.js'
 import {showBoards} from './boards.js'
 import {showCalendar} from './calendar.js'
+import {showRelations} from './relations.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -30,6 +31,7 @@ const nav=[
   ['effects','footprints','Konsekwencje'],
   ['sessions','book-open','Sesje'],
   ['graph','network','Mapa powiązań'],
+  ['relations','contact-round','Rody i frakcje'],
   ['boards','waypoints','Tablice fabuły'],
   ['library','library','Biblioteka'],
   ['pins','pin','Przypięte'],
@@ -152,6 +154,11 @@ function context(){
       if(!active()||view!=='calendar')return
       id=String(n)
       history.replaceState(history.state,'','#'+route('calendar',id))
+    },
+    relationRoute:key=>{
+      if(!active()||view!=='relations'||id===key)return
+      id=key
+      history.replaceState(history.state,'','#'+route('relations',id))
     },
     screenSaved:async(dest,key)=>{
       if(active()&&await load(scope)&&active())go(dest,key,true)
@@ -291,14 +298,15 @@ function draw(){
   app.classList.remove('expanded')
   const navButton=([key,symbol,label])=>`<button class="${key===view?'on':''}" data-view="${key}">${icon(symbol)}${label}</button>`
   const title=nav.find(n=>n[0]===view)?.[2]||'Karta wpisu'
+  const archiveIndex=nav.findIndex(([key])=>key==='library')
   document.title=title+' • '+current()+' – Kroniki'
   const sidebarY=document.querySelector('.sidebar')?.scrollTop||0
   app.innerHTML=`<aside class="sidebar">
    ${brand}<button class="campaign" data-do="campaign">${icon('book-marked')}<span>${esc(current())}</span>${icon('chevrons-up-down')}</button>
    <div class="nav-caption">Kampania</div>
-   <nav>${nav.slice(0,9).map(navButton).join('')}</nav>
+   <nav>${nav.slice(0,archiveIndex).map(navButton).join('')}</nav>
    <div class="nav-caption">Archiwum</div>
-   <nav>${nav.slice(9).map(navButton).join('')}</nav>
+   <nav>${nav.slice(archiveIndex).map(navButton).join('')}</nav>
    <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div>${demo?'':`<button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button>`}</footer>
    </aside><div class="scrim" data-do="menu"></div>
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
@@ -314,7 +322,8 @@ function draw(){
   else if(view==='screen')screen=showScreen(el,ctx,id)
   else if(view==='boards')screen=showBoards(el,ctx,id)
   else if(view==='calendar')screen=showCalendar(el,ctx,id)
-  else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
+  else if(view==='relations')screen=showRelations(el,ctx,id)
+  else if(view==='entry')screen=showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){
     timelineMode=timelineFocus=undefined

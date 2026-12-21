@@ -62,5 +62,6 @@ export function confirmAction(title,text,label,action) {
   const d=dialog(title,`<p>${esc(text)}</p><p class="error"></p><div class="row end"><button data-cancel>Anuluj</button><button class="danger" data-ok>${esc(label)}</button></div>`)
   d.querySelector('[data-cancel]').onclick=()=>d.close()
   d.querySelector('[data-ok]').onclick=async()=>{try{await action();d.close()}catch(e){d.querySelector('.error').textContent=e.message}}
+  return d
 }
 

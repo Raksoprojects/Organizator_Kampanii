@@ -1,0 +1,42 @@
+dialog.rel-route { width: min(590px, 94vw); overflow-wrap: anywhere; }
+.rel-route [data-search] { gap: 12px; }
+.rel-route [data-search] p strong { color: var(--gold); }
+.rel-route [role=status] { margin-right: auto; }
+.rel-route [data-back] { flex-shrink: 0; }
+.rel-route-options, .rel-route-chain {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  max-height: clamp(150px, 48dvh, 480px);
+}
+.rel-route-options {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: #10181f;
+}
+.rel-route-chain { margin-top: 16px; max-height: 60dvh; }
+.rel-route-chain p { margin: 14px 0; text-align: center; }
+.rel-route :is([data-pick], [data-card]) {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 12px;
+  padding: 10px 12px;
+  outline-offset: -2px;
+}
+.rel-route [data-pick] { background: transparent; border: 0; border-radius: 0; }
+.rel-route [data-pick] + [data-pick] { border-top: 1px solid var(--edge); }
+.rel-route [data-pick]:hover { background: #deae681a; }
+.rel-route .rel-badge { display: grid; place-items: center; width: 36px; height: 36px; }
+.rel-route .rel-badge img { width: 36px; height: 36px; object-fit: cover; }
+.rel-route :is([data-pick], [data-card]) svg { color: var(--gold); }
+.rel-route button small { display: block; font-size: 12px; font-weight: 400; margin-top: 2px; }
+.rel-route-link {
+  border-left: 2px solid var(--wire);
+  margin-left: 30px;
+  padding: 8px 14px;
+  color: var(--wire);
+  font-size: 13px;
+}
+.rel-route-link small { display: block; font-size: 12px; }

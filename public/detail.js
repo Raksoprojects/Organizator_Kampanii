@@ -6,6 +6,7 @@ import { parseDates } from './calendar-ki.js'
 import { transferEvents } from './transfer.js'
 import { attachCards, isMaterial } from './screen-plan.js'
 import { attachBoard } from './board-attach.js'
+import { relationActions, showRelationsOnCard } from './relation-card.js'
 
 // Dane prezentujemy wyłącznie z aktywnego indeksu MG, bez wykonywania kodu notatki.
 const folders = new Map([
@@ -572,6 +573,7 @@ export function showEntry(el, e, ctx) {
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
       ${button('graph', 'network', 'Powiązania')}
+      ${relationActions(e)}
       ${side.events ? button('events', 'calendar-days', 'Wydarzenia · ' + side.events) : ''}
       ${e.meta?.tylko_mg === true ? '' : button('share', 'share-2', 'Udostępnij fragment')}
       ${button('remove', 'trash-2', 'Do kosza', 'danger')}
@@ -601,6 +603,7 @@ export function showEntry(el, e, ctx) {
   observer.observe(document.body, { childList: true, subtree: true })
   prepareSections(sheet, controller.signal)
   connectSidebar(sheet)
+  const relations = showRelationsOnCard(sheet, e, ctx)
   const previewTouch = previews(sheet, e, ctx, controller.signal)
   const selected = () => {
     const selection = window.getSelection()
@@ -619,6 +622,8 @@ export function showEntry(el, e, ctx) {
     const item = event.target.closest('button, a[data-entry]')
     if (!item) return
     const { entry: id, anchor, missing, action, photo, share: key, unlock } = item.dataset
+    if (item.dataset.relationMode) return ctx.go('relations', item.dataset.relationMode + ':' + e.id)
+    if (item.dataset.relationPeer) return ctx.go('entry', item.dataset.relationPeer)
     if (photo !== undefined) return openGallery(images, Number(photo), ctx)
     if (key !== undefined) {
       const reveal = e.reveals?.[Number(key)]
@@ -672,4 +677,5 @@ export function showEntry(el, e, ctx) {
       }
     }
   }
+  return relations
 }
