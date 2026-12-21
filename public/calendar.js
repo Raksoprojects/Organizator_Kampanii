@@ -1,7 +1,7 @@
 import {esc,icon,dialog,confirmAction} from './common.js'
 import {festivals} from './dates.js'
 import {fold} from './links.js'
-import {fromDay,toDay,formatDay,moon,monthNames,monthLength,weekdays,weekdayNames,festivalNames,validDay,hasFeast,MIN_DAY,MAX_DAY} from './calendar-ki.js'
+import {fromDay,toDay,formatDay,moon,monthNames,oldMonthNames,monthLength,weekdays,weekdayNames,festivalNames,validDay,hasFeast,MIN_DAY,MAX_DAY} from './calendar-ki.js'
 import {groups,calendarIndex} from './calendar-model.js'
 import {calendarSession} from './calendar-session.js'
 import {occurrences,upcoming} from './calendar-reminders.js'
@@ -14,8 +14,10 @@ import {attachBoard} from './board-attach.js'
 const btn=(key,symbol,title,style='',short=false,disabled=false)=>`<button data-ki="${key}" class="${style}" aria-label="${title}" title="${title}" ${disabled?'disabled':''}>${icon(symbol)}${short?'':`<span>${title}</span>`}</button>`
 const paint=el=>window.lucide.createIcons({root:el})
 const caption=(rem)=>rem.repeat==='once'?'Jednorazowo':rem.repeat==='yearly'?'Co roku':rem.interval===1?'Codziennie':'Co '+rem.interval+' dni'
-const weekdayTitle=date=>date.day?weekdays[date.weekday]+' · '+weekdayNames[date.weekday]:festivalNames[date.festival]
-const labels=['Praca','Pobór','Targ','Wypieki','Podatki','Król','Początek','Święto']
+const feastLabels=['Nowy Rok','Równonoc wiosenna','Przesilenie letnie','Święto między miesiącami','Równonoc jesienna','Przesilenie zimowe']
+const dayName=date=>date.day?weekdayNames[date.weekday]:feastLabels[date.festival]
+const oldName=date=>date.day?weekdays[date.weekday]:festivals[date.festival].name
+const weekdayTitle=date=>dayName(date)+' ('+oldName(date)+')'
 const shortLabels=['Pr','Pob','Ta','Wy','Pod','Kr','Poc','Św']
 const titles={fact:'Fakt',plan:'Propozycja',session:'Sesja',reminder:'Przypomnienie'}
 
@@ -53,9 +55,9 @@ function dayCell(n,rows,selected,today,shift){
   const title=rows.slice(0,5).map(rowTitle).join(' · ')
   return `<button data-day="${n}" class="ki-cell ${special?'ki-feast':''} ${n===today?'ki-current':''}"
     title="${esc(label+(title?' — '+title:''))}" aria-label="${esc(label)} · Wpisy ${rows.length}" aria-pressed="${n===selected}">
-    <span class="ki-number">${special?icon('sparkles')+festivals[date.festival].name:date.day}
+    <span class="ki-number">${special?icon('sparkles')+festivalNames[date.festival]:date.day}
       ${n===today?'<b title="Dzień kampanii"></b>':''}</span>
-    ${special?`<span class="ki-special">${weekdayTitle(date)}</span>`:''}
+    ${special?`<span class="ki-special">(${oldName(date)})</span>`:''}
     ${rows.length?`<span class="ki-dots">${types.map(badge).join('')}<small>${rows.length}</small></span>`:''}
     ${lunar(n)}
   </button>`
@@ -103,7 +105,7 @@ export function showCalendar(el,ctx,id){
       <div class="ki-phase">
         <div><small>${active?'Dzień kampanii':'Dzień '+date.ordinal+' z 400'}</small>
           <h2>${formatDay(selected)}</h2>
-          <p>${weekdayTitle(date)}</p></div>
+          <p>${dayName(date)} <span class="ki-old">(${oldName(date)})</span></p></div>
         ${lunar(selected)}
       </div>
       <div class="ki-lunar"><span>Mannslieb · ${m.label.toLowerCase()}</span>
@@ -138,7 +140,7 @@ export function showCalendar(el,ctx,id){
     const near=upcoming(state.reminders,selected)
     el.innerHTML=`<section class="ki">
       <div class="ki-title"><div><div class="eyebrow">${icon('lock-keyhole')} Kalendarz imperialny</div>
-        <h1>${monthNames[month-1]} <span>${year} KI</span></h1></div>
+        <h1>${monthNames[month-1]} <small>(${oldMonthNames[month-1]})</small> <span>${year} KI</span></h1></div>
         <div class="ki-nav">${btn('prev','chevron-left','Poprzedni miesiąc','',true,!monthStep(-1))}
           ${btn('pick','calendar-days','Wybierz dzień')}
           ${btn('next','chevron-right','Następny miesiąc','',true,!monthStep(1))}
@@ -155,7 +157,7 @@ export function showCalendar(el,ctx,id){
             `<button data-filter="${k}" aria-pressed="${filters.has(k)}">${badge(k)}${name} <small>${k==='reminder'?reminders.length:counts.get(k).size}</small></button>`).join('')}</div>
           ${has?dayCell(start,days.get(start),selected,state.today,state.shift):''}
           <div class="ki-grid">
-          ${labels.map((s,i)=>`<span class="ki-week" title="${weekdays[i]} · ${weekdayNames[i]}"><span>${s}</span><b>${shortLabels[i]}</b></span>`).join('')}
+          ${weekdayNames.map((s,i)=>`<span class="ki-week" title="${s} (${weekdays[i]})"><span>${s}<small>${weekdays[i]}</small></span><b aria-label="${s} (${weekdays[i]})">${shortLabels[i]}</b></span>`).join('')}
           ${'<span class="ki-gap"></span>'.repeat(offset)}${cells.join('')}${'<span class="ki-gap"></span>'.repeat((8-(offset+cells.length)%8)%8)}
           </div>
         </div>

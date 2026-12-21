@@ -1,10 +1,11 @@
-import {months,festivals,festivalIndex,dateKey,approximate,normalizedDate} from './dates.js'
+import {months,festivals,festivalIndex,dateKey,approximate,normalizedDate,datedMonths,polishMonths,polishFeasts} from './dates.js'
 
 export const MIN_DAY=400, MAX_DAY=3999999
 export const weekdays=['Wellentag','Aubentag','Marktag','Backertag','Bezahltag','Königstag','Angestag','Festag']
 export const weekdayNames=['Dzień Pracy','Dzień Poboru','Dzień Targowy','Dzień Wypieków','Dzień Podatków','Dzień Królewski','Początek Tygodnia','Dzień Świąteczny']
-export const festivalNames=['Dzień Wiedźm','Równonoc wiosenna','Przesilenie letnie','Dzień Tajemnic','Równonoc jesienna','Przesilenie zimowe']
-export const monthNames=months.map(row=>row[0])
+export const festivalNames=polishFeasts
+export const monthNames=polishMonths
+export const oldMonthNames=months.map(row=>row[0])
 export const monthLength=m=>m===1||m===7?32:33
 export const hasFeast=m=>festivals.some(f=>f.before===m)
 export const validDay=n=>Number.isInteger(n)&&n>=MIN_DAY&&n<=MAX_DAY
@@ -35,7 +36,7 @@ export function formatDay(n){
   const date=fromDay(n)
   if(!date)return ''
   const {day,month,year,festival}=date
-  return (day?day+' '+monthNames[month-1]:festivals[festival].name)+' '+year+' KI'
+  return (day?day+' '+datedMonths[month-1]:festivalNames[festival])+' '+year+' KI'
 }
 
 export function parseDates(entry){

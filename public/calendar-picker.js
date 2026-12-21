@@ -1,6 +1,6 @@
 import { dialog, esc } from './common.js'
 import { festivals } from './dates.js'
-import { fromDay, monthLength, monthNames, toDay } from './calendar-ki.js'
+import { fromDay, monthLength, monthNames, oldMonthNames, festivalNames, toDay } from './calendar-ki.js'
 
 const option = (value, label, selected) =>
   `<option value="${value}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`
@@ -10,7 +10,7 @@ function dayOptions(month, day) {
   const length = monthLength(month)
   const selected = Math.min(length, Math.max(feast ? 0 : 1, day))
   const days = Array.from({ length }, (_, i) => option(i + 1, i + 1, selected))
-  if (feast) days.unshift(option(0, feast.name, selected))
+  if (feast) days.unshift(option(0, festivalNames[festivals.indexOf(feast)]+' ('+feast.name+')', selected))
   return days.join('')
 }
 
@@ -18,7 +18,7 @@ export function dateFields(initial) {
   const { year, month, day } = fromDay(initial) ?? fromDay(toDay(2512, 1, 1))
   return `<div class="ki-fields">
     <label>Rok KI<input type="number" inputmode="numeric" name="year" min="1" max="9999" step="1" value="${year}" required></label>
-    <label>Miesiąc<select name="month" required>${monthNames.map((name, i) => option(i + 1, name, month)).join('')}</select></label>
+    <label>Miesiąc<select name="month" required>${monthNames.map((name, i) => option(i + 1, name+' ('+oldMonthNames[i]+')', month)).join('')}</select></label>
     <label>Dzień<select name="day" required>${dayOptions(month, day)}</select></label>
     <small>Świąt szukaj na początku listy dni następnego miesiąca.</small>
   </div>`

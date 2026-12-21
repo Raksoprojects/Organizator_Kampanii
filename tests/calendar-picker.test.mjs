@@ -17,7 +17,7 @@ test('pola KI obsługują wszystkie dni roku, święta i zmianę długości mies
     month.dispatchEvent(new window.Event('change'))
   }
   assert.equal(read(), 400)
-  assert.equal(day.selectedOptions[0].textContent, 'Hexentag')
+  assert.equal(day.selectedOptions[0].textContent, 'Dzień Wiedźm (Hexentag)')
   assert.equal(month.options.length, 12)
   changeMonth(2)
   assert.equal(day.value, '1')
@@ -76,7 +76,7 @@ test('edytor zachowuje opis czasu do potwierdzenia i proponuje datę pola, kalen
     return document.querySelector('.ki-picker[open] form')
   }
   const picker = open()
-  assert.equal(picker.elements.day.selectedOptions[0].textContent, 'Mitterfrühl')
+  assert.equal(picker.elements.day.selectedOptions[0].textContent, 'Rozkwitanie (Mitterfrühl)')
   picker.querySelector('[data-cancel]').click()
   assert.equal(date.value, 'Po bitwie')
   assert.deepEqual(events, [])
@@ -91,7 +91,7 @@ test('edytor zachowuje opis czasu do potwierdzenia i proponuje datę pola, kalen
   assert.equal(choice.elements.day.value, '12')
   choice.elements.day.value = 0
   choice.querySelector('[type=submit]').click()
-  assert.equal(date.value, 'Geheimnistag 2519 KI')
+  assert.equal(date.value, 'Dzień Tajemnicy 2519 KI')
   assert.deepEqual(events, ['input', 'change'])
   for (const original of ['ok. 3–5 Nachexen 2512 KI','Hexentag 2512 KI, 19:45','3 Nachexen 2512 KI 19:45']) {
     date.value = original

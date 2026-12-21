@@ -35,7 +35,11 @@ export const months=[
   ['Ulriczeit','Czasu Ulryka','Ulryka','Ulryka Wilka'],
   ['Vorhexen','Przed Wiedźmami','Przed Czarami']
 ]
-const names=new Map(months.flatMap((list,i)=>list.map(label=>[fold(label),i+1])))
+// WFRP 2, Księga Zbawienia, s. 140–141. Mianownik w nagłówku, dopełniacz w dacie.
+export const polishMonths=['Powiedźmie','Zmiana Roku','Czas Orki','Czas Sigmara','Czas Lata','Przed Tajemnicą','Po Tajemnicy','Czas Zbiorów','Czas Warzenia','Czas Mrozów','Czas Ulryka','Przedwiedźmie']
+export const datedMonths=['Powiedźmia','Zmiany Roku','Czasu Orki','Czasu Sigmara','Czasu Lata','Przed Tajemnicą','Po Tajemnicy','Czasu Zbiorów','Czasu Warzenia','Czasu Mrozów','Czasu Ulryka','Przedwiedźmia']
+export const polishFeasts=['Dzień Wiedźm','Rozkwitanie','Dzień Słońca','Dzień Tajemnicy','Przekwitanie','Uśpienie']
+const names=new Map(months.flatMap((list,i)=>[...list,polishMonths[i],datedMonths[i]].map(label=>[fold(label),i+1])))
 const pad=n=>String(n).padStart(2,'0')
 export const festivals=[
   {name:'Hexentag',before:1},
@@ -53,7 +57,7 @@ const festivalAliases={
   Mittherbst:['Mitterbst','Mitterherbst','Równonoc Jesienna','Jesienna Równonoc'],
   Mondstille:['Monstille','Przesilenie Zimowe','Zimowe Przesilenie']
 }
-const festivalNames=new Map(festivals.flatMap(({name},i)=>[name,...festivalAliases[name]].map(label=>[fold(label),i])))
+const festivalNames=new Map(festivals.flatMap(({name},i)=>[name,polishFeasts[i],...festivalAliases[name]].map(label=>[fold(label),i])))
 // Dzień 34 służy wyłącznie do sortowania świąt po ostatnim dniu miesiąca.
 const festivalDays=festivals.map(({before})=>before===1?'00-01':pad(before-1)+'-34')
 export function festivalIndex(key){

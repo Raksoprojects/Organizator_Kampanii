@@ -7,8 +7,8 @@ import { calendarIndex } from '../public/calendar-model.js'
 
 test('każdy z 400 dni roku ma własną datę KI, również w latach 1 i 9999', () => {
   const feasts = new Map([
-    [1, 'Hexentag'], [67, 'Mitterfrühl'], [167, 'Sonnstill'],
-    [201, 'Geheimnistag'], [267, 'Mittherbst'], [367, 'Mondstille']
+    [1, 'Dzień Wiedźm'], [67, 'Rozkwitanie'], [167, 'Dzień Słońca'],
+    [201, 'Dzień Tajemnicy'], [267, 'Przekwitanie'], [367, 'Uśpienie']
   ])
   for (const year of [1, 2512, 9999]) {
     const counts = Array(12).fill(0)
@@ -36,8 +36,8 @@ test('każdy z 400 dni roku ma własną datę KI, również w latach 1 i 9999', 
 test('granice kalendarza i długości miesięcy wykluczają nieistniejące dni', () => {
   assert.equal(MIN_DAY, 400)
   assert.equal(MAX_DAY, 3_999_999)
-  assert.equal(formatDay(MIN_DAY), 'Hexentag 1 KI')
-  assert.equal(formatDay(MAX_DAY), '33 Vorhexen 9999 KI')
+  assert.equal(formatDay(MIN_DAY), 'Dzień Wiedźm 1 KI')
+  assert.equal(formatDay(MAX_DAY), '33 Przedwiedźmia 9999 KI')
   for (const n of [MIN_DAY - 1, MAX_DAY + 1, 400.5, '400']) {
     assert.equal(fromDay(n), null)
     assert.equal(formatDay(n), '')
@@ -80,7 +80,7 @@ test('cykl księżyca trwa 25 dni, a podwójna pełnia wypada dwa razy w roku', 
   }
   assert.equal(moon(first).label, 'Pełnia')
   assert.equal(moon(first + 12).label, 'Nów')
-  assert.deepEqual(doubles, ['Hexentag 2512 KI', 'Geheimnistag 2512 KI'])
+  assert.deepEqual(doubles, ['Dzień Wiedźm 2512 KI', 'Dzień Tajemnicy 2512 KI'])
 })
 
 test('zakres obejmuje oba końce i wszystkie dni pomiędzy nimi', () => {
