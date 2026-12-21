@@ -1,0 +1,19 @@
+.ki-reminder-form .ki-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ki-reminder-form .ki-repeat label { flex: 2 1 11rem; min-width: 0; }
+.ki-reminder-form .ki-repeat label:last-child { flex: 1 1 8rem; }
+.ki-reminder-form :is(input, select, textarea) { font-size: .91rem; }
+.ki-reminder-form .error { overflow-wrap: anywhere; }
+.ki-reminder-form .row.end { flex-wrap: wrap; margin-top: 2px; }
+.ki-reminder-form [data-remove-reminder] { margin-right: auto; }
+@media (max-width: 785px) {
+  .ki-reminder-form :is(input, select, textarea) { font-size: 1rem; }
+  .ki-reminder-form button { min-height: 44px; }
+}
+@media (max-width: 400px) {
+  .ki-reminder-form .row.end { gap: 6px; }
+  .ki-reminder-form .row.end button { padding-inline: 9px; }
+}

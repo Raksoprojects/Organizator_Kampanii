@@ -7,8 +7,10 @@ import {application} from '../server/app.mjs'
 import {createStore} from '../server/store.mjs'
 import {createAuth} from '../server/auth.mjs'
 import {createBoards} from '../server/boards.mjs'
+import {createCalendar} from '../server/calendar.mjs'
 import {exampleEntries} from './example.mjs'
 import {exampleBoard} from './example-board.mjs'
+import {exampleCalendar} from './example-calendar.mjs'
 
 const db=new DatabaseSync(':memory:')
 const store=createStore(db)
@@ -18,6 +20,7 @@ const gm=auth.setup('Mistrz Gry',password)
 const active=auth.login(gm.login,password)
 store.importVault('graufeld','Dzwony nad Graufeld',exampleEntries())
 createBoards(db,store).write('graufeld',{rev:0,op:'save',state:exampleBoard()})
+createCalendar(db,store).write('graufeld',exampleCalendar())
 const handle=application(db,'.tmp/demo')
 const server=createServer((req,res)=>{
   // Dane demo są dostępne tylko na pętli zwrotnej. Żadnych zmian sesji właściwej aplikacji.
@@ -25,7 +28,7 @@ const server=createServer((req,res)=>{
     res.writeHead(403).end()
     return
   }
-  if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/boards','/api/screen','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
+  if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/boards','/api/calendar','/api/screen','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
     res.writeHead(403).end()
     return
   }

@@ -1,0 +1,19 @@
+.ki-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.ki-fields label { min-width: 0; flex: 1 1 9rem; }
+.ki-fields label:first-child { flex: .7 1 6rem; }
+.ki-fields label:has([name=day]) { flex-basis: 10rem; }
+.ki-fields :is(input, select) { width: 100%; min-height: 44px; font-size: .91rem; }
+.ki-fields small { flex: 1 1 100%; font-size: .79rem; }
+.ki-picker .error { margin-top: 12px; }
+.ki-picker .row.end { flex-wrap: wrap; }
+.ke-world-date { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.ke-world-date button { color: var(--gold); width: 44px; height: 44px; }
+@media (max-width: 785px) {
+  .ki-fields :is(input, select) { font-size: 1rem; }
+  .ki-picker button { min-height: 44px; }
+}

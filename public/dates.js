@@ -18,7 +18,7 @@ export function chapterOf(e){
   return value?Math.max(0,Number(value)||numerals.indexOf(value)):0
 }
 export const chapterName=n=>n?'Rozdział '+(numerals[n]||n):'Bez rozdziału'
-export const approximate=e=>!!e.estimated||/^(ok\.?|około|przed|po|pomiędzy|między|~|circa)(?:\s|$)/i.test(e.date?.trim()||'')
+export const approximate=e=>!!e.estimated||/^(?:~|ok\.|(?:okolo|ok|circa)(?=\s|\d|$)|(?:przed|po|pomiedzy|miedzy)(?=\s|$))/.test(fold(e.date).trim())
 const yearKey=y=>y<0?'!'+String(99999+y).padStart(5,'0'):String(y).padStart(5,'0')
 // Przy braku daty można wskazać rok porządkowy. Nie wyliczamy go z samego rozdziału.
 export const months=[
@@ -63,12 +63,16 @@ function key(y,m,d,time=''){
   if (y<1||m>12||d>33||m<1||d<1)return ''
   return String(y).padStart(5,'0')+'-'+pad(+m)+'-'+pad(+d)+' '+(time||'00:00')
 }
-export function dateKey(entry){
-  let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:ok\.?|okolo|~|circa)\s*/,'').replace(/^−/,'-')
+export function normalizedDate(entry){
+  let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:okolo|ok\.?|~|circa)\s*/,'').replace(/^−/,'-')
   // „Hexentag 2523 KI, 19:00” zawiera godzinę, którą trzeba zachować przed usunięciem komentarza.
   s=s.replace(/^([a-z ]+ \d{1,4}) (?:ki|ik)\.?(?=,? \d{2}:\d{2}$)/,'$1')
   // Komentarze MG przed lub po pełnej dacie nie zmieniają jej kolejności.
   s=s.replace(/\s+(ki|ik)\s*[,·].*$/,' $1').replace(/^.*?,\s*(?=\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\.? [a-z]+.* \d{1,4}(?: ki| ik)?$)/,'')
+  return s
+}
+export function dateKey(entry){
+  let s=normalizedDate(entry)
   const ancient=s.match(/^(\d{1,5}) (?:przed|p\.?) (?:ki|ik)\.?$/)
   if(ancient)return yearKey(-Number(ancient[1]))+'-00-00 00:00'
   s=s.replace(/\s+(ki|ik)\.?$/,'')
