@@ -1,6 +1,8 @@
 import { categories, esc, icon, dialog, icons, toast, confirmAction } from './common.js'
 import { fold } from './links.js'
 import { confirmed,chapterOf } from './dates.js'
+import { formatDay, parseDates, toDay, validDay } from './calendar-ki.js'
+import { datePicker } from './calendar-picker.js'
 
 const statuses = {
   wątek: ['aktywny', 'wstrzymany', 'zamknięty'],
@@ -139,7 +141,11 @@ function markup(scope, e, templates) {
             <div class="row">${statuses.wydarzenie.map(s => `<button type="button" data-status="${s}">${s}</button>`).join('')}</div>
             <small>Tylko wydarzenia rozegrane i potwierdzone są faktami. Pozostałe trafiają do propozycji.</small>
           </div>
-          <label>Data w świecie<input name="date" placeholder="Data lub opis czasu"></label>
+          <div class="ke-world-date">
+            <label>Data w świecie<input name="date" placeholder="Data lub opis czasu"></label>
+            <button type="button" data-pick-date aria-label="Wybierz dzień z kalendarza KI"
+              title="Wybierz dzień z kalendarza KI" aria-haspopup="dialog">${icon('calendar-days')}</button>
+          </div>
           <div class="ke-placement stack" hidden>
             <label>Pozycja na osi<select name="placement">
               <option value="date">Według daty lub rozdziału</option>
@@ -466,6 +472,30 @@ export function editor(e, ctx) {
   refreshKind()
   field('kind').onchange = refreshKind
   field('status').oninput = () => { automatic = false; placement.refresh() }
+
+  form.querySelector('[data-pick-date]').onclick = () => {
+    const date = field('date')
+    const original = parseDates({ date: date.value })
+    let start = original?.start
+    if (start == null && validDay(ctx.calendarDay)) start = ctx.calendarDay
+    if (start == null) {
+      const latest = entries.filter(item => item.kind === 'sesja' && confirmed(item))
+        .sort((a, b) => (b.order || 0) - (a.order || 0))[0]
+      start = parseDates(latest)?.end ?? toDay(2512, 1, 1)
+    }
+    const picker = datePicker(start, n => {
+      if (original?.start === n) return
+      date.value = formatDay(n)
+      date.dispatchEvent(new window.Event('input', { bubbles: true }))
+      date.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+    if (date.value && date.value !== formatDay(original?.start)) {
+      const notice = document.createElement('p')
+      notice.className = 'muted'
+      notice.textContent = 'Wybór innego dnia zastąpi cały zapis daty „' + date.value + '”.'
+      picker.querySelector('.ki-fields').after(notice)
+    }
+  }
 
   const chips = form.querySelector('.ke-chips')
   function showRelated() {

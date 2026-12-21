@@ -65,8 +65,8 @@ function key(y,m,d,time=''){
 }
 export function normalizedDate(entry){
   let s=fold(entry?.date).trim().replace(/\s+/g,' ').replace(/\s*\([^()]*\)\s*$/,'').replace(/^(?:okolo|ok\.?|~|circa)\s*/,'').replace(/^−/,'-')
-  // „Hexentag 2523 KI, 19:00” zawiera godzinę, którą trzeba zachować przed usunięciem komentarza.
-  s=s.replace(/^([a-z ]+ \d{1,4}) (?:ki|ik)\.?(?=,? \d{2}:\d{2}$)/,'$1')
+  // Zachowaj godzinę podaną po KI, zanim usuniemy komentarz.
+  s=s.replace(/ (?:ki|ik)\.?(?=,? \d{2}:\d{2}$)/,'')
   // Komentarze MG przed lub po pełnej dacie nie zmieniają jej kolejności.
   s=s.replace(/\s+(ki|ik)\s*[,·].*$/,' $1').replace(/^.*?,\s*(?=\d{1,2}(?:\s*[-–—]\s*\d{1,2})?\.? [a-z]+.* \d{1,4}(?: ki| ik)?$)/,'')
   return s

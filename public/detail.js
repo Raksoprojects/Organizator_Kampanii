@@ -1,7 +1,8 @@
 import { categories, dialog, excerpt, clean } from './common.js'
 import { fold } from './links.js'
 import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
-import { approximate, chapterName, chapterOf, confirmed, timelineGroup } from './dates.js'
+import { approximate, chapterName, chapterOf, confirmed, isOpen, timelineGroup } from './dates.js'
+import { parseDates } from './calendar-ki.js'
 import { transferEvents } from './transfer.js'
 import { attachCards, isMaterial } from './screen-plan.js'
 import { attachBoard } from './board-attach.js'
@@ -527,6 +528,7 @@ export function showEntry(el, e, ctx) {
   const secret = e.kind === 'sekret'
   const realDate = field(e, 'data_realna')
   const date = dateLabel(e)
+  const range = ['sesja', 'wydarzenie'].includes(e.kind) && (confirmed(e)||isOpen(e)) && parseDates(e)
   const button = (action, i, name, style = '') =>
     `<button data-action="${action}" class="${style}">${icon(i)}${name}</button>`
   const side = sidebar(e, ctx, reader)
@@ -559,6 +561,7 @@ export function showEntry(el, e, ctx) {
     <div class="ed-tools">
       ${button('edit', 'pencil', 'Edytuj', 'primary')}
       ${['sesja','wydarzenie'].includes(e.kind)&&timelineGroup(e) ? button('timeline','history','Pokaż na osi') : ''}
+      ${range ? button('calendar', 'calendar-days', 'Pokaż w kalendarzu') : ''}
       ${side.events&&e.kind!=='wydarzenie' ? button('linked-timeline','list-tree','Oś powiązanych wydarzeń') : ''}
       ${e.kind==='wydarzenie'&&!confirmed(e) ? button('outcome','book-plus','Zapisz osobny fakt') : ''}
       ${e.kind==='wydarzenie' ? button('transfer','arrow-right-left',confirmed(e)?'Cofnij do propozycji':'Przenieś do historii') : ''}
@@ -650,6 +653,7 @@ export function showEntry(el, e, ctx) {
       case 'atlas': return ctx.atlas(e)
       case 'edit': return ctx.edit(e)
       case 'timeline': return ctx.go('timeline',e.id)
+      case 'calendar': return ctx.go('calendar', String(range.start))
       case 'linked-timeline': return ctx.go('timeline','linked:'+e.id)
       case 'transfer': return transferEvents(ctx,[e])
       case 'outcome': return ctx.create('wydarzenie', {status:'potwierdzone', related:[e.id], fromProposal:e.title,chapter:chapterOf(e),lane:e.lane,era:e.era})

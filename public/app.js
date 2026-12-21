@@ -13,6 +13,7 @@ import {quickNote} from './quick.js'
 import {showEvidence} from './evidence.js'
 import {showScreen} from './screen.js'
 import {showBoards} from './boards.js'
+import {showCalendar} from './calendar.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -25,6 +26,7 @@ const nav=[
   ['screen','panels-top-left','Ekran MG'],
   ['threads','git-branch','Wątki'],
   ['timeline','history','Oś czasu'],
+  ['calendar','calendar-days','Kalendarz'],
   ['effects','footprints','Konsekwencje'],
   ['sessions','book-open','Sesje'],
   ['graph','network','Mapa powiązań'],
@@ -132,7 +134,7 @@ async function upload(file){
 }
 function edit(entry){
   const origin=scope
-  editor(entry,{scope,entries,index,upload,save:async patch=>{
+  editor(entry,{scope,entries,index,upload,calendarDay:screen?.selected?.(),save:async patch=>{
     if(scope!==origin)throw new Error('Zmieniła się kampania. Zapis został wstrzymany.')
     const key=await save(entry,patch)
     go('entry',key)
@@ -146,6 +148,11 @@ function context(){
   const originScope=scope,base=version,main=app.querySelector('#main')
   const active=()=>originScope===scope&&main?.isConnected
   return {api,icon,esc,dialog,toast,go,scope,title:current(),entries,trash,index,bodies,edit,create,upload,timelineMode,timelineFocus,base,active,
+    calendarRoute:n=>{
+      if(!active()||view!=='calendar')return
+      id=String(n)
+      history.replaceState(history.state,'','#'+route('calendar',id))
+    },
     screenSaved:async(dest,key)=>{
       if(active()&&await load(scope)&&active())go(dest,key,true)
     },
@@ -289,9 +296,9 @@ function draw(){
   app.innerHTML=`<aside class="sidebar">
    ${brand}<button class="campaign" data-do="campaign">${icon('book-marked')}<span>${esc(current())}</span>${icon('chevrons-up-down')}</button>
    <div class="nav-caption">Kampania</div>
-   <nav>${nav.slice(0,8).map(navButton).join('')}</nav>
+   <nav>${nav.slice(0,9).map(navButton).join('')}</nav>
    <div class="nav-caption">Archiwum</div>
-   <nav>${nav.slice(8).map(navButton).join('')}</nav>
+   <nav>${nav.slice(9).map(navButton).join('')}</nav>
    <footer class="identity row"><b>MG</b><div><strong>${esc(user.login)}</strong><small>Mistrz Gry</small></div>${demo?'':`<button class="bare" data-do="logout" title="Wyloguj" aria-label="Wyloguj">${icon('log-out')}</button>`}</footer>
    </aside><div class="scrim" data-do="menu"></div>
    <div class="workspace"><header class="topbar row"><button class="bare menu" aria-label="Menu" data-do="menu">${icon('menu')}</button>
@@ -306,6 +313,7 @@ function draw(){
   if(view==='home')dashboard(el,ctx)
   else if(view==='screen')screen=showScreen(el,ctx,id)
   else if(view==='boards')screen=showBoards(el,ctx,id)
+  else if(view==='calendar')screen=showCalendar(el,ctx,id)
   else if(view==='entry')showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){

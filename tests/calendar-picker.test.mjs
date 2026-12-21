@@ -93,6 +93,12 @@ test('edytor zachowuje opis czasu do potwierdzenia i proponuje datę pola, kalen
   choice.querySelector('[type=submit]').click()
   assert.equal(date.value, 'Geheimnistag 2519 KI')
   assert.deepEqual(events, ['input', 'change'])
+  for (const original of ['ok. 3–5 Nachexen 2512 KI','Hexentag 2512 KI, 19:45','3 Nachexen 2512 KI 19:45']) {
+    date.value = original
+    open().querySelector('[type=submit]').click()
+    assert.equal(date.value, original)
+  }
+  assert.deepEqual(events, ['input', 'change'])
   assert.ok(d.open)
   assert.equal(document.querySelector('.ki-picker[open]'), null)
 })

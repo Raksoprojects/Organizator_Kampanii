@@ -110,7 +110,7 @@ test('liczby w komentarzu MG nie tworzą ani nie zmieniają zakresu dat', () => 
 test('przybliżony zakres sesji zachowuje oba końce i nie ustawia daty kampanii', () => {
   const start = toDay(2514, 1, 3)
   const end = toDay(2514, 1, 5)
-  for (const prefix of ['około ', 'ok. ', 'ok.', '~ ', '~', 'circa ']) {
+  for (const prefix of ['około ', 'okolo ', 'ok. ', 'ok.', '~ ', '~', 'circa ']) {
     const date = prefix + '3–5 Nachexen 2514 KI'
     const entry = { kind: 'sesja', status: 'rozegrana', date }
     assert.deepEqual(parseDates(entry), { start, end, estimated: true }, date)

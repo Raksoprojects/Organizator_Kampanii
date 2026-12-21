@@ -77,7 +77,7 @@
 }
 .tl-preview button:hover { color: var(--gold); background: #ffffff06; }
 .tl-preview button:focus-visible { outline-offset: -3px; }
-.tl-preview .tl-bookmark {
+.tl-actions button {
   font-size: 13px;
   padding: 11px 18px;
   color: var(--muted);
@@ -194,7 +194,9 @@
   }
   .tl-preview.is-open:not([hidden]) { display:flex; flex-direction:column }
   .tl-preview > * { flex:none }
-  .tl-preview .tl-bookmark { order:-1; padding-inline:12px; border-top:0; border-bottom:1px solid var(--edge) }
+  .tl-actions { display:flex; order:-1; border-bottom:1px solid var(--edge) }
+  .tl-actions button { padding:8px 12px; min-height:42px; border-top:0; text-wrap:balance }
+  .tl-actions button + button { border-left:1px solid var(--edge) }
   .tl-open { padding: 12px; gap: 6px; }
   .tl-open strong { font-size: 1.35rem; }
 }

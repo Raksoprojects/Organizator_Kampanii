@@ -22,6 +22,12 @@ test('nazwy świąt i ich warianty wskazują ten sam dzień między miesiącami'
   }
 })
 
+test('godzina po KI pozostaje też przy zwykłym dniu oraz zakresie',()=>{
+  for(const date of ['3 Nachexen 2512 KI 19:45','3 Nachexen 2512 KI, 19:45','3–5 Nachexen 2512 KI, 19:45']){
+    assert.equal(dateKey({date}),'02512-01-03 19:45')
+  }
+})
+
 test('święta zachowują godzinę podaną przed lub po KI',()=>{
   for(const suffix of [' 19:45',' KI 19:45',' KI, 19:45',', 19:45 KI',' 19:45 IK.']){
     const key=dateKey({date:'NOC WIEDZM 2523'+suffix})

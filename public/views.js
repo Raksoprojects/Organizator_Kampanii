@@ -2,6 +2,7 @@ import { categories as cats,icon,esc,icons,byTitle,clean,excerpt as previewText 
 import {fold} from './links.js'
 import {panorama} from './panorama.js'
 import {dateKey,confirmed,isOpen,timelineGroup,chapterOf,chapterName,approximate,chronologyKeys} from './dates.js'
+import {parseDates} from './calendar-ki.js'
 import {transferEvents} from './transfer.js'
 import {overview} from './overview.js'
 import {planSession} from './planner.js'
@@ -211,7 +212,7 @@ function insertionMenu(ctx,events,anchor,position){
   }
   show()
 }
-function scenePreview(entry,index){
+function scenePreview(entry,index,range){
   const links=new Set(index?.links.get(entry.id))
   for(const key of index?.backlinks.get(entry.id)||[])links.add(key)
   const connected=[]
@@ -226,7 +227,10 @@ function scenePreview(entry,index){
     <strong>${esc(entry.title)}</strong>
     ${excerpt?`<span>${esc(excerpt.slice(0,240))}${excerpt.length>240?'…':''}</span>`:''}
     <b>Otwórz kartę ${icon('arrow-up-right')}</b></button>
-    <button class="tl-bookmark" data-bookmark>${icon('bookmark')}<span></span></button>
+    <div class="tl-actions">
+      <button class="tl-bookmark" data-bookmark>${icon('bookmark')}<span></span></button>
+      ${range?`<button data-calendar>${icon('calendar-days')}<span>Pokaż w kalendarzu</span></button>`:''}
+    </div>
     <div class="tl-related"><small>Powiązania · ${links.size}</small>
     ${connected.join('')||'<p class="muted">Brak powiązanych wpisów.</p>'}
     ${links.size>connected.length?`<button data-card="${esc(entry.id)}">Zobacz wszystkie powiązania</button>`:''}</div>`
@@ -477,7 +481,9 @@ export function timeline(el,ctx,linked){
     nav.querySelector('[data-step="1"]').disabled=i===entries.length-1
     nav.querySelector('small').textContent=`${i+1} / ${entries.length}`
     nav.querySelector('[data-jump] span').textContent=entries[i].title
-    preview.innerHTML=scenePreview(entries[i],ctx.index)
+    const range=(confirmed(entries[i])||isOpen(entries[i]))&&parseDates(entries[i])
+    preview.innerHTML=scenePreview(entries[i],ctx.index,range)
+    if(range)preview.querySelector('[data-calendar]').onclick=()=>ctx.go('calendar',String(range.start))
     showBookmark()
     preview.scrollTop=0
     window.lucide.createIcons({root:preview})
