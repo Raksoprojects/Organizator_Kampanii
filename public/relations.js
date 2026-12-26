@@ -92,7 +92,7 @@ export function showRelations(el,ctx,key=''){
       reveal=undefined
       if(graph.total>size)pager=`<div class="rel-pager">
         <button data-rel="prev" aria-label="Poprzednie kontakty" ${graph.start?'':'disabled'}>${icon('chevron-left')}</button>
-        <span aria-live="polite">Kontakty ${graph.start+1}–${graph.end} z ${graph.total}</span>
+        <span aria-live="polite">${graph.start+1===graph.end?'Kontakt '+graph.end:'Kontakty '+(graph.start+1)+'–'+graph.end} z ${graph.total}</span>
         <button data-rel="next" aria-label="Następne kontakty" ${graph.end<graph.total?'':'disabled'}>${icon('chevron-right')}</button></div>`
     }else graph=entry?neighborhood(focus,filtered,depth):{edges:[],ids:[]}
     const empty=!graph.edges.length

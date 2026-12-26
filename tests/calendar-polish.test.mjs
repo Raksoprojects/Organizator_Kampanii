@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 import { dateKey, festivalIndex } from '../public/dates.js'
-import { formatDay, fromDay, parseDates, toDay, weekdayNames, weekdays } from '../public/calendar-ki.js'
+import { calendarDateLabel, formatDay, fromDay, parseDates, toDay, weekdayNames, weekdays } from '../public/calendar-ki.js'
 import { bindDateFields, dateFields } from '../public/calendar-picker.js'
 
 // Księga Zbawienia, s. 140–141. Nazwa oryginalna, nagłówek, forma w dacie i starsze zapisy.
@@ -29,6 +29,17 @@ const feasts = [
   [9, 'Mittherbst', 'Przekwitanie', 'Równonoc Jesienna'],
   [12, 'Mondstille', 'Uśpienie', 'Przesilenie Zimowe']
 ]
+
+test('kalendarz tłumaczy daty z wcześniejszych kart i zachowuje zakres, czas oraz komentarze MG', () => {
+  for(const [name,,dated] of months)
+    assert.equal(calendarDateLabel(`ok. 3–4 ${name} 2523 KI, 19:45 (atak)`),`ok. 3–4 ${dated} 2523 KI, 19:45 (atak)`)
+  for(const [,name,polish] of feasts)
+    assert.equal(calendarDateLabel(`${name} 2512 KI`),`${polish} 2512 KI`)
+  assert.equal(calendarDateLabel('11 Nachexen 2512, po przybyciu Nachexen'), '11 Powiedźmia 2512, po przybyciu Nachexen')
+  assert.equal(calendarDateLabel('17 Czasu Zbiorów 2523 KI'), '17 Czasu Zbiorów 2523 KI')
+  assert.equal(calendarDateLabel('17 Erntzeit 2523 KI'), '17 Czasu Zbiorów 2523 KI')
+  assert.equal(calendarDateLabel(undefined), undefined)
+})
 
 test('data zawiera odmienioną nazwę miesiąca, a wszystkie warianty zachowują dzień i godzinę', () => {
   for (const [i, names] of months.entries()) {

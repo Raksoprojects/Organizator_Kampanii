@@ -1,7 +1,7 @@
 import {esc,icon,dialog,confirmAction} from './common.js'
 import {festivals} from './dates.js'
 import {fold} from './links.js'
-import {fromDay,toDay,formatDay,moon,monthNames,oldMonthNames,monthLength,weekdays,weekdayNames,festivalNames,validDay,hasFeast,MIN_DAY,MAX_DAY} from './calendar-ki.js'
+import {fromDay,toDay,formatDay,calendarDateLabel,moon,monthNames,oldMonthNames,monthLength,weekdays,weekdayNames,festivalNames,validDay,hasFeast,MIN_DAY,MAX_DAY} from './calendar-ki.js'
 import {groups,calendarIndex} from './calendar-model.js'
 import {calendarSession} from './calendar-session.js'
 import {occurrences,upcoming} from './calendar-reminders.js'
@@ -35,7 +35,8 @@ function rowTitle(row){
 function rowLabel(row){
   if(row.reminder)return caption(row.reminder)
   const {entry,group,estimated,happened}=row
-  return [group==='session'?(happened?'Rozegrana sesja':'Plan sesji'):titles[group],estimated?'ok.':null,entry.date].filter(Boolean).join(' · ')
+  const date=calendarDateLabel(entry.date)
+  return [group==='session'?(happened?'Rozegrana sesja':'Plan sesji'):titles[group],estimated&&!/^(?:ok\.?|około|~|circa)\s*/i.test(date)?'ok.':null,date].filter(Boolean).join(' · ')
 }
 function badge(group){
   return `<i class="ki-dot ki-${group}" aria-hidden="true"></i>`
@@ -236,7 +237,7 @@ export function showCalendar(el,ctx,id){
       <div class="ki-results"></div>${unplaced?'':btn('create','bell-plus','Nowe przypomnienie','primary')}`)
     d.classList.add('ki-dialog')
     const results=d.querySelector('.ki-results'),search=d.querySelector('input')
-    const rows=unplaced?index.unplaced.map(({entry:e})=>({id:e.id,title:e.title,sub:e.date||'Bez daty'})):
+    const rows=unplaced?index.unplaced.map(({entry:e})=>({id:e.id,title:e.title,sub:calendarDateLabel(e.date)||'Bez daty'})):
       [...state.reminders].sort((a,b)=>a.day-b.day).map(r=>({id:r.id,title:r.title,sub:formatDay(r.day)+' · '+caption(r)}))
     search.oninput=()=>{
       const matches=rows.filter(r=>fold(r.title+' '+r.sub).includes(fold(search.value)))

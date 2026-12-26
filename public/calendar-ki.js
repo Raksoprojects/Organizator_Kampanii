@@ -39,6 +39,16 @@ export function formatDay(n){
   return (day?day+' '+datedMonths[month-1]:festivalNames[festival])+' '+year+' KI'
 }
 
+// Zachowaj godziny, zakresy i dopiski z karty. Tłumacz tylko nazwę w zapisie daty.
+const legacyNames=new Map([
+  ...months.flatMap((list,i)=>list.map(name=>[name.toLowerCase(),datedMonths[i]])),
+  ...festivals.map((f,i)=>[f.name.toLowerCase(),festivalNames[i]])
+])
+const legacyDate=new RegExp('(?<![\\p{L}\\p{N}])('+[...legacyNames.keys()].sort((a,b)=>b.length-a.length).join('|')+')(?=\\s+\\d{1,4}(?!\\d))','giu')
+export function calendarDateLabel(value){
+  return value?.replace(legacyDate,(_,name)=>legacyNames.get(name.toLowerCase())??name)
+}
+
 export function parseDates(entry){
   // Brak numeru dnia, rok porządkowy i „przed dniem X” nie wyznaczają dnia.
   const value=entry?.date?.trim()
