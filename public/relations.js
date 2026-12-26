@@ -6,7 +6,7 @@ import {bindGestures,zoomAt} from './board-gestures.js'
 import {relationSession} from './relation-session.js'
 import {relationEditor} from './relation-editor.js'
 import {relationTypes,modes,isPerson} from './relation-types.js'
-import {diagram,legend,neighborhood,isAvailable,W,H} from './relation-map.js'
+import {diagram,legend,neighborhood,contactPage,peer,isAvailable,W,H} from './relation-map.js'
 import {compatible,inspect,chooseFocus,register} from './relation-list.js'
 import {showRelationPath} from './relation-route.js'
 
@@ -15,12 +15,21 @@ const control=(key,symbol,title)=>`<button data-rel="${key}" title="${title}" ar
 const hints={
   family:'Połącz dwie postacie jako rodzica i dziecko, rodzeństwo lub parę.',
   org:'Wskaż przywódcę, dodaj członka lub podporządkuj jedną frakcję drugiej.',
-  diplomacy:'Połącz frakcje sojuszem, handlem, rywalizacją lub wrogością.'
+  diplomacy:'Połącz frakcje sojuszem, handlem, rywalizacją lub wrogością.',
+  contacts:'Zapisz, kto komu pomógł, zlecił pracę, zawdzięcza ocalenie albo jest winien przysługę.'
 }
 
 export function showRelations(el,ctx,key=''){
   const [prefix,...parts]=key.split(':')
   let mode=Object.hasOwn(modes,prefix)?prefix:'family',focus=parts.join(':'),depth=Infinity
+  let filter='',page=0,pageKey='',reveal
+  function setMode(next){
+    if(mode===next)return
+    mode=next
+    depth=mode==='contacts'?1:Infinity
+    filter=''
+  }
+  if(mode==='contacts')depth=1
   let state,all,filtered,graph,layout,stage,observer,dragging,view,full=false
   const get=id=>ctx.index.byId.get(id)
   const find=s=>el.querySelector(s)
@@ -65,14 +74,27 @@ export function showRelations(el,ctx,key=''){
     all=state.edges.filter(e=>isAvailable(e,ctx.index.byId))
     if(change?.edge){
       const e=change.edge
-      mode=relationTypes[e.kind].mode
+      setMode(relationTypes[e.kind].mode)
+      if(filter!==e.kind)filter=''
       if(e.from!==focus&&e.to!==focus)focus=e.from
     }
-    filtered=all.filter(e=>relationTypes[e.kind].mode===mode)
+    filtered=all.filter(e=>relationTypes[e.kind].mode===mode&&(!filter||e.kind===filter))
     if(!compatible(mode,get(focus)))focus=filtered[0]?.from
     const entry=get(focus),n=state.edges.length+state.hidden.length
     const hasCards=ctx.entries.some(e=>compatible(mode,e))
-    graph=entry?neighborhood(focus,filtered,depth):{edges:[],ids:[]}
+    const key=JSON.stringify([mode,focus,filter,depth])
+    if(key!==pageKey){page=0;pageKey=key}
+    let pager=''
+    if(entry&&mode==='contacts'&&depth===1){
+      const size=window.matchMedia?.('(max-width: 720px)').matches?4:6
+      graph=contactPage(focus,filtered,ctx.index.byId,page,size,change?.edge?peer(change.edge,focus):reveal)
+      page=graph.page
+      reveal=undefined
+      if(graph.total>size)pager=`<div class="rel-pager">
+        <button data-rel="prev" aria-label="Poprzednie kontakty" ${graph.start?'':'disabled'}>${icon('chevron-left')}</button>
+        <span aria-live="polite">Kontakty ${graph.start+1}–${graph.end} z ${graph.total}</span>
+        <button data-rel="next" aria-label="Następne kontakty" ${graph.end<graph.total?'':'disabled'}>${icon('chevron-right')}</button></div>`
+    }else graph=entry?neighborhood(focus,filtered,depth):{edges:[],ids:[]}
     const empty=!graph.edges.length
     const create=`${mode!=='diplomacy'?'<button data-new="bn">'+icon('user-plus')+' Nowa postać</button>':''}${mode!=='family'?'<button data-new="frakcja">'+icon('flag')+' Nowa frakcja</button>':''}`
     el.innerHTML=`<div class="rel-view${full?' rel-wide':''}">
@@ -83,16 +105,19 @@ export function showRelations(el,ctx,key=''){
       <div class="rel-grid">
         <section class="rel-work panel">
           <div class="rel-tools">
-            ${button('pick','search',mode==='family'?'Znajdź postać':mode==='org'?'Wybierz kartę':'Znajdź frakcję')}
+            ${button('pick','search',mode==='family'?'Znajdź postać':mode==='diplomacy'?'Znajdź frakcję':'Wybierz kartę')}
             <select aria-label="Zasięg relacji">${[[Infinity,'Cała sieć'],[1,'Bezpośrednie'],[2,'Do 2 kroków'],[3,'Do 3 kroków']].map(([value,label])=>`<option value="${value}" ${value===depth?'selected':''}>${label}</option>`).join('')}</select>
             ${control('full',full?'minimize':'maximize',full?'Zamknij pełny ekran':'Pełny ekran')}
           </div>
-          ${empty?`<div class="rel-blank">${icon(modes[mode].icon)}<h2>${entry?esc(entry.title):modes[mode].label}</h2><p>${hints[mode]}</p>
+          ${mode==='contacts'?`<label class="rel-filter">Rodzaj kontaktu<select aria-label="Rodzaj kontaktu"><option value="">Wszystkie</option>${Object.entries(relationTypes).filter(([,t])=>t.mode===mode).map(([k,t])=>`<option value="${k}" ${filter===k?'selected':''}>${t.title}</option>`).join('')}</select></label>`:''}
+          ${pager}
+          ${empty?`<div class="rel-blank">${icon(modes[mode].icon)}<h2>${entry?esc(entry.title):modes[mode].label}</h2><p>${filter?'Ta karta nie ma kontaktów wybranego rodzaju.':hints[mode]}</p>
+            ${filter?button('reset','list-filter','Pokaż wszystkie rodzaje'):''}
             <div>${create}${entry?button('add','plus','Dodaj relację','primary'):hasCards?button('pick','search','Wybierz kartę','primary'):''}</div></div>`:
           `<div class="rel-stage" aria-label="${modes[mode].label}"><div class="rel-sheet"></div></div>
             <div class="rel-status"><span>${graph.clipped?'Najbliższe ':''}Karty · ${graph.ids.length}　Relacje · ${graph.edges.length}</span>
             <div class="rel-zoom">${control('minus','minus','Oddal')}<output></output>${control('plus','plus','Przybliż')}${control('fit','scan','Dopasuj widok')}</div></div>`}
-          <div class="rel-legend">${legend(mode)}</div>
+          <div class="rel-legend">${legend(mode,graph.edges)}</div>
         </section>
         <aside class="rel-inspect panel">${entry?'':`<h2>Pierwsze kroki</h2>
           <p>${hasCards?'Wybierz kartę z biblioteki lub dodaj nowy wpis.':'Utwórz karty, które chcesz połączyć.'}</p>
@@ -103,6 +128,7 @@ export function showRelations(el,ctx,key=''){
     </div>`
     route()
     find('.rel-tools select').onchange=ev=>{depth=Number(ev.target.value);render()}
+    if(mode==='contacts')find('.rel-filter select').onchange=ev=>{filter=ev.target.value;render()}
     if(entry)find('.rel-inspect').innerHTML=inspect(ctx,entry,mode,all)
     if(!empty){
       stage=find('.rel-stage')
@@ -148,15 +174,17 @@ export function showRelations(el,ctx,key=''){
     const {node,change,edge,cut,revert,rel}=data
     if(node){
       if(node===focus)return previewCard(node,ctx)
-      if(depth!==Infinity||graph.clipped){focus=node;return render()}
+      if(depth!==Infinity||graph.clipped){if(mode==='contacts'&&depth===1)reveal=focus;focus=node;return render()}
       return select(node)
     }
     if(data.mode||data.focus){
       const next=data.mode||(data.kind?relationTypes[data.kind].mode:mode)
-      if(next===mode&&layout?.points.has(data.focus)&&depth===Infinity&&!graph.clipped)return select(data.focus,true)
+      if(filter&&data.kind&&data.kind!==filter)filter=''
+      else if(next===mode&&layout?.points.has(data.focus)&&depth===Infinity&&!graph.clipped)return select(data.focus,true)
+      if(data.focus&&next==='contacts'&&data.kind&&depth===1)reveal=focus
       if(data.focus)focus=data.focus
       else if(next!==mode&&!all.some(e=>relationTypes[e.kind].mode===next&&[e.from,e.to].includes(focus)))focus=null
-      mode=next
+      setMode(next)
       return render()
     }
     if(change||edge||cut||revert){
@@ -166,8 +194,11 @@ export function showRelations(el,ctx,key=''){
       return changeVisibility(original,!!revert)
     }
     switch(rel){
-      case 'add':return edit(mode==='org'&&isPerson(get(focus))?{to:focus,kind:'member'}:{from:focus,kind:modes[mode].kind})
+      case 'add':return edit(mode==='org'&&isPerson(get(focus))?{to:focus,kind:'member'}:{from:focus,kind:filter||modes[mode].kind})
       case 'register':return register(ctx,state,dispatch)
+      case 'prev':page--;return render()
+      case 'next':page++;return render()
+      case 'reset':filter='';return render()
       case 'pick':return chooseFocus(ctx,mode,filtered,dispatch)
       case 'fit':return fit()
       case 'plus':case 'minus':return pan(zoomAt(view,rel==='plus'?1.25:.8,stage.clientWidth/2,stage.clientHeight/2))

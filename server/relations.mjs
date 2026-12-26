@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { fail } from './store.mjs'
+import { relationTypes, validEnd } from '../public/relation-types.js'
 
 const parents=['parent','adopt']
-const diplomacy=['ally','rival','enemy','trade']
-const symmetric=['partner','sibling',...diplomacy]
-const person=kind=>kind==='bn'||kind==='bg'
 
 function check(valid,message='Sprawdź dane relacji.'){
   if(!valid)fail(400,message)
@@ -17,14 +15,8 @@ function checkCards(store,scope,{from,to,kind}){
   check(key(from)!==key(to),'Wybierz dwie różne karty.')
   const a=store.entry(scope,from),b=store.entry(scope,to)
   check(a&&b&&!a.deleted&&!b.deleted,'Wybierz dostępne karty lub przywróć je z kosza.')
-  if(parents.includes(kind)||kind==='partner'||kind==='sibling'){
-    check(person(a.kind)&&person(b.kind),'Wybierz dwie postacie.')
-  }else if(kind==='member'||kind==='leader'){
-    check(a.kind==='frakcja'&&person(b.kind),'Wybierz frakcję i postać.')
-  }else{
-    check(kind==='branch'||diplomacy.includes(kind),'Nieznany rodzaj relacji.')
-    check(a.kind==='frakcja'&&b.kind==='frakcja','Wybierz dwie frakcje.')
-  }
+  check(typeof kind==='string'&&Object.hasOwn(relationTypes,kind),'Nieznany rodzaj relacji.')
+  check(validEnd(kind,'from',a)&&validEnd(kind,'to',b),'Rodzaje wybranych kart nie pasują do tej relacji.')
 }
 
 function checkGraph({id,from,to,kind},edges,campaign){
@@ -33,7 +25,7 @@ function checkGraph({id,from,to,kind},edges,campaign){
   for(const edge of edges){
     if(edge.id===id)continue
     if(edge.kind===kind&&((edge.from===from&&edge.to===to)||
-      (symmetric.includes(kind)&&edge.from===to&&edge.to===from))){
+      (relationTypes[kind].symmetric&&edge.from===to&&edge.to===from))){
       fail(400,'Taka relacja już istnieje'+where+'.')
     }
     if(family?parents.includes(edge.kind):kind==='branch'&&edge.kind==='branch'){

@@ -2,18 +2,19 @@
 const stepX = 176 + 32, stepY = 78 + 86
 const compare = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' }).compare
 
-function ellipse(ids) {
-  if (ids.length === 2) return ids.map((id, i) => ({ id, x: i * 320, y: 0 }))
+function ellipse(ids, center) {
+  if (!center && ids.length === 2) return ids.map((id, i) => ({ id, x: i * 320, y: 0 }))
   const points = ids.map((id, i) => {
     const angle = 2 * Math.PI * i / ids.length
     return { id, x: Math.sin(angle), y: -Math.cos(angle) }
   })
   // Sąsiednie karty muszą zmieścić się obok siebie przynajmniej w jednej osi.
-  let radius = 1.3
+  let radius = center ? 1.5 : 1.3
   for (const [i, p] of points.entries()) {
     const q = points.at(i - 1)
     radius = Math.max(radius, 1 / Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)))
   }
+  if (center) points.push({id:center,x:0,y:0})
   return points.map(({ id, x, y }) => ({
     id, x: Math.round((1 + x) * radius * stepX), y: Math.round((1 + y) * radius * 118),
   }))
@@ -79,12 +80,13 @@ export function relationLayout(mode, focusId, edges, byId) {
   if (ids.size === 1) return [{ id: focusId, x: 0, y: 0 }]
   const sorted = [...ids].sort((a, b) => compare(byId.get(a).title, byId.get(b).title) || a.localeCompare(b))
   if (mode === 'diplomacy') return ellipse([focusId, ...sorted.filter(id => id !== focusId)])
+  if (mode === 'contacts') return sorted.length===2 ? ellipse(sorted) : ellipse(sorted.filter(id=>id!==focusId),focusId)
 
   const nodes = sorted.map(id => ({ id, parents: [], children: [], peers: [], partners: [], level: 0, leader: false }))
   const index = new Map(nodes.map(node => [node.id, node]))
   for (const { from, to, kind } of edges) {
     const a = index.get(from), b = index.get(to)
-    if (kind === 'sibling' || kind === 'partner') {
+    if (kind === 'sibling' || kind === 'partner' || kind === 'kin') {
       a.peers.push(b)
       b.peers.push(a)
       if (kind === 'partner') {

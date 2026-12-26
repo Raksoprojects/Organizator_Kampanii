@@ -80,6 +80,21 @@ test('kilka relacji frakcji w obu kierunkach dostaje jeden wspólny podpis', asy
   assert.ok(nodes.slice(1).every(n => n.y > nodes[0].y))
 })
 
+test('przeciwne kontakty mają na wspólnej linii kierunki względem strzałki tablicy', async t => {
+  const entries = [card('Jan'), card('Ewa'), card('Cech', 'frakcja')]
+  const { submit } = await openDialog(t, entries, [
+    edge('debt', 'Jan', 'Ewa'), edge('mentor', 'Ewa', 'Jan'),
+    edge('contact', 'Jan', 'Cech'), edge('debt', 'Cech', 'Jan'), edge('debt', 'Jan', 'Cech'),
+    edge('contact', 'Ewa', 'Cech'), edge('work', 'Cech', 'Ewa')
+  ])
+  const { nodes: [jan, ewa, guild], edges } = await submit()
+  assert.deepEqual(edges.map(e => [e.from, e.to, e.label]), [
+    [jan.id, ewa.id, 'Dług → · Nauka ←'],
+    [guild.id, jan.id, 'Kontakt · Dług → · Dług ←'],
+    [guild.id, ewa.id, 'Kontakt · Zlecenie lub praca']
+  ])
+})
+
 test('wyłączenie strzałek pozostawia układ hierarchii na nowej tablicy', async t => {
   const entries = [card('Jan'), card('Filia', 'frakcja'), card('Zakon', 'frakcja')]
   const { arrows, submit } = await openDialog(t, entries, [

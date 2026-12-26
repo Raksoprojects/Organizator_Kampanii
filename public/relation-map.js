@@ -6,6 +6,20 @@ export const W=176,H=78
 export const isAvailable=(edge,byId)=>['from','to'].every(side=>validEnd(edge.kind,side,byId.get(edge[side])))
 export const peer=(edge,id)=>edge.to===id?edge.from:edge.to
 
+// Stronicujemy karty, żeby np. dług i uraza wobec tej samej osoby pozostały razem.
+export function contactPage(focus,edges,byId,page=0,size=6,reveal){
+  const direct=edges.filter(e=>e.from===focus||e.to===focus)
+  const neighbors=[...new Set(direct.map(e=>peer(e,focus)))]
+  const compare=new Intl.Collator('pl',{numeric:true,sensitivity:'base'}).compare
+  neighbors.sort((a,b)=>compare(byId.get(a).title,byId.get(b).title)||a.localeCompare(b))
+  const total=neighbors.length,selected=neighbors.indexOf(reveal)
+  if(selected!==-1)page=Math.floor(selected/size)
+  page=Math.max(0,Math.min(page,Math.ceil(total/size)-1))
+  const start=page*size,end=Math.min(start+size,total)
+  const ids=[focus,...neighbors.slice(start,end)]
+  return {ids,edges:direct.filter(e=>ids.includes(peer(e,focus))),page,total,start,end}
+}
+
 // Zaczynamy od najbliższych, aby nawet w rozległej sieci było widać otoczenie wybranej karty.
 export function neighborhood(focus,edges,depth=Infinity,limit=50){
   const adjacent=new Map()
@@ -37,11 +51,12 @@ const node=(e,current,x,y)=>`<button class="rel-node" data-node="${esc(e.id)}" s
 function wire(edge,points,byId,offset){
   const type=relationTypes[edge.kind]
   const a=points.get(edge.from),b=points.get(edge.to)
-  const shift=type.mode==='diplomacy'?0:offset/3
+  const radial=type.mode==='diplomacy'||type.mode==='contacts'
+  const shift=radial?0:offset/3
   const x=a.x+W/2+shift,y=a.y+H/2+shift,u=b.x+W/2+shift,v=b.y+H/2+shift
   const dx=u-x,dy=v-y
   let d
-  if(type.mode==='diplomacy'){
+  if(radial){
     const sign=(dx<0||(!dx&&dy<0))?-1:1
     const scale=offset*sign/(Math.hypot(dx,dy)||1)
     d=`M${x},${y} Q${(x+u)/2-dy*scale},${(y+v)/2+dx*scale} ${u},${v}`
@@ -62,7 +77,15 @@ function wire(edge,points,byId,offset){
 export function diagram(mode,focus,graph,byId,narrow=false){
   const nodes=relationLayout(mode,focus,graph.edges,byId)
   if(!nodes.length)nodes.push({id:focus,x:0,y:0})
-  if(narrow&&mode==='diplomacy'&&nodes.length<=4){
+  if(narrow&&mode==='contacts'&&nodes.length<=5){
+    // Na wąskim ekranie dwie kolumny kontaktów wokół wybranej karty.
+    const peers=nodes.filter(n=>n.id!==focus)
+    const center=nodes.find(n=>n.id===focus)
+    center.x=104
+    center.y=peers.length===1?0:147
+    const slots=[[],[[104,205]],[[104,0],[104,294]],[[104,0],[0,294],[208,294]],[[0,0],[208,0],[0,294],[208,294]]]
+    peers.forEach((p,i)=>{[p.x,p.y]=slots[peers.length][i]})
+  }else if(narrow&&mode==='diplomacy'&&nodes.length<=4){
     // Na telefonie wykorzystaj wysokość zamiast pomniejszać podpisy frakcji.
     const slots=[,,[[0,0],[0,205]],[[104,0],[208,182],[0,182]],[[104,0],[208,137],[104,274],[0,137]]]
     if(slots[nodes.length])nodes.forEach((p,i)=>{[p.x,p.y]=slots[nodes.length][i]})
@@ -75,14 +98,14 @@ export function diagram(mode,focus,graph,byId,narrow=false){
     const key=JSON.stringify([e.from,e.to].sort())
     const i=pairs.get(key)||0
     pairs.set(key,i+1)
-    return wire(e,points,byId,[0,56,-56,112][i]||0)
+    return wire(e,points,byId,Math.ceil(i/2)*(i%2?56:-56))
   })
   const html=`<svg class="rel-lines" width="${width}" height="${height}" aria-hidden="true">${wires.join('')}</svg>`+
     [...points].map(([id,{x,y}])=>node(byId.get(id),focus,x,y)).join('')
   return {html,width,height,points}
 }
 
-export function legend(mode){
-  return Object.values(relationTypes).filter(t=>t.mode===mode).map(t=>
+export function legend(mode,edges){
+  return Object.values(relationTypes).filter(t=>t.mode===mode&&(mode!=='contacts'||edges.some(e=>relationTypes[e.kind]===t))).map(t=>
     `<span><i style="border-color:${t.color};border-style:${t.dash?'dashed':'solid'}"></i>${t.title}</span>`).join('')
 }

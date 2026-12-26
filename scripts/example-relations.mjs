@@ -22,6 +22,12 @@ export function exampleRelations() {
     edge('ally', 'bractwo', 'warta', 'W zamian za ochronę przystani przewoźnicy wożą strażników za darmo.'),
     edge('rival', 'bractwo', 'kompania', 'Kupcy chcą przejąć prawo do poboru myta.'),
     edge('trade', 'kompania', 'lamacze', 'Za każdy nocny kurs pod murem kupcy płacą solą.'),
-    edge('enemy', 'lamacze', 'warta', 'Straż konfiskuje bosaki. Łamacze wycinają przeręble na trasie patroli.')
+    edge('enemy', 'lamacze', 'warta', 'Straż konfiskuje bosaki. Łamacze wycinają przeręble na trasie patroli.'),
+
+    edge('mentor', 'ida', 'elsa', 'Ida uczyła córkę czytać księgi myta. Pismo obu jest niemal identyczne.'),
+    edge('debt', 'elsa', 'berta', 'Za naprawę dzwonu Elsa obiecała babce pierwszy zarobek z wiosennego promu.'),
+    edge('aid', 'elsa', 'jost', 'W ostatnią noc przed zniknięciem Josta siostra zastąpiła go na wachcie.'),
+    edge('work', 'bractwo', 'elsa', 'Bractwo płaci Elsie za prowadzenie rachunków i wzywanie promu.'),
+    edge('clash', 'elsa', 'lorenz', 'Elsa chce otworzyć przejście pod murem. Lorenz odmawia wydania klucza.')
   ]
 }

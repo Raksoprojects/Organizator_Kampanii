@@ -22,15 +22,19 @@ function copyDiagram(state, entries, relations, arrows) {
   // Tablica rysuje jeden łuk na parę kart, więc kilka więzi dzieli podpis.
   const pairs = new Map()
   for (const { kind, from, to } of relations) {
-    const type = relationTypes[kind]
     const key = JSON.stringify([from, to].sort())
-    const pair = pairs.get(key) ?? { from, to, labels: new Set() }
-    if (!type.symmetric) Object.assign(pair, { from, to })
-    pair.labels.add(type.title)
-    pairs.set(key, pair)
+    if (!pairs.has(key)) pairs.set(key, [])
+    pairs.get(key).push({ from, to, type: relationTypes[kind] })
   }
   if (pairs.size > 500) throw Error('Tablica mieści 500 strzałek. Zmniejsz zasięg relacji lub wyłącz strzałki.')
-  for (const { from, to, labels } of pairs.values()) {
+  for (const pair of pairs.values()) {
+    const directed = pair.filter(edge => !edge.type.symmetric)
+    const { from, to } = directed[0] ?? pair[0]
+    const bothWays = directed.some(edge => edge.from !== from)
+    const labels = new Set(pair.map(edge => {
+      if (!bothWays || edge.type.symmetric) return edge.type.title
+      return edge.type.title + (edge.from === from ? ' →' : ' ←')
+    }))
     state.edges.push({ id: crypto.randomUUID(), from: cards.get(from).id, to: cards.get(to).id,
       label: [...labels].join(' · ').slice(0, 120) })
   }
