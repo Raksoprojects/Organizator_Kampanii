@@ -33,6 +33,13 @@ export function showRelations(el,ctx,key=''){
   let state,all,filtered,graph,layout,stage,observer,dragging,view,full=false
   const get=id=>ctx.index.byId.get(id)
   const find=s=>el.querySelector(s)
+  const phone=window.matchMedia?.('(max-width: 720px)')
+  function resizeContacts(){
+    if(!state||mode!=='contacts'||depth!==1||!graph?.total)return
+    // Po obrocie telefonu zachowaj na diagramie pierwszą kartę z oglądanej grupy.
+    reveal=graph.ids[1]
+    render()
+  }
   const session=relationSession(ctx,render,()=>!!dragging?.()||!!document.querySelector('dialog[open]'))
   const route=()=>ctx.relationRoute(mode+':'+(focus||''))
   const sync=()=>session.check().catch(error=>{
@@ -86,7 +93,7 @@ export function showRelations(el,ctx,key=''){
     if(key!==pageKey){page=0;pageKey=key}
     let pager=''
     if(entry&&mode==='contacts'&&depth===1){
-      const size=window.matchMedia?.('(max-width: 720px)').matches?4:6
+      const size=phone?.matches?4:6
       graph=contactPage(focus,filtered,ctx.index.byId,page,size,change?.edge?peer(change.edge,focus):reveal)
       page=graph.page
       reveal=undefined
@@ -217,10 +224,11 @@ export function showRelations(el,ctx,key=''){
     if(action&&el.contains(action))dispatch(action.dataset)
   }
   document.addEventListener('keydown',onKey)
+  phone?.addEventListener('change',resizeContacts)
   el.innerHTML='<p class="muted">Wczytuję relacje…</p>'
   sync()
   return {...session,dirty:()=>false,flush:()=>Promise.resolve(),
     refresh(next){Object.assign(ctx,next);if(state)render()},
-    stop(){observer?.disconnect();document.removeEventListener('keydown',onKey);session.stop()}
+    stop(){observer?.disconnect();phone?.removeEventListener('change',resizeContacts);document.removeEventListener('keydown',onKey);session.stop()}
   }
 }
