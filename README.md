@@ -2,7 +2,7 @@
 
 Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Rody i frakcje](#rody-i-frakcje) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Ustalenia MG](#ustalenia-mg) · [Rody i frakcje](#rody-i-frakcje) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
 ![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
@@ -70,6 +70,18 @@ Kliknij nazwę pod logo, by przełączyć kampanię, zmienić jej nazwę, zarchi
 
 Na **Pulpicie** sprawdzisz ostatnią sesję, aktywne wątki, przypięte materiały i decyzje do podjęcia. Przy wątku uzupełnij „Następny krok”, żeby widzieć go od razu na liście. Opcja „Zaplanuj sesję” otwiera wybór scen i materiałów. Usunięty wpis możesz przywrócić w **Koszu**.
 
+## Ustalenia MG
+
+Komu Elsa powierzy klucz do wieży? Uruchom `Demo.cmd` i otwórz [ustalenia w Graufeld](http://127.0.0.1:4312/#graufeld/decisions/). Wybierz **Odpowiedz** przy pytaniu P01. Zapisz odpowiedź przyciskiem **Zapisz** lub skrótem **Ctrl+S**. Licznik w spisie treści zmieni się z 1/2 na 2/2. Na telefonie rozwiń spis, aby przejść od razu do wybranego pytania.
+
+![Ustalenia MG w Graufeld. Otwarte pytanie o klucz i zapisana odpowiedź dotycząca nocnej wachty](docs/screenshots/ustalenia.jpg)
+
+- **Dodaj pytanie** nadaje kolejny numer. W kontekście warto podać sesję, źródło rozbieżności oraz to, co usłyszeli bohaterowie.
+- **Dodaj ustalenie** zapisuje rozstrzygnięcie, do którego chcesz wracać. Dokument widzi wyłącznie MG. Zapis nie zmienia automatycznie relacji, osi czasu ani wiedzy graczy.
+- **Edytuj Markdown** otwiera cały dokument. Każda kampania i wspólny świat mają własny plik `data/ustalenia/<identyfikator>.md`. Możesz go też edytować jako tekst UTF-8. Aby zachować przycisk odpowiedzi, zostaw nagłówek w formacie `### P01 · Klucz do wieży` i osobny wiersz `**Odpowiedź MG**`. Odpowiedź wpisz poniżej, przed następnym nagłówkiem.
+
+Otwarty widok sprawdza zmiany co 15 sekund, kiedy okno edycji jest zamknięte. Jeśli ktoś zapisał ten sam dokument na drugim urządzeniu, porównaj wersje i przenieś zmiany do nowszej. Przy zapisie przez aplikację poprzednia wersja trafia do `data/ustalenia/historia`. Zmiany w demonstracyjnym Graufeld pozostają w pamięci do restartu demo.
+
 ## Rody i frakcje
 
 Jak Elsa Krell jest związana z dowódczynią Nocnej Warty? Uruchom `Demo.cmd` i otwórz [drzewo Krellów](http://127.0.0.1:4312/#graufeld/relations/family%3Aelsa). Pod diagramem kliknij **Znajdź połączenie** i wybierz **Lotte Voss**. Zobaczysz najkrótszą drogę przez Bractwo Przewoźników i jego sojusz z Wartą. Kliknięcie dowolnej karty na tej drodze otwiera jej opis.
@@ -85,13 +97,18 @@ Jak Elsa Krell jest związana z dowódczynią Nocnej Warty? Uruchom `Demo.cmd` i
 
 | Widok | Co można zaznaczyć |
 | --- | --- |
-| Drzewo rodzinne | Rodzice, dzieci, adopcja, partnerstwo i rodzeństwo postaci graczy oraz BN |
+| Drzewo rodzinne | Rodzice, dzieci, adopcja, partnerstwo, rodzeństwo i dalsze pokrewieństwo |
 | Hierarchia | Podległe frakcje, ich przywódcy i członkowie |
 | [Dyplomacja w Graufeld](http://127.0.0.1:4312/#graufeld/relations/diplomacy%3Abractwo) | Sojusz, handel, rywalizacja i wrogość między frakcjami |
+| [Kontakty Elsy](http://127.0.0.1:4312/#graufeld/relations/contacts%3Aelsa) | Kontakt, nauka, patronat, opieka, służba, zlecenie lub praca, dług, ocalenie, pomoc, konflikt, napaść, uraza i objawienie |
 
 ![Dyplomacja w Graufeld. Kolory i wzory linii rozróżniają cztery rodzaje stosunków między frakcjami](docs/screenshots/dyplomacja.jpg)
 
-**Przy stole.** Przesuwaj tło palcem lub myszą. Przybliżaj gestem dwóch palców, kółkiem myszy albo przyciskami **+** i **−**. Wybierz **Bezpośrednie**, żeby skupić się na jednej osobie. Widok **Cała sieć** pokazuje do 50 najbliższych kart w wybranym trybie. W dużym rodzie zmień punkt początkowy przez **Znajdź postać**. Wyszukiwanie połączeń obejmuje całą sieć wszystkich trzech widoków.
+W zakładce **Kontakty** wybierz **Rodzaj kontaktu → Dług**. Na diagramie Elsy zostanie Berta. W panelu obok zobaczysz, że Berta jest wierzycielem. Rozwiń **Notatka MG**, żeby sprawdzić, co Elsa obiecała babce. Kliknij imię Berty, aby zobaczyć relację z jej strony.
+
+![Pięć kontaktów Elsy. Kolory rozróżniają naukę u Idy, zlecenie Bractwa, dług, pomoc i konflikt](docs/screenshots/kontakty.jpg)
+
+**Przy stole.** Przesuwaj tło palcem lub myszą. Przybliżaj gestem dwóch palców, kółkiem myszy albo przyciskami **+** i **−**. Wybierz **Bezpośrednie**, żeby skupić się na jednej osobie. W kontaktach strzałki nad diagramem przełączają grupy po sześć kart na komputerze lub cztery na telefonie. Kilka relacji z tą samą osobą zawsze zobaczysz razem. Widok **Cała sieć** pokazuje do 50 najbliższych kart w wybranym trybie. W dużym rodzie zmień punkt początkowy przez **Znajdź postać**. Wyszukiwanie połączeń obejmuje wszystkie cztery widoki, także karty spoza bieżącej grupy.
 
 **Przygotowanie sesji.** Kliknij **Na ekran MG**, aby zebrać widoczne karty w planie sesji. Przez **Na tablicę → Nowa tablica** skopiujesz układ z opcjonalnymi podpisami strzałek. Notatki o więziach pozostaną w rejestrze. Kopię możesz swobodnie przebudować. Do istniejącej tablicy trafią tylko brakujące karty.
 
@@ -142,14 +159,16 @@ Pulpit pozwala wrócić do planu najbliższej sesji. Akcja „Podsumuj sesję”
 
 ## Kalendarz imperialny
 
-Po uruchomieniu `Demo.cmd` otwórz [kalendarz Graufeld](http://127.0.0.1:4312/#graufeld/calendar/). Wybierz 11 Nachexen 2512 KI. W tym dniu zobaczysz rozegraną sesję, dwa potwierdzone wydarzenia i prywatną wskazówkę o kluczu do wieży. Sprawdź też 14, 22 i 30 Nachexen. Rozliczenie myta powtarza się co osiem dni.
+Po uruchomieniu `Demo.cmd` otwórz [kalendarz Graufeld](http://127.0.0.1:4312/#graufeld/calendar/). W miesiącu **Powiedźmie (Nachexen)** wybierz 11 Powiedźmia 2512 KI. W tym dniu zobaczysz rozegraną sesję, dwa potwierdzone wydarzenia i prywatną wskazówkę o kluczu do wieży. Sprawdź też 14, 22 i 30 Powiedźmia. Rozliczenie myta powtarza się co osiem dni.
 
-![Kalendarz Graufeld z fazami Mannslieba, wpisami na 11 Nachexen i prywatnym terminem MG](docs/screenshots/kalendarz.jpg)
+![Kalendarz Graufeld z fazami Mannslieba, wpisami na 11 Powiedźmia i prywatnym terminem MG](docs/screenshots/kalendarz.jpg)
+
+Nazwy 12 miesięcy, 8 dni tygodnia i 6 świąt pochodzą z polskiego wydania **WFRP 2. ed., „Księga Zbawienia”, s. 140–141**. Przy nazwach polskich widać mniejsze podpisy staroświatowe. Na telefonie nagłówki dni są skrócone. Dotknij wybranej daty, aby zobaczyć pełną nazwę dnia z odpowiednikiem w nawiasie. Kalendarz rozpoznaje też starsze zapisy na kartach i wyświetla je po polsku, zachowując tekst źródłowy.
 
 **Przeglądanie i prowadzenie czasu**
 
 - Kliknij **Wybierz dzień**, wpisz rok i wybierz miesiąc oraz dzień. Święta występują na początku listy dni następnego miesiąca. Kliknięcie daty pozwala przejrzeć wpisy bez przesuwania czasu gry.
-- **Ustaw dzień kampanii** zapisuje wybraną datę po potwierdzeniu. Dopóki jej nie ustawisz, widok zaczyna się od końca ostatniej rozegranej sesji z dokładną datą, następnie od ostatniego datowanego faktu, a przy braku obu od 1 Nachexen 2512 KI. Flaga nad kalendarzem przywraca ten widok lub prowadzi do zapisanej daty.
+- **Ustaw dzień kampanii** zapisuje wybraną datę po potwierdzeniu. Dopóki jej nie ustawisz, widok zaczyna się od końca ostatniej rozegranej sesji z dokładną datą, następnie od ostatniego datowanego faktu, a przy braku obu od 1 Powiedźmia 2512 KI. Flaga nad kalendarzem przywraca ten widok lub prowadzi do zapisanej daty.
 - **Następny dzień** przesuwa zapisaną datę o jeden dzień. Zmiana daty nie zatwierdza propozycji, nie kończy sesji i nie zmienia wiedzy graczy. Każda kampania i wspólny świat mają własną datę oraz osobne przypomnienia. Drugi otwarty kalendarz sprawdza aktualizacje co 15 sekund.
 - **Historia**, **Propozycje**, **Sesje** i **Przypomnienia** to niezależne filtry. Wybierz wpis, żeby przeczytać kartę, lub ikonę zegara obok tytułu, by przejść na oś czasu. Materiały z danego dnia możesz zebrać na tablicy fabuły albo na ekranie MG.
 
@@ -157,11 +176,11 @@ Po uruchomieniu `Demo.cmd` otwórz [kalendarz Graufeld](http://127.0.0.1:4312/#g
 
 **Wydarzenie czy przypomnienie?**
 
-Wybierz **Zaplanuj wydarzenie**, gdy chcesz rozpocząć nową kartę propozycji z datą. Na karcie wpisu możesz użyć przycisku obok „Data w świecie” albo wpisać własny opis. Zakres w obrębie miesiąca, np. `3–5 Nachexen 2512 KI`, pokazuje wpis we wszystkich trzech dniach. W **Bez dnia** znajdziesz aktywne i rozegrane wpisy z datą opisową, samym rokiem lub bez dokładnego dnia. Nie dostają wymyślonej daty.
+Wybierz **Zaplanuj wydarzenie**, gdy chcesz rozpocząć nową kartę propozycji z datą. Na karcie wpisu możesz użyć przycisku obok „Data w świecie” albo wpisać własny opis. Zakres w obrębie miesiąca, np. `3–5 Powiedźmia 2512 KI`, pokazuje wpis we wszystkich trzech dniach. W **Bez dnia** znajdziesz aktywne i rozegrane wpisy z datą opisową, samym rokiem lub bez dokładnego dnia. Nie dostają wymyślonej daty.
 
 Użyj **Przypomnienia** do pilnowania terminów MG, np. powrotu patrolu, końca leczenia lub rocznicy. Termin może wystąpić raz, co roku lub co 1–4000 dni. Dzwonek nad kalendarzem otwiera listę wszystkich przypomnień, w tym minionych. Edycja i usunięcie dotyczą całej serii. Przypomnienia są widoczne w aplikacji, bez powiadomień systemowych.
 
-**Rachuba czasu.** Rok ma 400 dni. Sześć świąt nie przesuwa ośmiodniowego tygodnia. Domyślnie 1 Nachexen 2512 KI wypada w Wellentag. W ustawieniach kalendarza możesz zmienić początek tygodnia dla własnej kampanii. Fazy Mannslieba są przybliżone w cyklu 25 dni. Z pełni Morrslieba zaznaczamy tylko dwie przewidywalne. Opisy zasad znajdziesz w [The Calendar Explained](https://www.godproductions.org/warhammer/calendarexplained.pdf), [omówieniu kalendarza imperialnego](https://whfb-de.lexicanum.com/wiki/Imperialer_Kalender) i [opisie obu księżyców](https://whfb.lexicanum.com/wiki/Mannslieb_%26_Morrslieb).
+**Rachuba czasu.** Rok ma 400 dni. Sześć świąt nie przesuwa ośmiodniowego tygodnia. Domyślnie 1 Powiedźmia 2512 KI wypada w Dzień Pracy (Wellentag). W ustawieniach kalendarza możesz zmienić początek tygodnia dla własnej kampanii. Fazy Mannslieba są przybliżone w cyklu 25 dni. Z pełni Morrslieba zaznaczamy tylko dwie przewidywalne. Opisy zasad znajdziesz w [The Calendar Explained](https://www.godproductions.org/warhammer/calendarexplained.pdf), [omówieniu kalendarza imperialnego](https://whfb-de.lexicanum.com/wiki/Imperialer_Kalender) i [opisie obu księżyców](https://whfb.lexicanum.com/wiki/Mannslieb_%26_Morrslieb).
 
 ## Ekran MG
 
@@ -212,7 +231,7 @@ Materiał jest kopią zwykłego tekstu. Serwer nie wysyła graczom oryginalnej k
 | Strona na komputerze nie odpowiada | Sprawdź komunikat w oknie serwera i otwórz właściwy port. Aplikacja używa `4310`, demo `4312`. |
 | Brakuje kodu QR | Tuż po starcie kliknij **Sprawdź ponownie**. Jeśli komputer połączył się z siecią dopiero po uruchomieniu Kronik, zrestartuj serwer. Demo i tryb `--local` działają tylko na komputerze. Zakończ tryb lokalny przez `Ctrl+C` i uruchom `Uruchom.cmd`. |
 | Telefon nie ładuje strony | Sprawdź domowe Wi-Fi, adres i port z bieżącego QR, wybudzenie komputera oraz izolację urządzeń w sieci gościnnej. Po zmianie adresu IP uruchom serwer ponownie i zeskanuj nowy kod. |
-| Zapora blokuje połączenie | Sprawdź, czy właściwy program Node.js ma dostęp w zaufanej sieci prywatnej. Zobacz [zalecenia Microsoft dotyczące Zapory systemu Windows](https://support.microsoft.com/pl-pl/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall). Nie wyłączaj zapory i nie przekierowuj portów na routerze. |
+| Zapora blokuje połączenie | Sprawdź regułę przychodzącą dla `node.exe` na właściwym interfejsie domowym. Ogranicz ją do profilu prywatnego, lokalnego adresu komputera, portu TCP `4311` i urządzeń z domowej podsieci. Po zmianie adresu IP sprawdź też zakres reguły. Zobacz [zalecenia Microsoft dotyczące Zapory systemu Windows](https://support.microsoft.com/pl-pl/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall). Pozostaw zaporę włączoną i nie przekierowuj portów na routerze. |
 | Zmienił się certyfikat | Po zmianie adresu IP lub odtworzeniu bazy serwer może wygenerować nowy certyfikat. Przed logowaniem ponownie sprawdź odcisk na komputerze. |
 | Na drugim urządzeniu widać poprzedni stan | Sprawdź konto i kampanię. Dokończ zapis i zamknij okno edycji. Przed odświeżeniem zachowaj własne niezapisane zmiany. |
 
@@ -234,9 +253,9 @@ Ponowne uruchomienie dodaje nowe ścieżki. Dopisz `--refresh` po ścieżce, aby
 
 ## Kopie i odtwarzanie
 
-Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite oraz katalog `files`. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
+Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` i, jeśli istnieje, katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
 
-Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite` i cały katalog `files`. Serwer utworzy nowy certyfikat przy uruchomieniu. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
+Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia`, jeśli jest w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
 
 ## Testy
 
