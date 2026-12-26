@@ -15,6 +15,7 @@ import {showScreen} from './screen.js'
 import {showBoards} from './boards.js'
 import {showCalendar} from './calendar.js'
 import {showRelations} from './relations.js'
+import {showDecisions} from './decisions.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -33,6 +34,7 @@ const nav=[
   ['graph','network','Mapa powiązań'],
   ['relations','contact-round','Rody i frakcje'],
   ['boards','waypoints','Tablice fabuły'],
+  ['decisions','notebook-tabs','Ustalenia MG'],
   ['library','library','Biblioteka'],
   ['pins','pin','Przypięte'],
   ['evidence','book-check','Przegląd MG'],
@@ -323,6 +325,7 @@ function draw(){
   else if(view==='boards')screen=showBoards(el,ctx,id)
   else if(view==='calendar')screen=showCalendar(el,ctx,id)
   else if(view==='relations')screen=showRelations(el,ctx,id)
+  else if(view==='decisions')screen=showDecisions(el,ctx)
   else if(view==='entry')screen=showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){

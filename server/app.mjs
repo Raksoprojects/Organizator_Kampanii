@@ -8,6 +8,7 @@ import { createScreens } from './screens.mjs'
 import { createBoards } from './boards.mjs'
 import { createCalendar } from './calendar.mjs'
 import { createRelations } from './relations.mjs'
+import { createDecisions } from './decisions.mjs'
 
 const vendors = {
   '/icons.js':'lucide/dist/umd/lucide.min.js',
@@ -33,12 +34,13 @@ async function payload(req){
   } catch {}
   fail(400,'Nieprawidłowe dane.')
 }
-export function application(db,folder,network=[]) {
+export function application(db,folder,network=[],{decisions}={}) {
   const store=createStore(db),auth=createAuth(db),attempts=new Map()
   const screens=createScreens(db,store)
   const boards=createBoards(db,store)
   const calendar=createCalendar(db,store)
   const relations=createRelations(db,store)
+  decisions??=createDecisions(folder,store)
   const cache=new Map()
   return async (req,res)=>{
     res.setHeader('Cache-Control','no-store')
@@ -105,6 +107,7 @@ export function application(db,folder,network=[]) {
         case '/api/boards':return json(url.searchParams.has('id')?boards.read(scope,url.searchParams.get('id')):boards.list(scope))
         case '/api/calendar':return json(calendar.read(scope))
         case '/api/relations':return json(relations.read(scope))
+        case '/api/decisions':return json(decisions.read(scope))
         case '/api/network':return json(network)
         case '/api/players':return json(auth.players(user))
         case '/api/version':return json({version:store.version()})
@@ -136,6 +139,7 @@ export function application(db,folder,network=[]) {
         case '/api/boards':return json(boards.write(scope,data))
         case '/api/calendar':return json(calendar.write(scope,data))
         case '/api/relations':return json(relations.write(scope,data))
+        case '/api/decisions':return json(decisions.write(scope,data))
         case '/api/image':return json(saveImage(folder,data.image))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
