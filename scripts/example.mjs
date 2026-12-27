@@ -1,5 +1,7 @@
+import { exampleAtlas } from './example-atlas.mjs'
+
 // Autorska kampania pokazowa. Każde wywołanie tworzy osobny zestaw kart.
-export function exampleEntries() {
+export function exampleEntries(folder) {
   const entries = []
   function add(id, kind, title, body, fields = {}) {
     entries.push({
@@ -200,5 +202,8 @@ Wie, co kryje [[Wieża przy brodzie]]. Może uchylić [[Zakaz przeprawy|zakaz pr
   add('trumny', 'sekret', 'Sześć kamiennych trumien', '## Tylko dla MG\n[[Otto Weiss]] sprzedał trumny jako balast. [[Bractwo Przewoźników]] przywiązało je do zatopionego dzwonu. Jeśli uwolnić choć jedną, dzwon rozbije lód pod pomostem.', {
     meta: { ujawniony: false }
   })
+  add('mapa-graufeld', 'mapa', 'Graufeld i okolice',
+    'Z rynku w [[Graufeld]] droga prowadzi przez bród do [[Czarny Młyn|Czarnego Młyna]]. Na zachodnim brzegu stoi [[Wieża przy brodzie]].\n\nPinezkami oznaczono miejsca i tropy. Dwa szlaki pokazują drogę do młyna i nocną przeprawę do zakola.',
+    { tags: ['przeprawa', 'pogranicze'], ...exampleAtlas(folder) })
   return entries
 }

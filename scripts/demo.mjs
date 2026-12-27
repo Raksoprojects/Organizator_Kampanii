@@ -23,7 +23,7 @@ export function createDemoServer(folder='.tmp/demo'){
   const password=randomUUID()
   const gm=auth.setup('Mistrz Gry',password)
   const active=auth.login(gm.login,password)
-  store.importVault('graufeld','Dzwony nad Graufeld',exampleEntries())
+  store.importVault('graufeld','Dzwony nad Graufeld',exampleEntries(folder))
   const rels=createRelations(db,store)
   for(const edge of exampleRelations()){
     rels.write('graufeld',{rev:rels.read('graufeld').rev,op:'save',edge})
