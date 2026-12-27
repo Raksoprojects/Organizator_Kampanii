@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { placementIndex,confirmed as fact } from '../public/dates.js'
+import { atlasSymbols,validMapPoint } from '../public/atlas-model.js'
 import { imagePattern } from './images.mjs'
 
 export const kinds = ['wątek','sesja','wydarzenie','konsekwencja','bn','bg','lokacja','frakcja','przedmiot','stworzenie','sekret','notatka','indeks','źródło','szablon','mapa']
@@ -30,10 +31,63 @@ function transition(e,intoHistory,session){
   }
   return {origin:null,patch}
 }
-function keepGalleryMarkers(entry) {
-  if(entry.markers?.length) {
+function imageFile(file){
+  if(typeof file!=='string'||!imagePattern.test(file))fail(400,'Nieprawidłowy plik obrazu.')
+  return file
+}
+function mapStyle(item){
+  const style={}
+  if(item.layer!==undefined)style.layer=str(item.layer,60)
+  if(item.note!==undefined)style.note=str(item.note,2000)
+  if(item.color!==undefined){
+    if(typeof item.color!=='string'||!/^#[0-9a-f]{6}$/i.test(item.color))fail(400,'Wybierz kolor w formacie #rrggbb.')
+    style.color=item.color
+  }
+  return style
+}
+function mapPoint(point){
+  if(!validMapPoint(point))fail(400,'Punkt poza mapą.')
+  return {x:point.x,y:point.y}
+}
+function mapMarker(marker){
+  const pin={...mapPoint(marker),label:str(marker.label,300),target:str(marker.target??''),file:imageFile(marker.file),...mapStyle(marker)}
+  if(marker.symbol!==undefined){
+    if(!atlasSymbols.includes(marker.symbol))fail(400,'Wybierz symbol pinezki.')
+    pin.symbol=marker.symbol
+  }
+  return pin
+}
+function mapRoutes(routes){
+  if(!Array.isArray(routes)||routes.length>100)fail(400,'Na karcie zmieści się 100 tras.')
+  const ids=new Set()
+  return routes.map(route=>{
+    const id=route?.id
+    if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||ids.has(id))fail(400,'Nieprawidłowy lub powtórzony identyfikator trasy.')
+    ids.add(id)
+    if(!Array.isArray(route.points)||route.points.length<2||route.points.length>200)fail(400,'Trasa powinna mieć od 2 do 200 punktów.')
+    const label=str(route.label,300)||fail(400,'Podaj nazwę trasy.')
+    return {file:imageFile(route.file),id,label,...mapStyle(route),points:route.points.map(mapPoint)}
+  })
+}
+function mapScales(scales){
+  if(!Array.isArray(scales)||scales.length>50)fail(400,'Na karcie zmieści się 50 skal.')
+  const files=new Set()
+  return scales.map(scale=>{
+    const file=imageFile(scale?.file)
+    if(files.has(file))fail(400,'Każda plansza może mieć tylko jedną skalę.')
+    files.add(file)
+    const unit=str(scale.unit,12)||fail(400,'Podaj jednostkę odległości.')
+    const perWidth=scale.perWidth
+    if(!Number.isFinite(perWidth)||perWidth<=0)fail(400,'Podaj dodatnią odległość dla szerokości planszy.')
+    return {file,unit,perWidth}
+  })
+}
+function keepGalleryData(entry) {
+  if(entry.markers?.length||entry.mapRoutes?.length||entry.mapScales?.length) {
     const files=new Set(entry.images?.map(image=>image.file))
-    entry.markers=entry.markers.filter(marker=>files.has(marker.file))
+    for(const field of ['markers','mapRoutes','mapScales']){
+      if(entry[field]?.length)entry[field]=entry[field].filter(item=>files.has(item.file))
+    }
   }
   return entry
 }
@@ -56,7 +110,7 @@ export function createStore(db) {
   const campaign=id=>id==='world'||get('SELECT id FROM campaigns WHERE id=? AND archived=0',id)||fail(404,'Kampania niedostępna.')
   const record=(scope,id)=>get('SELECT * FROM entries WHERE scope=? AND id=?',scope,id)
   // Starsze wpisy mogą mieć pinezki na obrazach usuniętych przed wprowadzeniem tej reguły.
-  const view=row=>row&&keepGalleryMarkers({...JSON.parse(row.contents),scope:row.scope,id:row.id,version:row.scope+'_'+row.rev,deleted:!!row.deleted,updated:row.updated})
+  const view=row=>row&&keepGalleryData({...JSON.parse(row.contents),scope:row.scope,id:row.id,version:row.scope+'_'+row.rev,deleted:!!row.deleted,updated:row.updated})
   const effective=(scope,id)=>record(scope,id)||record('world',id)
   function read(scope) {
     campaign(scope)
@@ -159,10 +213,7 @@ export function createStore(db) {
       }
       if(input.images!==undefined){
         if(!Array.isArray(input.images)||input.images.length>50)fail(400,'Na karcie zmieści się 50 obrazów.')
-        e.images=input.images.map(item=>{
-          if(!imagePattern.test(item?.file))fail(400,'Nieprawidłowy plik obrazu.')
-          return {file:item.file,caption:str(item.caption??'',1024)}
-        })
+        e.images=input.images.map(item=>({file:imageFile(item?.file),caption:str(item.caption??'',1024)}))
       }
       if(input.reveals!==undefined){
         if(!Array.isArray(input.reveals)||input.reveals.length>100)fail(400,'Na karcie zmieści się 100 sekretów.')
@@ -170,12 +221,11 @@ export function createStore(db) {
       }
       if(input.markers!==undefined){
         if(!Array.isArray(input.markers)||input.markers.length>1000)fail(400,'Zbyt wiele pinezek.')
-        e.markers=input.markers.map(m=>{
-          if(![m.x,m.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1))fail(400,'Pinezka poza mapą.')
-          return {x:m.x,y:m.y,label:str(m.label,300),target:str(m.target??''),file:str(m.file,100)}
-        })
+        e.markers=input.markers.map(mapMarker)
       }
-      keepGalleryMarkers(e)
+      if(input.mapRoutes!==undefined)e.mapRoutes=mapRoutes(input.mapRoutes)
+      if(input.mapScales!==undefined)e.mapScales=mapScales(input.mapScales)
+      keepGalleryData(e)
       if(input.pinned!==undefined) e.pinned=!!input.pinned
       for(const k of ['aliases','tags','related']) if(k in input) {
         if(!Array.isArray(input[k])) fail(400,'Nieprawidłowa lista.')
