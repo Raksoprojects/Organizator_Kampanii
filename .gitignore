@@ -1,4 +1,7 @@
 /data/
+# Prywatne ilustracje i mapy kampanii pozostają na komputerze MG.
+/assets/*
+!/assets/demo/
 /.tmp/
 /.cache/
 /node_modules/

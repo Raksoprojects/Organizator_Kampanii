@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { placementIndex,confirmed as fact } from '../public/dates.js'
-import { atlasSymbols,validMapPoint } from '../public/atlas-model.js'
+import { atlasSymbols,validMapPoint,validRegion } from '../public/atlas-model.js'
 import { imagePattern } from './images.mjs'
 
 export const kinds = ['wątek','sesja','wydarzenie','konsekwencja','bn','bg','lokacja','frakcja','przedmiot','stworzenie','sekret','notatka','indeks','źródło','szablon','mapa']
@@ -35,14 +35,15 @@ function imageFile(file){
   if(typeof file!=='string'||!imagePattern.test(file))fail(400,'Nieprawidłowy plik obrazu.')
   return file
 }
+function mapColor(value){
+  if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))fail(400,'Wybierz kolor w formacie #rrggbb.')
+  return value
+}
 function mapStyle(item){
   const style={}
   if(item.layer!==undefined)style.layer=str(item.layer,60)
   if(item.note!==undefined)style.note=str(item.note,2000)
-  if(item.color!==undefined){
-    if(typeof item.color!=='string'||!/^#[0-9a-f]{6}$/i.test(item.color))fail(400,'Wybierz kolor w formacie #rrggbb.')
-    style.color=item.color
-  }
+  if(item.color!==undefined)style.color=mapColor(item.color)
   return style
 }
 function mapPoint(point){
@@ -58,12 +59,22 @@ function mapMarker(marker){
   return pin
 }
 function mapRoutes(routes){
-  if(!Array.isArray(routes)||routes.length>100)fail(400,'Na karcie zmieści się 100 tras.')
+  if(!Array.isArray(routes)||routes.length>100)fail(400,'Na karcie zmieści się łącznie 100 tras i obszarów.')
   const ids=new Set()
   return routes.map(route=>{
     const id=route?.id
-    if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||ids.has(id))fail(400,'Nieprawidłowy lub powtórzony identyfikator trasy.')
+    if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||ids.has(id))fail(400,'Nieprawidłowy lub powtórzony identyfikator trasy lub obszaru.')
     ids.add(id)
+    if(route.kind==='region'){
+      if(!validRegion(route.points))fail(400,'Wskaż od 3 do 200 różnych punktów. Granice obszaru nie mogą się przecinać.')
+      const label=str(route.label,300)||fail(400,'Podaj nazwę obszaru.')
+      const opacity=route.opacity===undefined?25:route.opacity
+      if(!Number.isInteger(opacity)||opacity<5||opacity>80)fail(400,'Ustaw krycie obszaru od 5 do 80%.')
+      const region={file:imageFile(route.file),id,kind:'region',label,target:str(route.target??''),...mapStyle(route),opacity,points:route.points.map(mapPoint)}
+      if(route.fill!==undefined)region.fill=mapColor(route.fill)
+      return region
+    }
+    if(route.kind!==undefined)fail(400,'Nieznany rodzaj oznaczenia na mapie.')
     if(!Array.isArray(route.points)||route.points.length<2||route.points.length>200)fail(400,'Trasa powinna mieć od 2 do 200 punktów.')
     const label=str(route.label,300)||fail(400,'Podaj nazwę trasy.')
     return {file:imageFile(route.file),id,label,...mapStyle(route),points:route.points.map(mapPoint)}
