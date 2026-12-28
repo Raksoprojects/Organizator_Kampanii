@@ -3,7 +3,7 @@ import { join, extname, basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { createStore,fail } from './store.mjs'
 import { createAuth,plainFragment } from './auth.mjs'
-import { saveImage,imagePattern } from './images.mjs'
+import { saveImage,imagePattern,maxMapMiB } from './images.mjs'
 import { createScreens } from './screens.mjs'
 import { createBoards } from './boards.mjs'
 import { createCalendar } from './calendar.mjs'
@@ -19,13 +19,16 @@ for (const part of ['latin','latin-ext']) {
   vendors['/serif-'+part+'.woff2']='@fontsource/cormorant-garamond/files/cormorant-garamond-'+part+'-600-normal.woff2'
 }
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.pdf':'application/pdf','.jpg':'image/jpeg','.webp':'image/webp','.gif':'image/gif'}
-async function payload(req){
+// Kodowanie base64 zajmuje 4 znaki na 3 bajty. Zostaw miejsce na nagłówek obrazu i JSON.
+const imagePayloadLimit=4*Math.ceil(maxMapMiB*1024*1024/3)+1024
+async function payload(req,limit=12_000_000){
   if(req.headers['content-type']!=='application/json' || req.headers['x-kroniki']!=='1') fail(400,'Oczekiwano żądania aplikacji.')
+  if(Number(req.headers['content-length'])>limit) fail(413,'Za duże żądanie.')
   const chunks=[]
   let size=0
   for await (const chunk of req) {
     size+=chunk.length
-    if(size>12_000_000) fail(413,'Za duże żądanie.')
+    if(size>limit) fail(413,'Za duże żądanie.')
     chunks.push(chunk)
   }
   try {
@@ -72,7 +75,8 @@ export function application(db,folder,network=[],{decisions}={}) {
         if(/^\/[a-z0-9-]+\.(js|css|html|svg|png)$/.test(path)) return file('public'+path)
         fail(404,'Nie ma takiej strony.')
       }
-      const data=post?await payload(req):{}
+      const upload=post&&route==='/api/image'
+      const data=post&&!upload?await payload(req):{}
       const token=req.headers.cookie?.match(/(?:^|;\s*)kroniki=([a-zA-Z0-9_-]+)/)?.[1]
       const cookie=(t,age)=>res.setHeader('Set-Cookie','kroniki='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(encrypted?'; Secure':''))
       const user=auth.user(token)
@@ -95,6 +99,10 @@ export function application(db,folder,network=[],{decisions}={}) {
       if(!user) fail(401,'Zaloguj się ponownie.')
       if(!post&&route==='/api/shares') return json(auth.shares(user))
       if(user.role!=='gm') fail(403,'Tylko dla MG.')
+      if(upload){
+        const {image,map}=await payload(req,imagePayloadLimit)
+        return json(saveImage(folder,image,{map}))
+      }
       const scope=post?data.scope:url.searchParams.get('scope')
       if(!post) switch(route){
         case '/api/image':{
@@ -140,7 +148,6 @@ export function application(db,folder,network=[],{decisions}={}) {
         case '/api/calendar':return json(calendar.write(scope,data))
         case '/api/relations':return json(relations.write(scope,data))
         case '/api/decisions':return json(decisions.write(scope,data))
-        case '/api/image':return json(saveImage(folder,data.image))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
         case '/api/remove':return json(auth.removePlayer(user,data.id))

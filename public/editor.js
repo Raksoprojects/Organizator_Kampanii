@@ -107,7 +107,7 @@ function markup(scope, e, templates) {
               <input type="file" name="images" aria-label="Pliki ilustracji" multiple hidden
                 accept="image/jpeg,image/png,image/webp,image/gif">
               <button type="button" class="ke-drop">${icon('upload')} Wybierz pliki lub przeciągnij je tutaj</button>
-              <small>JPG, PNG, WebP lub GIF do 8 MiB na plik. Pierwsza ilustracja jest okładką.
+              <small>JPG, PNG, WebP lub GIF do <span data-image-limit></span> MiB na plik. Pierwsza ilustracja jest okładką.
                 Usunięcie z galerii zachowuje linki w treści.</small>
               <div role="status" data-progress></div>
               <div role="alert" data-upload-error></div>
@@ -275,17 +275,20 @@ function gallery(form, { images = [], markers = [], mapRoutes = [], mapScales = 
       if ([...rows.children].some(r => r !== row && r.dataset.file === item.file)) return remove()
       const onBoard = feature => feature.file === item.file
       const pins = markers.filter(onBoard).length
-      const routes = mapRoutes.filter(onBoard).length
+      const paths = mapRoutes.filter(onBoard)
+      const regions = paths.filter(path => path.kind === 'region').length
+      const routes = paths.length - regions
       const plural = new Intl.PluralRules('pl')
       const losses = [
         pins && pins + ' ' + {one: 'pinezkę', few: 'pinezki', many: 'pinezek'}[plural.select(pins)],
         routes && routes + ' ' + {one: 'trasę', few: 'trasy', many: 'tras'}[plural.select(routes)],
+        regions && regions + ' ' + {one: 'obszar', few: 'obszary', many: 'obszarów'}[plural.select(regions)],
         mapScales.some(onBoard) && 'skalę'
       ].filter(Boolean)
       if (!losses.length) return remove()
       const affected = new Intl.ListFormat('pl').format(losses)
       confirmAction('Usunąć planszę z atlasu?',
-        `Zapisując kartę, usuniesz też ${affected} z tej planszy.${pins ? ' Powiązane karty pozostaną w bazie.' : ''}`,
+        `Zapisując kartę, usuniesz też ${affected} z tej planszy.${pins || regions ? ' Powiązane karty pozostaną w bazie.' : ''}`,
         'Usuń ilustrację', remove)
     }
     rows.append(row)
@@ -311,8 +314,10 @@ function gallery(form, { images = [], markers = [], mapRoutes = [], mapScales = 
         try {
           const valid = file.type ? /^image\/(jpeg|png|webp|gif)$/i.test(file.type) : /\.(jpe?g|png|webp|gif)$/i.test(file.name)
           if (!valid) throw new Error('Wybierz JPG, PNG, WebP lub GIF.')
-          if (file.size > 8 * 1024 * 1024) throw new Error('Plik przekracza 8 MiB.')
-          const name = await upload(file)
+          const map = form.elements.kind.value === 'mapa'
+          const maxMiB = map ? 16 : 8
+          if (file.size > maxMiB * 1024 * 1024) throw new Error('Plik przekracza ' + maxMiB + ' MiB.')
+          const name = await upload(file, { map })
           if (dialog.open) append({ file: name })
         } catch (err) {
           errors.push(file.name + ' · ' + (err.message || 'Nie udało się dodać ilustracji.'))
@@ -473,6 +478,7 @@ export function editor(e, ctx) {
   let automatic = !e.id && !e.status
   function refreshKind() {
     const kind = field('kind').value
+    form.querySelector('[data-image-limit]').textContent = kind === 'mapa' ? '16' : '8'
     const options = statuses[kind] || []
     if (automatic) field('status').value = options[0] || ''
     form.querySelector('datalist').innerHTML = options.map(v => `<option value="${v}"></option>`).join('')

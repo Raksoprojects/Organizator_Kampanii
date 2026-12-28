@@ -54,9 +54,52 @@ test('atlas wyszukuje kartę i trasę z drugiej planszy po aliasie, warstwie i n
   find('[data-path]').click()
   assert.deepEqual(calls,[[map],[map,1],[map,undefined,1]])
   search('obce')
-  assert.equal(find('[data-map]'),null)
+  assert.equal(find('[data-map]:not([hidden])'),null)
   find('[data-clear]').click()
-  assert.ok(find('[data-map]'))
+  assert.ok(find('[data-map]:not([hidden])'))
+})
+
+test('obszary mają osobny licznik i prowadzą do właściwej planszy po nazwie karty, aliasie i opisie', t => {
+  const map = {
+    title:'Przystań', id:'map', kind:'mapa', scope:'world', images:[{file:'a'},{file:'b',caption:'Piwnica'}],
+    mapRoutes:[{file:'a',label:'Szlak'}, {file:'b',kind:'region',label:'Doki',layer:'Straż',target:'m',note:'Pieczęć'},
+      {file:'b',label:'Ścieżka'}, {file:'a',kind:'region',label:'Kanały'}]
+  }
+  const {find, calls, search} = setup(t, [map])
+  assert.equal(find('.ac-scope').textContent,'Wspólny świat')
+  assert.match(find('.ac-stats').textContent,/Obszary · 2/)
+  assert.match(find('.ac-stats').textContent,/Trasy · 2/)
+  search('wspolny przystan obszar doki straz piwnica zeglarz bialy wilk pieczec')
+  assert.equal(document.querySelectorAll('.ac-feature').length,1)
+  const row = find('.ac-feature')
+  assert.match(row.textContent,/Obszar · Żeglarz · Straż · Piwnica/)
+  assert.ok(row.querySelector('[data-lucide=pentagon]'))
+  row.click()
+  search('trasa sciezka')
+  find('.ac-feature').click()
+  assert.deepEqual(calls,[[map,undefined,1],[map,undefined,2]])
+})
+
+test('filtr i rozwijanie list nie wymieniają obrazów, a ukryte kafle pozostają poza wynikami', t => {
+  const map = {title:'Młyn',id:'map',kind:'mapa',scope:'graufeld',images:[{file:'a'}],
+    markers:Array.from({length:10},(_,i)=>({file:'a',label:'Punkt '+i}))}
+  const {find,search} = setup(t,[map,{...map,id:'other',title:'Grota',scope:'world',images:[{file:'b'}]}])
+  const cover=find('[data-map="map"] img'), other=find('[data-map="other"] img')
+  assert.equal(cover.getAttribute('loading'),'lazy')
+  assert.equal(find('[data-map="map"] .ac-scope').textContent,'Mapa kampanii')
+  search('kampanii')
+  assert.ok(other.closest('[hidden]'))
+  assert.ok(find('.ac-single'))
+  assert.equal(find('[role=status]').textContent,'Mapy · 1 z 2')
+  find('[data-map="map"] [data-more]').click()
+  assert.equal(document.activeElement.dataset.marker,'3')
+  search('mlyn punkt 9')
+  assert.equal(find('[data-map="map"] .ac-feature').dataset.marker,'9')
+  search('')
+  assert.equal(find('.ac-single'),null)
+  assert.equal(find('[data-map="map"] img'),cover)
+  assert.equal(find('[data-map="other"] img'),other)
+  assert.equal(other.closest('[hidden]'),null)
 })
 
 test('atlas pomija kosz i pozwala uzupełnić mapę bez ilustracji, treść wyświetla jako tekst', t => {
@@ -93,10 +136,10 @@ test('zapis obrazu odrzuca zbyt duży plik i po błędzie wysyłania pozostawia 
   const {ctx,calls,find} = setup(t)
   const form = newMap(ctx).querySelector('form')
   form.elements.title.value='Brama'
-  const image={name:'Brama.png',type:'image/png',size:8388609}
+  const image={name:'Brama.png',type:'image/png',size:16777217}
   Object.defineProperty(form.elements.picture,'files',{value:[image]})
   await form.onsubmit({preventDefault(){}})
-  assert.match(find('[role=alert]').textContent,/8 MiB/)
+  assert.match(find('[role=alert]').textContent,/16 MiB/)
   assert.equal(calls.length,0)
   image.size=5000
   ctx.upload=async()=>{throw Error('Przerwane połączenie')}

@@ -7,14 +7,15 @@
 .ac-filter input{padding-left:42px}
 .ac-filter label svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
 .ac-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(345px,100%),1fr));gap:18px;align-items:start}
-.ac-results>:only-child{grid-column:1/-1}
+.ac-single>.ac-map{grid-column:1/-1}
 .ac-map{overflow:hidden}
 .ac-cover{position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:205px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:#111b24;overflow:hidden;padding:0}
 .ac-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
 .ac-cover:focus-visible{outline-offset:-4px}
 .ac-cover>svg{width:42px;height:42px;color:var(--muted)}
 .ac-cover span{display:inline-flex;align-items:center;gap:7px;position:absolute;right:13px;bottom:13px;padding:8px 11px;background:#101820ef;border:1px solid #fff3;border-radius:8px;font-size:12px}
-.ac-cover:hover span{color:var(--gold);border-color:#e1b27399}
+.ac-cover .ac-scope{inset:13px auto auto 13px;font-size:11px;padding:5px 9px;color:#f1ddba}
+.ac-cover:hover span:last-child{color:var(--gold);border-color:#e1b27399}
 .ac-cover span svg,.ac-stats svg{width:15px;height:15px}
 .ac-info{min-width:0;padding:16px 19px 6px}
 .ac-heading{justify-content:space-between;gap:8px}
@@ -22,7 +23,7 @@
 .ac-heading h2 button{background:none;border:0;padding:0;text-align:left;overflow-wrap:anywhere;font:inherit;max-width:100%}
 .ac-heading h2 button:hover,.ac-heading h2 button svg{color:var(--gold)}
 .ac-heading .bare{flex:none}
-.ac-stats{gap:7px 16px;flex-wrap:wrap;padding:9px 0 16px;font-size:11px;color:var(--muted)}
+.ac-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;padding:9px 0 16px;font-size:11px;color:var(--muted)}
 .ac-stats span{gap:5px}
 .ac-feature{width:100%;background:none;border:none;border-top:1px solid var(--edge);border-radius:0;text-align:left;padding:12px 0;gap:12px}
 .ac-feature strong{font-weight:550}
@@ -44,9 +45,9 @@
 .ac-grid-sample{height:94px;border-radius:8px;margin-bottom:4px;background:linear-gradient(90deg,#6d53362c 1px,transparent 1px) center/24px 24px,linear-gradient(#6d53362c 1px,transparent 1px) center/24px 24px,radial-gradient(ellipse,#f3e5c4,#d6b98d)}
 .ac-create .row.end{margin:0;flex-wrap:wrap}
 @media(min-width:820px){
-  .ac-map:only-child{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(295px,1fr)}
-  .ac-map:only-child .ac-cover{height:100%;min-height:320px;border-right:1px solid var(--edge);border-bottom:0}
-  .ac-map:only-child .ac-info{max-height:530px;overflow:auto;scrollbar-width:thin}
+  .ac-single>.ac-map{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(295px,1fr)}
+  .ac-single .ac-cover{height:100%;min-height:320px;border-right:1px solid var(--edge);border-bottom:0}
+  .ac-single .ac-info{max-height:530px;overflow:auto;scrollbar-width:thin}
 }
 @media(max-width:600px){
   .atlas-catalog .view-head{align-items:center;margin-bottom:16px}

@@ -12,6 +12,8 @@ const first = '1'.repeat(64) + '.png', second = '2'.repeat(64) + '.jpg'
 const district = {file: first, caption: 'Dzielnica'}, docks = {file: second, caption: 'Nabrzeże'}
 const map = {id: 'atlas', kind: 'mapa', title: 'Okolica', images: [district, docks]}
 const pin = {file: first, label: 'Brama', target: port.id, x: .3, y: .2}
+const region = {kind: 'region', id: 'basin', file: second, label: 'Basen portowy', layer: 'Doki', target: port.id,
+  points: [{x: .1, y: .3}, {x: .5, y: .2}, {x: .6, y: .8}], note: 'Tajny przemyt'}
 
 function setup(t, entries) {
   const {window} = new JSDOM('<main></main>')
@@ -57,6 +59,47 @@ test('karta otwiera pinezkę według jej indeksu na całej mapie, również na d
   assert.equal(find('.ed-map-links'), null)
 })
 
+test('obszar bez pinezki łączy mapę z kartą i wraca na właściwą planszę po zmianie kolejności tras', t => {
+  const source = {...map, meta: {tylko_mg: true}, mapRoutes: [{file: first, id: 'road'}, region]}
+  const {ctx, show, find} = setup(t, [port, source])
+  assert.deepEqual([...ctx.index.links.get(source.id)], [port.id])
+  assert.deepEqual([...ctx.index.backlinks.get(port.id)], [source.id])
+  show(source)
+  assert.ok(find('.ed-links [data-entry="port"][data-out="true"]'))
+  show(port)
+  assert.ok(find('.ed-links [data-entry="atlas"][data-in="true"]'))
+  const list = find('.ed-map-links')
+  assert.equal(list.closest('details').open, false)
+  assert.match(list.closest('details').textContent, /Obszary na mapach · 1/)
+  assert.match(list.textContent, /Basen portowyObszar · Okolica · Nabrzeże · Doki/)
+  assert.doesNotMatch(list.textContent, /Tajny przemyt/)
+  const open = list.querySelector('[data-region]')
+  open.click()
+  source.mapRoutes.reverse()
+  open.click()
+  assert.deepEqual(ctx.atlas.mock.calls.map(c => c.arguments), [[source, undefined, 1], [source, undefined, 0]])
+  source.mapRoutes.shift()
+  open.click()
+  assert.equal(ctx.atlas.mock.callCount(), 2)
+  assert.equal(ctx.toast.mock.callCount(), 1)
+})
+
+test('lista oznaczeń odróżnia pinezkę i obszar tej samej karty, pomija obce plansze i zwykłe trasy', t => {
+  const source = {...map, markers: [pin], mapRoutes: [
+    {...region, id: 'other', file: 'brak.png'}, {...region, id: 'road', kind: undefined}, {...region, label: '<b>Basen</b>'}
+  ]}
+  const {ctx, show, find} = setup(t, [port, source])
+  show(port)
+  const list = find('.ed-map-links')
+  assert.equal(list.children.length, 2)
+  assert.match(list.closest('details').textContent, /Pinezki i obszary · 2/)
+  assert.equal(list.querySelector('b'), null)
+  assert.match(list.textContent, /<b>Basen<\/b>/)
+  list.firstElementChild.click()
+  list.lastElementChild.click()
+  assert.deepEqual(ctx.atlas.mock.calls.map(c => c.arguments), [[source, 0], [source, undefined, 2]])
+})
+
 test('sekret pozostaje zwinięty, nieistniejące plansze i pozostałe linki nie tworzą pinezek', t => {
   const secret = {...port, kind: 'sekret'}
   const source = {...map, markers: [{...pin, label: '<b>Wrota</b>'}]}
@@ -99,4 +142,12 @@ test('sama skala również wymaga potwierdzenia usunięcia ilustracji', t => {
   editor(source, ctx)
   find('.ke-image [data-remove]').click()
   assert.match(find('[data-ok]').closest('dialog').textContent, /usuniesz też skalę/)
+})
+
+test('ostrzeżenie rozróżnia obszary i trasy danej planszy, zachowuje powiązane karty', t => {
+  const source = {...map, mapRoutes: [region, {...region, id: 'a', file: first}, {id: 'road', file: first}]}
+  const {ctx, find} = setup(t, [source])
+  editor(source, ctx)
+  find('.ke-image [data-remove]').click()
+  assert.match(find('[data-ok]').closest('dialog').textContent, /1 trasę i 1 obszar z tej planszy. Powiązane karty pozostaną/)
 })

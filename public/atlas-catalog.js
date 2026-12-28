@@ -46,7 +46,7 @@ export function newMap(ctx, useGrid = false) {
     </div></fieldset>
     <label data-file>Wybierz obraz z urządzenia
       <input type="file" name="picture" accept="image/png,image/jpeg,image/gif,image/webp">
-      <small>JPG, PNG, GIF lub WebP do 8 MiB</small>
+      <small>JPG, PNG, GIF lub WebP do 16 MiB</small>
     </label>
     <div data-grid hidden><div class="ac-grid-sample" aria-hidden="true"></div>
       <small>Pergamin z siatką 32 × 20 pól. Skalę ustawisz na mapie.</small></div>
@@ -90,8 +90,8 @@ export function newMap(ctx, useGrid = false) {
       progress.textContent = 'Zapisuję…'
       const image = grid ? await gridFile() : picture.files[0]
       if (!image || !/^image\/(png|jpeg|gif|webp)$/.test(image.type)) throw Error('Wybierz obraz JPG, PNG, GIF lub WebP.')
-      if (image.size > 8388608) throw Error('Plik przekracza 8 MiB. Wybierz mniejszy obraz.')
-      const file = await ctx.upload(image)
+      if (image.size > 16 * 1024 * 1024) throw Error('Plik przekracza 16 MiB. Wybierz mniejszy obraz.')
+      const file = await ctx.upload(image, { map: true })
       await ctx.createMap({ kind: 'mapa', title: name, images: [{ file, caption: name }] })
       d.close()
     } catch (err) {
@@ -105,26 +105,30 @@ export function newMap(ctx, useGrid = false) {
 
 function describe(entry, index) {
   const sheets = new Map((entry.images || []).map((image, i) => [image.file, image.caption || 'Plansza ' + (i + 1)]))
-  const search = fold([entry.title, entry.aliases, entry.tags].join(' '))
+  const scope = entry.scope === 'world' ? 'Wspólny świat' : 'Mapa kampanii'
+  const search = fold([entry.title, entry.aliases, entry.tags, scope].join(' '))
   function feature(row, i, route) {
     const card = row.target && index.byId.get(row.target)
     const sheet = sheets.get(row.file)
-    const title = row.label || card?.title || (route ? 'Trasa' : 'Pinezka')
-    const info = [card?.title !== title ? card?.title : '', row.layer, sheets.size > 1 ? sheet : ''].filter(Boolean).join(' · ')
-    return { title, info, i, route, search: fold([title, card?.title, card?.aliases, row.layer, sheet].join(' ')) }
+    const region = route && row.kind === 'region'
+    const type = region ? 'Obszar' : route ? 'Trasa' : 'Pinezka'
+    const title = row.label || card?.title || type
+    const info = [region && type, card?.title !== title ? card?.title : '', row.layer, sheets.size > 1 && sheet].filter(Boolean).join(' · ')
+    return { title, info, i, route, region, search: fold([type, title, card?.title, card?.aliases, row.layer, row.note, sheet].join(' ')) }
   }
   const pins = (entry.markers || []).map((row, i) => feature(row, i, false))
   const paths = (entry.mapRoutes || []).map((row, i) => feature(row, i, true))
-  return { entry, search, pins: pins.length, paths: paths.length, sheets, items: pins.concat(paths) }
+  const regions = paths.filter(f => f.region).length
+  return { entry, scope, search, pins: pins.length, paths: paths.length - regions, regions, sheets, items: pins.concat(paths) }
 }
 
-function tile(map, features, limit) {
-  const { entry, sheets, pins, paths } = map
+function tile({ entry, scope, sheets, pins, paths, regions }) {
   const file = entry.images?.[0]?.file
-  const cover = file ? `<img loading="lazy" src="/api/image?file=${encodeURIComponent(file)}" alt="">` : icon('image-plus')
+  const cover = file ? `<img loading="lazy" decoding="async" src="/api/image?file=${encodeURIComponent(file)}" alt="">` : icon('image-plus')
   return `<article class="panel ac-map" data-map="${esc(entry.id)}">
-    <button class="ac-cover" data-open aria-label="${file ? 'Otwórz mapę' : 'Dodaj obraz'} · ${esc(entry.title)}">
-      ${cover}<span>${icon(file ? 'maximize-2' : 'pencil')}${file ? 'Otwórz mapę' : 'Dodaj obraz'}</span>
+    <button class="ac-cover" data-open aria-label="${file ? 'Otwórz mapę' : 'Dodaj obraz'} · ${esc(entry.title)} · ${scope}">
+      ${cover}<span class="ac-scope">${icon(entry.scope === 'world' ? 'globe' : 'book-open')}${scope}</span>
+      <span>${icon(file ? 'maximize-2' : 'pencil')}${file ? 'Otwórz mapę' : 'Dodaj obraz'}</span>
     </button>
     <div class="ac-info">
       <div class="ac-heading">
@@ -135,13 +139,19 @@ function tile(map, features, limit) {
         <span>${icon('layers')} Plansze · ${sheets.size}</span>
         <span>${icon('map-pin')} Pinezki · ${pins}</span>
         <span>${icon('route')} Trasy · ${paths}</span>
+        <span>${icon('pentagon')} Obszary · ${regions}</span>
       </div>
-      ${features.slice(0, limit).map(f => `<button class="ac-feature" ${f.route ? 'data-path' : 'data-marker'}="${f.i}">
-        ${icon(f.route ? 'route' : 'map-pin')}<span class="rowtext"><strong>${esc(f.title)}</strong>
-        ${f.info ? `<small>${esc(f.info)}</small>` : ''}</span>${icon('chevron-right')}</button>`).join('')}
-      ${features.length > limit ? `<button class="more" data-more>${icon('chevron-down')} Pokaż więcej · pozostało ${features.length - limit}</button>` : ''}
+      <div class="ac-features"></div>
     </div>
   </article>`
+}
+
+function drawFeatures({ list, features, limit }) {
+  list.innerHTML = features.slice(0, limit).map(f => `<button class="ac-feature" ${f.route ? 'data-path' : 'data-marker'}="${f.i}">
+    ${icon(f.region ? 'pentagon' : f.route ? 'route' : 'map-pin')}<span class="rowtext"><strong>${esc(f.title)}</strong>
+    ${f.info ? `<small>${esc(f.info)}</small>` : ''}</span>${icon('chevron-right')}</button>`).join('') +
+    (features.length > limit ? `<button class="more" data-more>${icon('chevron-down')} Pokaż więcej · pozostało ${features.length - limit}</button>` : '')
+  paint(list)
 }
 
 export function showAtlasCatalog(el, ctx) {
@@ -153,8 +163,9 @@ export function showAtlasCatalog(el, ctx) {
     <header class="view-head"><div><div class="eyebrow">${icon('lock-keyhole')} Tylko MG · ${esc(ctx.title)}</div><h1>Atlas</h1></div>
       ${maps.length ? `<button class="primary" data-create>${icon('plus')} Nowa mapa</button>` : ''}
     </header>
-    ${maps.length ? `<div class="ac-filter"><label>${icon('search')}<input type="search" aria-label="Szukaj w atlasie" placeholder="Mapa, pinezka, trasa lub karta…"></label>
-      <small role="status"></small></div><div class="ac-results"></div>` :
+    ${maps.length ? `<div class="ac-filter"><label>${icon('search')}<input type="search" aria-label="Szukaj w atlasie" placeholder="Mapa, pinezka, trasa, obszar lub karta…"></label>
+      <small role="status"></small></div><div class="ac-results">${maps.map(tile).join('')}</div>
+      <div class="panel empty" hidden>${icon('search-x')} Brak pasujących map.<button data-clear>Wyczyść wyszukiwanie</button></div>` :
       `<div class="panel ac-empty">
         <div class="ac-compass" aria-hidden="true">${icon('compass')}</div>
         <h2>Pierwsza mapa</h2><p>Wgraj plan miasta lub zacznij od pustej siatki. Zaznacz miejsca, połącz je z kartami i wytycz trasę drużyny.</p>
@@ -164,23 +175,32 @@ export function showAtlasCatalog(el, ctx) {
   </section>`
   const root = el.querySelector('.atlas-catalog')
   const input = root.querySelector('input'), results = root.querySelector('.ac-results')
-  const sizes = new Map()
+  // Okładki są dużymi oryginałami. Przy filtrowaniu zachowaj ich elementy i zmieniaj tylko listy trafień.
+  const tiles = new Map(maps.map((map, i) => {
+    const node = results.children[i]
+    return [map, { node, list: node.querySelector('.ac-features') }]
+  }))
   function draw() {
     const terms = fold(input.value.trim()).split(/\s+/)
-    const rows = []
-    sizes.clear()
-    for (const map of maps) {
+    let count = 0
+    for (const [map, state] of tiles) {
       const remaining = terms.filter(t => !map.search.includes(t))
       const features = remaining.length ? map.items.filter(f => remaining.every(t => f.search.includes(t))) : map.items
-      if (remaining.length && !features.length) continue
+      state.node.hidden = !!remaining.length && !features.length
+      if (state.node.hidden) continue
+      count++
       const limit = maps.length === 1 ? 6 : 3
-      sizes.set(map, { features, limit })
-      rows.push(tile(map, features, limit))
+      const unchanged = state.limit === limit && state.features.length === features.length &&
+        features.slice(0, limit).every((f, i) => f === state.features[i])
+      state.features = features
+      state.limit = limit
+      if (!unchanged) drawFeatures(state)
     }
-    root.querySelector('[role=status]').textContent = 'Mapy · ' + rows.length + ' z ' + maps.length
-    results.innerHTML = rows.join('') || `<div class="panel empty">${icon('search-x')} Brak pasujących map.<button data-clear>Wyczyść wyszukiwanie</button></div>`
-    paint(results)
+    root.querySelector('[role=status]').textContent = 'Mapy · ' + count + ' z ' + maps.length
+    results.classList.toggle('ac-single', count === 1)
+    root.querySelector('.empty').hidden = count !== 0
   }
+  paint(root)
   if (input) {
     input.oninput = draw
     draw()
@@ -194,14 +214,11 @@ export function showAtlasCatalog(el, ctx) {
     const map = byId.get(b.closest('[data-map]')?.dataset.map)
     if (!map) return
     if (more !== undefined) {
-      const state = sizes.get(map)
-      const old = b.closest('[data-map]')
+      const state = tiles.get(map)
       const first = state.limit
       state.limit += 20
-      old.outerHTML = tile(map, state.features, state.limit)
-      paint(results)
-      const current = [...results.children].find(node => node.dataset.map === map.entry.id)
-      current.querySelectorAll('.ac-feature')[first]?.focus()
+      drawFeatures(state)
+      state.list.querySelectorAll('.ac-feature')[first]?.focus()
       return
     }
     if (!map.sheets.size && open !== undefined) return ctx.edit(map.entry)
@@ -209,5 +226,4 @@ export function showAtlasCatalog(el, ctx) {
     if (path !== undefined) return ctx.atlas(map.entry, undefined, Number(path))
     if (open !== undefined) return ctx.atlas(map.entry)
   }
-  paint(root)
 }

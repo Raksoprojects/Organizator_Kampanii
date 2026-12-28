@@ -128,15 +128,16 @@ async function save(e,patch,action='save'){
   }else await load(scope)
   return result.id
 }
-async function upload(file){
-  if(file.size>8388608)throw Error('Zdjęcie może zajmować najwyżej 8 MiB.')
+async function upload(file,{map=false}={}){
+  const limit=map?16:8
+  if(file.size>limit*1024*1024)throw Error('Obraz może zajmować najwyżej '+limit+' MiB.')
   const image=await new Promise((resolve,reject)=>{
     const reader=new FileReader()
     reader.onload=()=>resolve(reader.result)
     reader.onerror=()=>reject(Error('Nie udało się odczytać obrazu.'))
     reader.readAsDataURL(file)
   })
-  return (await api('/api/image',{image})).file
+  return (await api('/api/image',{image,map})).file
 }
 function edit(entry){
   const origin=scope

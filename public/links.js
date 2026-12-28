@@ -135,7 +135,8 @@ export function createIndex(entries) {
       backlinks.get(to).add(id)
     }
     for (const to of entry.related ?? []) connect(to)
-    for (const m of entry.markers ?? []) if(m.target)connect(m.target)
+    for (const m of entry.markers ?? []) if (m.target) connect(m.target)
+    for (const r of entry.mapRoutes ?? []) if (r.kind === 'region' && r.target) connect(r.target)
     for (const text of strings([entry.body, entry.meta, entry.next, entry.notes,entry.summary,entry.appearance,entry.known,entry.development,entry.gm,entry.reveals])) {
       if (!text.includes('[[')) continue
       for (const target of wikiTargets(text)) {
