@@ -55,7 +55,19 @@ Tak. Wyjątkiem jest łódź z pieczęcią Bractwa, którą rozpozna Lotte.
 
 Jost jest bratem Elsy. Jego miejsce na promie pozostaje wolne. W księdze załogi ojciec dalej wpisuje go na każdą wachtę.
 `})
-  const handle=application(db,folder,[],{decisions})
+  const travel={
+    demo:true,
+    routes:[
+      {from:'Graufeld',to:'Kamienny Bród',type:'road',miles:48,via:'Trakt solny przez las, dalej wzdłuż brzegu.'},
+      {from:'Graufeld',to:'Kamienny Bród',type:'river',miles:56,via:'Z nurtem rzeki obok przeprawy.'}
+    ],
+    speeds:[
+      {type:'road',name:'Pieszo',mi:[[17,19],[13,16],[8,11]],km:[[27,31],[21,26],[13,18]]},
+      {type:'road',name:'W siodle',mi:[[31,35],[21,26],[15,19]],km:[[50,56],[34,42],[24,31]]},
+      {type:'river',name:'Barka',mi:[[33,40],[19,27],[11,14]],km:[[53,64],[31,43],[18,23]]}
+    ]
+  }
+  const handle=application(db,folder,[],{decisions,travel})
   const server=createServer((req,res)=>{
     // Dane demo są dostępne tylko na pętli zwrotnej. Żadnych zmian sesji właściwej aplikacji.
     if(req.headers.host!=='127.0.0.1:'+req.socket.localPort || req.headers['sec-fetch-site']==='cross-site'&&req.method!=='GET'){

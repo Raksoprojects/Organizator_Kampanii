@@ -2,7 +2,8 @@ import { categories, confirmAction, dialog, esc, icon } from './common.js'
 import { fold } from './links.js'
 
 const symbols = {
-  pin: 'Pinezka', town: 'Miejscowość', fort: 'Twierdza', danger: 'Zagrożenie',
+  pin: 'Pinezka', party: 'Drużyna', hero: 'Bohater',
+  town: 'Miejscowość', fort: 'Twierdza', danger: 'Zagrożenie',
   secret: 'Sekret', camp: 'Obóz', portal: 'Przejście', clue: 'Trop',
 }
 const compare = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' }).compare
@@ -10,7 +11,7 @@ const compare = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' }).
 function guardDismissal(d) {
   const form = d.querySelector('form')
   // Porównuj stan po wypełnieniu powiązań. Sam filtr kart nie zmienia oznaczenia.
-  const initial = [...form.elements].filter(field => field.name && field.name !== 'search')
+  const initial = [...form.elements].filter(field => field.name && field.type !== 'search')
     .map(field => [field, field.value])
   const dirty = () => initial.some(([field, value]) => field.value !== value)
   function cancel() {
@@ -75,10 +76,32 @@ function openForm(title, fields, { onSave, onDelete, removeLabel, warning }) {
   return d
 }
 
-function bindTarget(form, ctx, entry, original) {
-  const { target, search } = form.elements
-  const status = form.querySelector('[role=status]')
-  const cards = ctx.entries.filter(e => !e.deleted && e.id !== entry.id).map(e => ({
+function targetFields(pin) {
+  const card = `<div class="atlas-target">
+    <label>Znajdź powiązaną kartę<input type="search" name="search" placeholder="Nazwa lub alias…"></label>
+    <select aria-label="Powiązana karta" name="target" size="4"></select>
+    <small role="status"></small>
+  </div>`
+  if (!pin) return card
+  return `<small data-traveller aria-live="polite"></small>
+    <small>Jedna pinezka może otwierać kartę miejsca i mapę okolicy. Oba odnośniki są opcjonalne.</small>
+    <div class="atlas-links">
+      ${card}
+      <div class="atlas-target">
+        <label>Znajdź powiązaną mapę<input type="search" name="mapSearch" placeholder="Nazwa lub alias mapy…"></label>
+        <select aria-label="Powiązana mapa" name="mapTarget" size="4"></select>
+        <small role="status"></small>
+      </div>
+    </div>`
+}
+
+function bindTarget(form, ctx, entry, original, mapOnly = false) {
+  const target = mapOnly ? form.elements.mapTarget : form.elements.target
+  const search = mapOnly ? form.elements.mapSearch : form.elements.search
+  const status = target.parentElement.querySelector('[role=status]')
+  const available = e => e && !e.deleted && e.id !== entry.id &&
+    (!mapOnly || (e.kind === 'mapa' && e.images?.some(image => image.file)))
+  const cards = ctx.entries.filter(available).map(e => ({
     entry: e, title: fold(e.title), detail: fold([e.aliases, e.path].join(' ')),
   })).sort((a, b) => compare(a.title, b.title))
   const option = e => `<option value="${esc(e.id)}">${esc(e.title)} · ${esc(categories[e.kind]?.[2])}${e.path ? ' · ' + esc(e.path) : ''}</option>`
@@ -95,12 +118,13 @@ function bindTarget(form, ctx, entry, original) {
     let retained = ''
     if (selected && !visible.some(e => e.id === selected)) {
       const active = ctx.index.byId.get(selected)
-      retained = active && !active.deleted ? option(active) :
-        `<option value="${esc(selected)}">Karta niedostępna · zachowaj odnośnik</option>`
+      retained = available(active) ? option(active) :
+        `<option value="${esc(selected)}">${mapOnly ? 'Mapa' : 'Karta'} niedostępna · zachowaj odnośnik</option>`
     }
     target.innerHTML = '<option value="">Bez odnośnika</option>' + retained + visible.map(option).join('')
     target.value = selected
-    status.textContent = !matches.length ? 'Brak pasujących kart.' : matches.length > 60 ?
+    status.textContent = mapOnly && !cards.length ? 'Dodaj inną mapę z obrazem w Atlasie.' :
+      !matches.length ? (mapOnly ? 'Brak pasujących map.' : 'Brak pasujących kart.') : matches.length > 60 ?
       'Widoczne 60 z ' + matches.length + '. Zawęź wyszukiwanie.' : ''
   }
   search.oninput = filter
@@ -111,6 +135,19 @@ function bindTarget(form, ctx, entry, original) {
     target.focus()
   }
   filter()
+}
+
+function bindSymbol(form, symbol) {
+  const select = form.elements.symbol
+  const hint = form.querySelector('[data-traveller]')
+  select.value = symbol || 'pin'
+  select.onchange = () => {
+    hint.textContent = select.value === 'party' ?
+      'Zaznacz położenie drużyny. Po zmianie miejsca wybierz „Przenieś” i wskaż nowy punkt na mapie.' :
+      select.value === 'hero' ?
+      'Możesz powiązać pinezkę z kartą bohatera i przenosić ją niezależnie od drużyny.' : ''
+  }
+  select.onchange()
 }
 
 function bindRegionStyle(form) {
@@ -138,7 +175,7 @@ export function editFeature(ctx, entry, feature, { isRoute = false, existing = f
   const color = feature.color || (region ? '#296269' : pin ? '#8b3e30' : '#ad4b2d')
   const d = openForm(title, `
     <label>Etykieta<input name="label" maxlength="300" autofocus value="${esc(feature.label)}"
-      placeholder="${region ? 'Nazwa obszaru lub tytuł karty' : pin ? 'Nazwa miejsca lub tytuł wybranej karty' : 'Nazwa trasy'}"></label>
+      placeholder="${region ? 'Nazwa obszaru lub tytuł karty' : pin ? 'Nazwa lub tytuł wybranej karty albo mapy' : 'Nazwa trasy'}"></label>
     <div class="atlas-style${region ? ' atlas-region-style' : ''}">
       <label>Warstwa<input name="layer" maxlength="60" list="atlas-layers" placeholder="Domyślna" value="${esc(feature.layer)}"></label>
       <datalist id="atlas-layers">${names.map(name => `<option value="${esc(name)}"></option>`).join('')}</datalist>
@@ -157,11 +194,7 @@ export function editFeature(ctx, entry, feature, { isRoute = false, existing = f
         <polygon points="9,16 32,5 55,12 75,9 71,30 42,39 13,33" stroke-width="2" stroke-linejoin="round"/>
       </svg>
     </div>` : ''}
-    ${linkable ? `<div class="atlas-target">
-      <label>Znajdź powiązaną kartę<input type="search" name="search" placeholder="Nazwa lub alias…"></label>
-      <select aria-label="Powiązana karta" name="target" size="4"></select>
-      <small role="status"></small>
-    </div>` : ''}
+    ${linkable ? targetFields(pin) : ''}
     <label><span class="row">${icon('lock-keyhole')} Notatka MG</span><textarea rows="3" name="note" maxlength="2000"></textarea></label>`, {
     onDelete: existing && onDelete,
     removeLabel: 'Usuń ' + what,
@@ -170,15 +203,19 @@ export function editFeature(ctx, entry, feature, { isRoute = false, existing = f
       write: onSave,
       read(fields) {
         const target = linkable ? fields.target.value : ''
-        const label = fields.label.value.trim() || (target && ctx.index.byId.get(target)?.title)
+        const mapTarget = pin ? fields.mapTarget.value : ''
+        const label = fields.label.value.trim() || (target && ctx.index.byId.get(target)?.title) ||
+          (mapTarget && ctx.index.byId.get(mapTarget)?.title)
         if (!label || label.length > 300) {
           fields.label.focus()
-          throw Error(label ? 'Skróć etykietę do 300 znaków.' : linkable ? 'Podaj etykietę albo wybierz kartę.' : 'Podaj nazwę trasy.')
+          throw Error(label ? 'Skróć etykietę do 300 znaków.' : pin ? 'Podaj etykietę albo wybierz kartę lub mapę.' :
+            region ? 'Podaj etykietę albo wybierz kartę.' : 'Podaj nazwę trasy.')
         }
         return {
           ...feature, label, layer: fields.layer.value.trim(), color: fields.color.value,
           note: fields.note.value.trim(),
           ...(pin ? { target, symbol: fields.symbol.value } : {}),
+          ...(pin && (mapTarget || feature.mapTarget !== undefined) ? { mapTarget } : {}),
           ...(region ? { target, fill: fields.fill.value, opacity: fields.opacity.valueAsNumber } : {}),
         }
       },
@@ -186,8 +223,11 @@ export function editFeature(ctx, entry, feature, { isRoute = false, existing = f
   })
   const form = d.querySelector('form')
   form.elements.note.value = feature.note ?? ''
-  if (pin) form.elements.symbol.value = feature.symbol || 'pin'
   if (linkable) bindTarget(form, ctx, entry, feature.target || '')
+  if (pin) {
+    bindSymbol(form, feature.symbol)
+    bindTarget(form, ctx, entry, feature.mapTarget || '', true)
+  }
   if (region) bindRegionStyle(form)
   guardDismissal(d)
   return d

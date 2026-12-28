@@ -80,6 +80,51 @@ function openMap(t, data = {}, anchor = '') {
   return { find, entry, view, ctx, point, board, submit, click: selector => find(selector).click() }
 }
 
+test('drużyna zmienia miejsce po kliknięciu osady, zachowuje notatkę i nie zasłania odnośników', async t => {
+  const { entry, ctx, click, submit, find, board } = openMap(t, { markers: [
+    {file:port,label:'Gród',x:.2,y:.6,target:'village',mapTarget:'detail'},
+    {file:port,label:'Karczma',x:.7,y:.5}
+  ] })
+  const visits=[]
+  ctx.go=(...args)=>visits.push(args)
+  ctx.index.byId.set('village',{id:'village',kind:'lokacja',title:'Gród',body:'> [!info] W skrócie\n> **Gród nad rzeką.**'})
+  ctx.index.byId.set('detail',{id:'detail',kind:'mapa',title:'Podgrodzie',images:[{file:town}]})
+  click('[data-pin="0"]')
+  assert.match(find('.atlas-selected').textContent,/Gród nad rzeką/)
+  click('[data-at=open]')
+  click('[data-at=local]')
+  assert.deepEqual(visits,[['entry','village'],['atlas','detail']])
+  click('[data-at=here]')
+  await submit({note:'Ranny zwiadowca'})
+  const group=entry().markers[2]
+  assert.equal(group.symbol,'party')
+  assert.equal(group.x,.2)
+  click('[data-pin="1"]')
+  click('[data-at=here]')
+  await setImmediate()
+  assert.equal(entry().markers.length,3)
+  assert.deepEqual(entry().markers[2],{...group,x:.7,y:.5})
+  click('[data-at=party]')
+  assert.match(find('.atlas-selected').textContent,/Karczma/)
+  assert.match(find('.atlas-selected').textContent,/Ranny zwiadowca/)
+  board(1)
+  assert.equal(find('.atlas-party'),null)
+})
+
+test('pomiar z dwóch pinezek działa z tabelą również przed kalibracją skali',async t=>{
+  const {click,ctx,find}=openMap(t,{markers:[
+    {file:port,label:'Port',x:.2,y:.5},{file:port,label:'Gród',x:.8,y:.6}
+  ]})
+  ctx.api=async()=>({routes:[{from:'Port',to:'Gród',miles:31,type:'road',page:4}],speeds:[]})
+  click('[data-at=measure]')
+  click('[data-pin="0"]')
+  click('[data-pin="1"]')
+  click('[data-at=journey]')
+  await setImmediate()
+  assert.match(find('.journey-route').textContent,/31 mi/)
+  assert.match(find('.journey-map').textContent,/Brak skali/)
+})
+
 test('rysowanie, zmiana przebiegu i potwierdzone usunięcie dotyczą wyłącznie wybranej trasy', async t => {
   const { entry, find, click, view, point, submit } = openMap(t, { mapRoutes: [route] })
   click('[data-at=route]')

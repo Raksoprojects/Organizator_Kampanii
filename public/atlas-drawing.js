@@ -1,7 +1,7 @@
 import {esc,icon} from './common.js'
 import {routeDistance,regionArea} from './atlas-model.js'
 
-const glyphs={pin:'map-pin',town:'house',fort:'castle',danger:'skull',secret:'lock-keyhole',camp:'tent',portal:'door-open',clue:'search'}
+const glyphs={pin:'map-pin',town:'house',fort:'castle',danger:'skull',secret:'lock-keyhole',camp:'tent',portal:'door-open',clue:'search',party:'users',hero:'shield'}
 const distance=new Intl.NumberFormat('pl-PL',{maximumSignificantDigits:4})
 export const glyph=f=>f.kind==='region'?'pentagon':f.points?'route':glyphs[f.symbol]||'map-pin'
 export const color=f=>/^#[0-9a-f]{6}$/i.test(f.color)?f.color:f.kind==='region'?'#296269':f.points?'#ad4b2d':'#8b3e30'
@@ -39,7 +39,7 @@ export function line(points,stroke,key='',label='',chosen=false){
     ${key?part(19,'transparent'):''}</g>`
 }
 export function pin(f,key,selected,labels){
-  return `<button type="button" class="atlas-pin" data-pin="${key.slice(1)}" data-feature="${key}"
+  return `<button type="button" class="atlas-pin${f.symbol==='party'?' atlas-party':''}" data-pin="${key.slice(1)}" data-feature="${key}"
     title="${esc(f.label)}" aria-label="${esc(f.label)}" aria-pressed="${key===selected}"
     style="${place(f)};--pin:${color(f)}">${icon(glyph(f))}
     ${labels||key===selected?`<span class="atlas-tag${f.y>.87?' above':''}${f.x<.18?' at-left':f.x>.82?' at-right':''}">${esc(f.label)}</span>`:''}</button>`

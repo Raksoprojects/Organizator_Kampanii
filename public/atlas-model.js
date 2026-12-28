@@ -1,4 +1,4 @@
-export const atlasSymbols=['pin','town','fort','danger','secret','camp','portal','clue']
+export const atlasSymbols=['pin','town','fort','danger','secret','camp','portal','clue','party','hero']
 
 const coordinate=n=>Number.isFinite(n)&&n>=0&&n<=1
 export const validMapPoint=p=>coordinate(p?.x)&&coordinate(p?.y)

@@ -1,0 +1,39 @@
+.atlas-inherit{font-size:12px;margin:0 0 12px;color:#d4be9b}
+.atlas-pin.atlas-party{z-index:3;transform:translate(-50%,calc(-100% - 19px));border-radius:11px;border-color:#ffe19b;box-shadow:0 1px 5px #261c10aa}
+.atlas-pin.atlas-party:after{content:'';position:absolute;top:100%;border:6px solid transparent;border-top:9px solid #ffe19b}
+.atlas-pin.atlas-party .atlas-tag{bottom:calc(100% + 6px);top:auto}
+.atlas-actions{flex-wrap:wrap}
+.atlas-actions button{white-space:normal}
+.journey-box{width:min(590px,96vw)}
+.journey{display:grid;gap:14px}
+.journey small{display:block;line-height:1.55;margin-top:3px;font-size:12px;color:var(--muted)}
+.journey-map,.journey-duration{padding:12px 15px;border-radius:10px;background:#193131;border:1px solid #365454}
+.journey-map{display:flex;align-items:center;gap:14px}
+.journey-map svg,.journey strong{color:var(--gold)}
+.journey-pair,.journey-speeds{display:grid;align-items:end;gap:10px;grid-template-columns:1fr auto 1fr}
+.journey-speeds{grid-template-columns:1.6fr 1fr;margin:14px 0}
+.journey label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.journey select{font-size:13px;width:100%;min-width:0;text-overflow:ellipsis;color:var(--ink);height:42px}
+.journey [data-swap]{padding:10px;height:42px}
+.journey-route{overflow-wrap:anywhere;padding:14px 0;border-bottom:1px solid var(--edge)}
+.journey-route h3{font-size:30px;color:var(--gold)}
+.journey-route h3 small{display:inline;font:500 14px sans-serif}
+.journey p{font-size:13px;line-height:1.5;margin:6px 0 10px}
+.journey .journey-warn{border-left:2px solid #d59d57;padding:6px 10px;color:#ffd69e;background:#d59d5712}
+.journey-duration{font-size:13px}
+.journey-duration strong{font-size:18px}
+@media(max-width:850px){
+  .atlas-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .atlas-bar>div{width:100%;justify-content:space-evenly;grid-column:auto}
+  .atlas-bar>div button{flex:1}
+  .atlas-bar select{grid-column:1/-1;width:100%;max-width:none}
+  .atlas-bar button,.atlas-bar>div button{height:45px;padding:4px 1px;font-size:11px;gap:1px;flex-direction:column}
+  .atlas-bar svg{height:16px}
+  .atlas-work.atlas-full{--map-height:max(210px,calc(100dvh - 185px))}
+}
+@media(max-width:500px){
+  .journey-speeds{grid-template-columns:1fr}
+  .journey-pair{gap:4px}
+  .journey select{padding-inline:6px}
+  .journey [data-swap]{padding:6px}
+}

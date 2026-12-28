@@ -22,7 +22,10 @@ dialog.atlas-form { width: min(590px, 94vw); overscroll-behavior: contain; }
 .atlas-form input[type=color] { padding: 3px; cursor: pointer; }
 .atlas-form input[type=color]::-webkit-color-swatch-wrapper { padding: 1px; }
 .atlas-form input[type=color]::-webkit-color-swatch { border: 0; border-radius: 5px; }
-.atlas-form .atlas-target { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.atlas-form .atlas-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.atlas-form [data-traveller] { color: var(--gold); }
+.atlas-form [data-traveller]:empty { display: none; }
+.atlas-form .atlas-target { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
 .atlas-form .atlas-target select { scrollbar-width: thin; padding: 4px; }
 .atlas-form .atlas-target option { padding: 6px 8px; border-radius: 5px; text-overflow: ellipsis; }
 .atlas-form .atlas-target option:checked { color: #ffda9d; background: #44392a; }
@@ -37,6 +40,9 @@ dialog.atlas-form { width: min(590px, 94vw); overscroll-behavior: contain; }
   .atlas-form :is(input, select, textarea) { font-size: 1rem; }
   .atlas-form button { min-height: 44px; }
   .atlas-form .atlas-target select { max-height: 125px; }
+}
+@media (max-width: 560px) {
+  .atlas-form .atlas-links { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 490px) {
   dialog.atlas-form { padding: 14px; }

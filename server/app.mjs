@@ -38,7 +38,7 @@ async function payload(req,limit=12_000_000){
   } catch {}
   fail(400,'Nieprawidłowe dane.')
 }
-export function application(db,folder,network=[],{decisions}={}) {
+export function application(db,folder,network=[],{decisions,travel}={}) {
   const store=createStore(db),auth=createAuth(db),attempts=new Map()
   const screens=createScreens(db,store)
   const boards=createBoards(db,store)
@@ -106,6 +106,13 @@ export function application(db,folder,network=[],{decisions}={}) {
       }
       const scope=post?data.scope:url.searchParams.get('scope')
       if(!post) switch(route){
+        case '/api/travel':{
+          if(travel)return json(travel)
+          const path=join(folder,'travel.json')
+          if(!existsSync(path))return json({routes:[],speeds:[]})
+          const data=JSON.parse(await readFile(path,'utf8'))
+          return json({routes:data.routes,speeds:data.speeds})
+        }
         case '/api/image':{
           const name=url.searchParams.get('file')
           if(!imagePattern.test(name))fail(404,'Nieprawidłowy adres obrazu.')

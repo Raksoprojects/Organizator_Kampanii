@@ -109,12 +109,13 @@ function describe(entry, index) {
   const search = fold([entry.title, entry.aliases, entry.tags, scope].join(' '))
   function feature(row, i, route) {
     const card = row.target && index.byId.get(row.target)
+    const submap = row.mapTarget && index.byId.get(row.mapTarget)
     const sheet = sheets.get(row.file)
     const region = route && row.kind === 'region'
     const type = region ? 'Obszar' : route ? 'Trasa' : 'Pinezka'
     const title = row.label || card?.title || type
     const info = [region && type, card?.title !== title ? card?.title : '', row.layer, sheets.size > 1 && sheet].filter(Boolean).join(' · ')
-    return { title, info, i, route, region, search: fold([type, title, card?.title, card?.aliases, row.layer, row.note, sheet].join(' ')) }
+    return { title, info, i, route, region, search: fold([type, title, card?.title, card?.aliases, submap?.title, submap?.aliases, row.layer, row.note, sheet].join(' ')) }
   }
   const pins = (entry.markers || []).map((row, i) => feature(row, i, false))
   const paths = (entry.mapRoutes || []).map((row, i) => feature(row, i, true))

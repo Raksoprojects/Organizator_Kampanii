@@ -315,7 +315,7 @@ function atlasLinks(e, related, { esc, icon, atlas }, section) {
     // Atlas pokazuje po jednej planszy na plik, nawet jeśli w galerii jest kilka kopii.
     const boards = photos(map).filter((p, i, all) => all.findIndex(b => b.file === p.file) === i)
     function add(feature, attr, region) {
-      if (feature.target !== e.id) return
+      if (feature.target !== e.id && feature.mapTarget !== e.id) return
       const board = boards.findIndex(p => p.file === feature.file)
       if (board < 0) return
       if (region) regions++
@@ -661,7 +661,7 @@ export function showEntry(el, e, ctx) {
       const i = region === undefined ? Number(marker) :
         map?.mapRoutes?.findIndex(r => r.kind === 'region' && r.id === region)
       const feature = region === undefined ? map?.markers?.[i] : map?.mapRoutes?.[i]
-      if (!map || map.deleted || map.kind !== 'mapa' || feature?.target !== e.id || !photos(map).some(p => p.file === feature.file))
+      if (!map || map.deleted || map.kind !== 'mapa' || (feature?.target !== e.id && feature?.mapTarget !== e.id) || !photos(map).some(p => p.file === feature.file))
         return ctx.toast?.('To oznaczenie jest już niedostępne.')
       return region === undefined ? ctx.atlas(map, i) : ctx.atlas(map, undefined, i)
     }

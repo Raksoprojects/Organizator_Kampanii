@@ -9,6 +9,7 @@ const db=openDB('data')
 try {
   await backup(db,folder+'/kroniki.sqlite')
   cpSync('data/files',folder+'/files',{recursive:true})
+  if(existsSync('data/travel.json'))cpSync('data/travel.json',folder+'/travel.json')
   backupDecisions('data',folder)
   console.log('Zapisano kopię w',folder)
 } finally { db.close() }
