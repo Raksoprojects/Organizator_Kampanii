@@ -2,7 +2,7 @@
 
 Organizator kampanii RPG dla Mistrza Gry. Przed sesją zbierasz tropy i sceny, przy stole prowadzisz walkę i notujesz decyzje drużyny, a po grze wybierasz, co trafi do historii świata.
 
-**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Ustalenia MG](#ustalenia-mg) · [Rody i frakcje](#rody-i-frakcje) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
+**[Windows](#windows) · [Telefon](#telefon) · [Demo](#demo) · [Ustalenia MG](#ustalenia-mg) · [Rody i frakcje](#rody-i-frakcje) · [Tablice fabuły](#tablice-fabuły) · [Oś czasu](#oś-czasu) · [Kalendarz imperialny](#kalendarz-imperialny) · [Ekran MG](#ekran-mg) · [Atlas](#atlas) · [Rozwiązywanie problemów](#rozwiązywanie-problemów)**
 
 ![Pulpit kampanii Dzwony nad Graufeld z aktywnymi wątkami, propozycjami scen i przejściem do planu sesji](docs/screenshots/pulpit.jpg)
 
@@ -197,6 +197,26 @@ Wybierz „Ekran MG” w menu kampanii. Wrócisz do najbliższego planu albo do 
 
 Szkice zapisują się automatycznie na serwerze domowym, osobno dla każdej kampanii i sesji. Poczekaj na „Szkic zapisany” przed zamknięciem karty. Przy równoczesnej edycji na dwóch urządzeniach wybierz „Porównaj wersje” i sprawdź różnice przed zastąpieniem jednej z nich.
 
+## Atlas
+
+Jak daleko jest z rynku do wieży? Uruchom `Demo.cmd` i otwórz na komputerze [mapę Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld). Wybierz **Pomiar**, a potem kliknij pinezki **Rynek w Graufeld** i **Wieża przy brodzie**. Odcinek w linii prostej ma **224,7 m**. Aby wytyczyć drogę patrolu, dodaj kolejne punkty, wybierz **Zachowaj jako trasę**, nadaj jej nazwę i wpisz „Patrole” w polu **Warstwa**.
+
+![Mapa Graufeld z dwiema trasami, pinezkami i przełącznikami warstw dla miejsc, tropów MG i szlaków](docs/screenshots/atlas.jpg)
+
+**Własna kampania**
+
+1. W menu wybierz **Atlas**. Na początek użyj **Dodaj obraz** lub **Pusta siatka** (32 × 20 pól). Kolejne mapy dodasz przez **Nowa mapa**. Każda ilustracja w galerii mapy ma osobne pinezki, trasy i skalę.
+2. Wybierz **Skala** i zaznacz dwa miejsca, między którymi znasz odległość. Podaj długość i jednostkę, np. 3,5 km. Od tej pory Atlas oblicza długości tras na tej planszy.
+3. Wybierz **Pinezka**, wskaż punkt i powiąż go z kartą lokacji, postaci, wątku lub innej mapy. Z planu miasta możesz w ten sposób przejść do planu karczmy. Na karcie miejsca sekcja **Pinezki na mapach** prowadzi z powrotem do właściwego punktu.
+4. Wybierz **Trasa** i klikaj kolejne punkty drogi. Ostatni punkt możesz cofnąć przez **Ctrl+Z**. Po zapisaniu kliknij trasę i wybierz **Zmień przebieg**, jeśli drużyna skręciła w inną stronę.
+5. Wyłącz zbędne warstwy ikoną oka. Wybierz **Na ekran MG**, aby dołączyć mapę i powiązane materiały z widocznych warstw do planu sesji. Przełączniki warstw zmieniają wyłącznie bieżący widok MG. Gracze otrzymują tylko treści wskazane osobno w [udostępnianiu](#udostępnianie-graczom).
+
+**Na telefonie** połącz się z [domowym serwerem](#telefon), otwórz tę samą kampanię i wybierz **☰ → Atlas**. Powiększ mapę dwoma palcami lub przyciskiem **+**. Dotknij pinezki, żeby zobaczyć notatkę, podejrzeć kartę albo ją otworzyć. Aby sprawdzić synchronizację, dodaj na komputerze pinezkę i pozostaw mapę otwartą na telefonie. Gdy nie rysujesz ani nie edytujesz mapy, Kroniki sprawdzają zmiany co 15 sekund.
+
+<p align="center">
+  <img src="docs/screenshots/atlas-telefon.jpg" width="300" alt="Atlas w widoku telefonu z powiększoną mapą i notatką MG przy wieży">
+</p>
+
 ## Karty, powiązania i mapy
 
 **Biblioteka i edytor.** `Ctrl+K` lub `Ctrl+O` wyszukuje m.in. nazwy, aliasy, tagi i tekst, także bez polskich znaków. W edytorze `Ctrl+K` wstawia link, a `Ctrl+S` zapisuje. Możesz używać składni `[[Nazwa|etykieta]]` i tabel Markdown. Widok „Brakujące linki” pomaga znaleźć cele wymagające doprecyzowania.
@@ -209,7 +229,7 @@ Szkice zapisują się automatycznie na serwerze domowym, osobno dla każdej kamp
 
 ![Mapa połączeń wątku Czwarty dzwon z frakcją, postacią, księgą i wydarzeniami](docs/screenshots/powiazania.jpg)
 
-**Ilustracje i atlas.** Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpis typu „Mapa” z ilustracją udostępnia atlas z powiększaniem, przełączaniem plansz oraz pinezkami prowadzącymi do kart.
+**Ilustracje i atlas.** Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpisy typu „Mapa” znajdziesz również w [Atlasie](#atlas).
 
 ## Udostępnianie graczom
 
