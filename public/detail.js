@@ -306,6 +306,29 @@ function eventBadges(e, { esc, icon }) {
   return labels.length ? `<div class="ed-badges ed-timeline">${labels.join('')}</div>` : ''
 }
 
+function atlasLinks(e, related, { esc, icon, atlas }, section) {
+  if (!atlas || e.deleted) return ''
+  const rows = []
+  let privatePins = e.meta?.tylko_mg === true
+  for (const map of related) {
+    if (map.kind !== 'mapa' || !map.markers?.length) continue
+    // Atlas pokazuje po jednej planszy na plik, nawet jeśli w galerii jest kilka kopii.
+    const boards = photos(map).filter((p, i, all) => all.findIndex(b => b.file === p.file) === i)
+    map.markers.forEach((pin, i) => {
+      if (pin.target !== e.id) return
+      const board = boards.findIndex(p => p.file === pin.file)
+      if (board < 0) return
+      if (map.meta?.tylko_mg === true || pin.symbol === 'secret') privatePins = true
+      const where = [map.title, boards.length > 1 && (boards[board].caption || 'Plansza ' + (board + 1)), pin.layer]
+        .filter(Boolean).join(' · ')
+      rows.push(`<button data-atlas-map="${esc(map.id)}" data-marker="${i}">
+        ${icon('map-pin')}<span>${esc(pin.label || e.title)}<small>${esc(where)}</small></span>${icon('arrow-up-right')}</button>`)
+    })
+  }
+  return rows.length ? section('Pinezki na mapach · ' + rows.length,
+    `<div class="ed-list ed-map-links">${rows.join('')}</div>`, !privatePins && rows.length <= 3) : ''
+}
+
 function sidebar(e, ctx, reader) {
   const { esc, index, icon } = ctx
   const section = (name, body, open = false) => `<details class="panel ed-section" ${open && e.kind !== 'sekret' ? 'open' : ''}>
@@ -356,6 +379,7 @@ function sidebar(e, ctx, reader) {
     <button class="ed-mobile" aria-expanded="false" aria-label="Sekcje i powiązania">${icon('list')}<span>Sekcje i powiązania</span>${icon('chevrons-up-down')}</button>
     <div class="stack ed-nav">
       <details class="panel ed-section ed-toc" open hidden><summary>Na tej karcie</summary><div class="ed-list"></div></details>
+      ${atlasLinks(e, related, ctx, section)}
       ${mentions}
       ${historySection}
       ${section('Powiązania · ' + related.length, relations, related.length > 0)}
@@ -624,6 +648,14 @@ export function showEntry(el, e, ctx) {
     const { entry: id, anchor, missing, action, photo, share: key, unlock } = item.dataset
     if (item.dataset.relationMode) return ctx.go('relations', item.dataset.relationMode + ':' + e.id)
     if (item.dataset.relationPeer) return ctx.go('entry', item.dataset.relationPeer)
+    if (item.dataset.atlasMap) {
+      const map = index.byId.get(item.dataset.atlasMap)
+      const marker = Number(item.dataset.marker)
+      const pin = map?.markers?.[marker]
+      if (!map || map.deleted || map.kind !== 'mapa' || pin?.target !== e.id || !photos(map).some(p => p.file === pin.file))
+        return ctx.toast?.('Ta pinezka jest już niedostępna.')
+      return ctx.atlas(map, marker)
+    }
     if (photo !== undefined) return openGallery(images, Number(photo), ctx)
     if (key !== undefined) {
       const reveal = e.reveals?.[Number(key)]

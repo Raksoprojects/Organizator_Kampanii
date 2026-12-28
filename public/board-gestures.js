@@ -1,10 +1,12 @@
+const defaultZoom={min:.1,max:2.5}
+
 // Punkt pod kursorem lub między palcami zostaje w tym samym miejscu podczas zbliżania.
-export function zoomAt(view,factor,x,y,dx=0,dy=0){
-  const scale=Math.max(.1,Math.min(2.5,view.scale*factor))
+export function zoomAt(view,factor,x,y,dx=0,dy=0,range=defaultZoom){
+  const scale=Math.max(range.min,Math.min(range.max,view.scale*factor))
   return {x:x+dx-(x-view.x)*scale/view.scale,y:y+dy-(y-view.y)*scale/view.scale,scale}
 }
 
-export function bindGestures(stage,{view,pan,position,move,finish}){
+export function bindGestures(stage,{view,pan,position,move,finish,zoomRange}){
   let drag,blockClick=false
   const pointers=new Map()
   const point=e=>{
@@ -24,7 +26,7 @@ export function bindGestures(stage,{view,pan,position,move,finish}){
     e.preventDefault()
     if(pointers.size)return
     const {x,y}=point(e)
-    pan(zoomAt(view(),Math.exp(-Math.sign(e.deltaY)*.15),x,y))
+    pan(zoomAt(view(),Math.exp(-Math.sign(e.deltaY)*.15),x,y,0,0,zoomRange))
   },{passive:false})
   stage.addEventListener('pointerdown',e=>{
     if(e.button!==0||pointers.size>=2)return
@@ -47,7 +49,7 @@ export function bindGestures(stage,{view,pan,position,move,finish}){
       const a=pinch()
       pointers.set(e.pointerId,p)
       const b=pinch()
-      pan(zoomAt(view(),b.d/a.d,a.x,a.y,b.x-a.x,b.y-a.y))
+      pan(zoomAt(view(),b.d/a.d,a.x,a.y,b.x-a.x,b.y-a.y,zoomRange))
       return
     }
     pointers.set(e.pointerId,p)

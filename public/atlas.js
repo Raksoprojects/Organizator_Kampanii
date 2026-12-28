@@ -1,123 +1,371 @@
-import {esc,icon,dialog,icons,categories} from './common.js'
+import {esc,icon,dialog,confirmAction,categories} from './common.js'
 import {fold} from './links.js'
+import {editFeature,editScale} from './atlas-forms.js'
+import {atlasCamera} from './atlas-camera.js'
+import {saveAtlas} from './atlas-save.js'
+import {routeDistance,validMapPoint} from './atlas-model.js'
+import {glyph,color,lengthText,line,pin,legendRow,place} from './atlas-drawing.js'
+import {previewCard} from './screen-card.js'
+import {attachCards,isMaterial} from './screen-plan.js'
 
-export function atlas(entry,ctx){
-  const images=(entry.images||[]).filter((image,i,all)=>all.findIndex(p=>p.file===image.file)===i)
-  let image=images[0]
-  if(!image)return ctx.edit(entry)
-  const d=dialog(entry.title,`<div class="stack">
-    ${images.length>1?`<label>Plansza<select data-board>
-      ${images.map((p,i)=>`<option value="${i}">${i+1} · ${esc(p.caption||'Ilustracja '+(i+1))}</option>`).join('')}
-    </select></label>`:''}
-    <div class="row mapbar"><button data-zoom="-1" aria-label="Pomniejsz">${icon('minus')}</button>
-      <button data-zoom="0">100%</button><button data-zoom="1" aria-label="Powiększ">${icon('plus')}</button>
-      <button class="primary" data-add aria-pressed="false">${icon('map-pin-plus')} Dodaj pinezkę</button></div>
-    <p class="muted" role="status">Kliknij pinezkę, aby otworzyć jej kartę.</p>
-    <div class="maparea"><div class="mapframe"><img draggable="false" alt="${esc(image.caption||entry.title)}" src="/api/image?file=${encodeURIComponent(image.file)}"><div class="mapdots"></div></div></div>
-    <div class="maplegend"></div>
-  </div>`)
-  d.classList.add('atlas')
-  let current=entry,adding=false,z=1
-  const get=sel=>d.querySelector(sel)
-  const frame=get('.mapframe'),legend=get('.maplegend'),dots=get('.mapdots')
-  function hint(on){
-    adding=on
-    get('[data-add]').setAttribute('aria-pressed',String(on))
-    get('[role=status]').textContent=on?'Wskaż miejsce na mapie.':'Pinezka otwiera wpis. Pod mapą możesz edytować etykietę i położenie.'
-    frame.classList.toggle('adding',on)
+const button=(key,symbol,label,short=false)=>`<button data-at="${key}" title="${label}" aria-label="${label}">${icon(symbol)}${short?'':'<span>'+label+'</span>'}</button>`
+const collection=key=>key?.[0]==='r'?'mapRoutes':'markers'
+const layersName=f=>f.layer||'Domyślna'
+const defaultHint='Wybierz pinezkę lub trasę. Przeciągnij, aby przesunąć mapę.'
+const strokes='viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round"'
+
+function markup(entry,images,inline){
+  return `<section class="atlas-work">
+    ${inline?`<div class="atlas-heading">
+      <div><button class="bare" data-at="library">${icon('arrow-left')} Atlas</button><h1>${esc(entry.title)}</h1></div>
+      <div>${button('entry','book-open','Karta mapy')}${button('plan','panels-top-left','Na ekran MG')}</div></div>`:''}
+    <div class="atlas-bar">
+      ${images.length>1?`<select aria-label="Plansza" data-board>${images.map((p,i)=>`<option value="${i}">${i+1} · ${esc(p.caption||'Plansza '+(i+1))}</option>`).join('')}</select>`:''}
+      <button data-add aria-label="Dodaj pinezkę" aria-pressed="false">${icon('map-pin-plus')}Pinezka</button>
+      ${button('route','route','Trasa')}${button('measure','ruler','Pomiar')}${button('scale','scaling','Skala')}
+      <div>${button('labels','tags','Etykiety',true)}${button('expand','maximize','Pełny ekran',true)}</div>
+    </div>
+    <div class="atlas-actions" hidden></div>
+    <div class="atlas-grid">
+      <div class="atlas-map">
+        <div class="maparea">
+          <div class="atlas-surface"><div class="mapframe">
+            <img draggable="false" alt="">
+            <svg class="atlas-lines" ${strokes}></svg>
+            <div class="mapdots"></div>
+            <div class="atlas-draft"></div>
+          </div></div>
+          <div class="atlas-noimage">Nie udało się wczytać obrazu. Sprawdź galerię na karcie mapy.</div>
+          <div class="atlas-zoom"><button data-zoom="-1" aria-label="Pomniejsz">${icon('minus')}</button>
+            <button data-zoom="0" title="Dopasuj do okna">100%</button>
+            <button data-zoom="1" aria-label="Powiększ">${icon('plus')}</button></div>
+          <div class="atlas-units"></div>
+        </div>
+        <div class="atlas-hint" role="status"></div>
+        <div class="atlas-selected" hidden></div>
+      </div>
+      <aside class="atlas-side panel">
+        <header><h2>Warstwy</h2><small>${icon('lock-keyhole')} Tylko MG</small></header>
+        <div class="atlas-layers"></div>
+        <input aria-label="Szukaj na planszy" type="search" placeholder="Szukaj na planszy…">
+        <div class="maplegend"></div>
+      </aside>
+    </div>
+  </section>`
+}
+
+export function atlas(entry,ctx,host,anchor=''){
+  const images=(entry.images||[]).filter((img,i,all)=>all.findIndex(p=>p.file===img.file)===i)
+  if(!images.length)return ctx.edit(entry)
+  const html=markup(entry,images,!!host)
+  const d=host||dialog(entry.title,html)
+  if(host)d.innerHTML=html
+  else d.classList.add('atlas')
+  const get=sel=>d.querySelector(sel),work=get('.atlas-work'),frame=get('.mapframe')
+  const board=get('[data-board]'),stage=get('.maparea'),search=get('.atlas-side input')
+  const status=get('[role=status]'),actions=get('.atlas-actions'),selection=get('.atlas-selected')
+  const hide=new Set()
+  let current=entry,selected=anchor,mode='',points=[],relocating,redrawing,labels=false,busy=false
+  const feature=key=>key?current[collection(key)]?.[Number(key.slice(1))]:null
+  const target=f=>f?.target&&ctx.index?.byId.get(f.target)
+  let image=images.find(img=>img.file===feature(anchor)?.file)||images[0]
+  const scale=()=>current.mapScales?.find(s=>s.file===image.file)
+  const camera=atlasCamera(stage,()=>{render();if(selected)locate(selected)})
+  const drawIcons=root=>window.lucide.createIcons({root})
+  const length=pts=>lengthText(pts,camera.aspect(),scale())
+  const visible=item=>item.file===image.file&&!hide.has(item.layer||'')
+  const list=()=>['markers','mapRoutes'].flatMap(field=>(current[field]||[]).map((item,i)=>({item,key:(field==='markers'?'m':'r')+i})))
+    .filter(x=>x.item.file===image.file)
+  const layers=()=>[...new Set(list().map(x=>x.item.layer||''))]
+  function locate(key){
+    const item=feature(key)
+    if(!item)return
+    if(!item.points)return camera.focus(item,2)
+    const xs=item.points.map(p=>p.x),ys=item.points.map(p=>p.y)
+    const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
+    const extent=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))
+    camera.focus({x,y},Math.min(3,Math.max(1,.8/extent)))
   }
-  let relocating=null
-  function zoomTo(scale){
-    z=Math.max(1,Math.min(5,scale))
-    frame.style.width=z*100+'%'
-    get('[data-zoom="0"]').textContent=z*100+'%'
-  }
-  const board=get('[data-board]')
-  if(board)board.onchange=()=>{
-    image=images[Number(board.value)]
-    relocating=null
-    hint(false)
-    zoomTo(1)
-    const img=get('.mapframe img')
-    img.src='/api/image?file='+encodeURIComponent(image.file)
-    img.alt=image.caption||entry.title
-    get('.maparea').scrollLeft=get('.maparea').scrollTop=0
-    render()
+  function legend(){
+    const query=fold(search.value.trim())
+    const matches=list().filter(({item})=>visible(item)&&fold([item.label,item.layer,item.note,target(item)?.title].join(' ')).includes(query))
+    get('.maplegend').innerHTML=matches.map(row=>{
+      const f=row.item
+      const type=f.points?length(f.points)||'Trasa':categories[target(f)?.kind]?.[2]||'Pinezka'
+      return legendRow(row,selected,type+' · '+layersName(f))
+    }).join('')||`<p class="muted">${list().length?'Brak widocznych wyników.':'Dodaj pierwszą pinezkę lub wytycz trasę.'}</p>`
+    drawIcons(get('.maplegend'))
   }
   function render(){
-    const visible=(current.markers||[]).map((m,i)=>({...m,i})).filter(m=>m.file===image.file)
-    dots.innerHTML=visible.map((m,n)=>`<button data-pin="${m.i}" style="top:${m.y*100}%;left:${m.x*100}%" title="${esc(m.label)}" aria-label="${esc(m.label)}">${n+1}</button>`).join('')
-    legend.innerHTML=visible.map((m,n)=>`<div class="row"><button data-pin="${m.i}">${n+1}. ${esc(m.label)}</button><button title="Przenieś" data-relocate="${m.i}">${icon('move')}</button><button title="Edytuj" data-modify="${m.i}">${icon('pencil')}</button></div>`).join('')||'<span class="muted">Na tej mapie nie ma jeszcze pinezek.</span>'
-    icons()
+    const visibleItems=list().filter(x=>visible(x.item))
+    const counts=new Map()
+    for(const {item} of list()){
+      const layer=item.layer||''
+      counts.set(layer,1+(counts.get(layer)||0))
+    }
+    const names=[...counts.keys()]
+    get('.atlas-layers').innerHTML=names.map((name,i)=>`<button data-layer="${i}" aria-pressed="${!hide.has(name)}">
+      ${icon(hide.has(name)?'eye-off':'eye')}<span>${esc(name||'Domyślna')}</span><small>${counts.get(name)}</small></button>`).join('')||
+      '<small>Wpisz nazwę warstwy przy dodawaniu pinezki lub trasy.</small>'
+    const chosen=feature(selected)
+    if(!chosen||!visible(chosen))selected=''
+    const parts=visibleItems.filter(x=>x.item.points&&x.key!==redrawing)
+    get('.atlas-lines').innerHTML=parts.map(({item,key})=>line(item.points,color(item),key,item.label,selected===key)).join('')
+    get('.mapdots').innerHTML=visibleItems.filter(x=>!x.item.points).map(({item,key})=>pin(item,key,selected,labels)).join('')
+    const units=scale()
+    get('.atlas-units').textContent=units?'Szerokość · '+Number(units.perWidth.toPrecision(5)).toLocaleString('pl-PL',{maximumSignificantDigits:5})+' '+units.unit:''
+    get('[data-at=labels]').setAttribute('aria-pressed',String(labels))
+    selection.hidden=!selected||!!mode
+    if(!selection.hidden){
+      const f=feature(selected),linked=target(f)
+      selection.innerHTML=`<div><div><h3>${icon(glyph(f))}${esc(f.label)}</h3>
+        <small>${esc([layersName(f),f.points?length(f.points)||'Brak skali':linked?.title||(f.target?'Karta niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
+        ${button('unselect','x','Zamknij szczegóły',true)}</div>
+        ${f.note?`<p>${esc(f.note)}</p>`:''}<footer>
+        ${linked?button('preview','eye','Podgląd')+button('open',linked.kind==='mapa'?'map':'arrow-up-right',linked.kind==='mapa'?'Otwórz mapę':'Otwórz kartę'):''}
+        ${button('edit','pencil','Edytuj')}${f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}</footer>`
+    }else selection.innerHTML=''
+    legend()
+    draft()
+    drawIcons(work)
   }
-  async function commit(markers){
-    d.inert=true
-    try {
-      current=await ctx.persist(current,{markers})
+  function draft(){
+    const multi=['route','measure','scale'].includes(mode)
+    const len=length(points)
+    const info={pin:'Wskaż miejsce na mapie.',move:'Wskaż nowe położenie pinezki.',
+      route:'Klikaj kolejne punkty trasy. Możesz wskazać istniejącą pinezkę.',
+      measure:scale()?'Wskaż kolejne punkty pomiaru.':'Ustaw skalę, aby zmierzyć odległość w jednostkach świata.',
+      scale:'Wskaż dwa punkty, między którymi znasz odległość.'}
+    status.textContent=info[mode]||defaultHint
+    frame.classList.toggle('adding',!!mode)
+    get('[data-add]').setAttribute('aria-pressed',String(mode==='pin'))
+    for(const name of ['route','measure','scale'])get('[data-at='+name+']').setAttribute('aria-pressed',String(mode===name))
+    if(board)board.disabled=points.length>0
+    actions.hidden=!mode
+    actions.innerHTML=multi?`<strong>${points.length} pkt${len?' · '+esc(len):''}</strong>
+      <button data-at="undo" aria-label="Cofnij punkt" ${!points.length?'disabled':''}>${icon('undo-2')}</button>
+      ${mode==='scale'?'':`<button data-at="finish" class="primary" ${points.length<2?'disabled':''}>${mode==='route'?'Zapisz trasę':'Zachowaj jako trasę'}</button>`}
+      ${button('cancel','x','Anuluj')}`:mode?button('cancel','x','Anuluj'):''
+    get('.atlas-draft').innerHTML=multi?`<svg ${strokes}>${line(points,'#283f54')}</svg>`+
+      points.map((p,i)=>`<i style="${place(p)}">${i+1}</i>`).join(''):''
+    drawIcons(actions)
+  }
+  function reset(){
+    points=[]
+    relocating=redrawing=undefined
+    mode=''
+  }
+  function cancel(){
+    reset()
+    render()
+  }
+  function guard(next){
+    if(!points.length)return next()
+    confirmAction('Porzucić szkic?','Niezapisane punkty znikną z mapy.','Porzuć',next)
+  }
+  function begin(next,key){
+    guard(()=>{
+      reset()
+      mode=next
+      if(next==='move')relocating=key
+      if(next==='route'&&key){
+        redrawing=key
+        points=[...feature(key).points]
+      }
       render()
-    } finally {d.inert=false}
+    })
   }
-  function change(m,i){
-    const box=dialog(i===undefined?'Dodaj pinezkę':'Edytuj pinezkę',`<form class="stack">
-      <label>Etykieta<input maxlength="300" name="label" placeholder="Nazwa miejsca" value="${esc(m.label)}"></label>
-      <label>Znajdź powiązaną kartę<input type="search" placeholder="Nazwa lub alias…"></label>
-      <select aria-label="Powiązana karta" name="target" size="6"></select>
-      <p class="error" role="alert"></p>
-      <div class="row">${i!==undefined?'<button type="button" class="danger">Usuń pinezkę</button>':''}<button class="primary" type="submit">Zapisz</button></div></form>`)
-    const form=box.querySelector('form'),search=form.querySelector('input[type=search]'),select=form.elements.target
-    const choices=()=>{
-      const q=fold(search.value.trim())
-      const items=ctx.entries.filter(e=>e.id!==entry.id&&fold([e.title,...(e.aliases||[])].join(' ')).includes(q)).slice(0,60)
-      const active=ctx.index.byId.get(m.target)
-      if(active&&!q&&!items.includes(active))items.unshift(active)
-      select.innerHTML='<option value="">Bez odnośnika</option>'+items.map(e=>`<option value="${esc(e.id)}">${esc(e.title)} · ${categories[e.kind][2]}</option>`).join('')
-      select.value=q?items[0]?.id||'':m.target||''
-    }
-    search.oninput=choices
-    choices()
-    const submit=async remove=>{
-      const list=[...(current.markers||[])]
-      try{
-        if(remove)list.splice(i,1)
-        else{
-          const target=select.value,label=form.elements.label.value.trim()||ctx.index.byId.get(target)?.title
-          if(!label)throw Error('Podaj etykietę albo wybierz kartę.')
-          list[i??list.length]={...m,label,target}
-        }
-        form.inert=true
-        await commit(list)
-        box.close()
-      }catch(err){box.querySelector('.error').textContent=err.message}
-      finally{form.inert=false}
-    }
-    form.onsubmit=ev=>{ev.preventDefault();submit(false)}
-    if(i!==undefined)form.querySelector('.danger').onclick=()=>submit(true)
+  async function commit(patch){
+    busy=true
+    work.inert=true
+    try{
+      const saved=await saveAtlas(ctx,current,patch)
+      current=saved.entry
+      if(selected&&saved.index!=null)selected=selected[0]+saved.index
+      reset()
+      render()
+      status.textContent='Zapisano zmiany na mapie.'
+    }finally{busy=false;work.inert=false}
   }
-  d.onclick=async ev=>{
-    const b=ev.target.closest('button')
-    if(!b){
-      if(!adding||!frame.contains(ev.target))return
-      const rect=frame.getBoundingClientRect()
-      const xy={x:(ev.clientX-rect.left)/rect.width,y:(ev.clientY-rect.top)/rect.height}
-      hint(false)
-      if(relocating!==null){
-        const i=relocating
-        relocating=null
-        try{await commit(current.markers.map((m,j)=>j===i?{...m,...xy}:m))}
-        catch(err){get('[role=status]').textContent=err.message}
-      }else change({...xy,file:image.file})
+  function change(item,key){
+    const isRoute=!!item.points
+    const field=isRoute?'mapRoutes':'markers'
+    const items=[...(current[field]||[])]
+    const index=key?Number(key.slice(1)):items.length
+    const save=async next=>{
+      const list=[...items]
+      if(next)list[index]=next
+      else list.splice(index,1)
+      const old=selected
+      selected=next?(isRoute?'r':'m')+index:''
+      const restoreLayer=next&&hide.delete(next.layer||'')
+      try{await commit({[field]:list})}
+      catch(e){if(restoreLayer)hide.add(next.layer||'');selected=old;throw e}
+    }
+    editFeature(ctx,current,item,{isRoute,existing:!!key,layers:layers(),onSave:save,onDelete:()=>save(null)})
+  }
+  function calibrate(){
+    const width=routeDistance(points,camera.aspect())
+    if(!width){
+      points.pop();draft()
+      status.textContent='Wskaż inny punkt na wczytanej mapie.'
       return
     }
-    const {zoom,pin,modify,relocate}=b.dataset
-    if(zoom!==undefined)zoomTo(zoom==='0'?1:z+.5*Number(zoom))
-    if(b.hasAttribute('data-add')){relocating=null;hint(!adding)}
-    if(relocate!==undefined){relocating=Number(relocate);hint(true)}
-    if(modify!==undefined)change(current.markers[modify],Number(modify))
-    if(pin!==undefined){
-      const m=current.markers[pin]
-      if(m.target&&ctx.index.byId.has(m.target)){d.close();ctx.go('entry',m.target)}
-      else change(m,Number(pin))
+    const save=next=>{
+      const mapScales=(current.mapScales||[]).filter(s=>s.file!==image.file)
+      if(next)mapScales.push(next)
+      return commit({mapScales})
+    }
+    const box=editScale(scale()||{file:image.file},{width,onSave:save,onDelete:()=>save(null)})
+    box.addEventListener('close',()=>{if(mode==='scale')cancel()})
+  }
+  async function mark(p){
+    if(!validMapPoint(p))return
+    if(mode==='pin'){
+      cancel()
+      return change({...p,file:image.file})
+    }
+    if(mode==='move'){
+      const markers=[...current.markers],i=Number(relocating.slice(1))
+      markers[i]={...markers[i],...p}
+      selected=relocating
+      return commit({markers})
+    }
+    if(points.length>=200){status.textContent='Trasa ma już 200 punktów.';return}
+    const last=points.at(-1)
+    if(last&&p.x===last.x&&p.y===last.y){status.textContent='Wybierz inny punkt.';return}
+    points.push(p)
+    draft()
+    if(mode==='scale'&&points.length===2)calibrate()
+  }
+  function select(key,center=false){
+    if(mode)return
+    selected=key
+    render()
+    if(center)locate(key)
+    if(key&&window.innerWidth<781)selection.scrollIntoView?.({block:'nearest'})
+  }
+  function load(){
+    if(board)board.value=String(images.indexOf(image))
+    camera.load(image,current.title)
+    render()
+  }
+  function full(on){
+    work.classList.toggle('atlas-full',on)
+    const b=get('[data-at=expand]')
+    b.title=on?'Zamknij pełny ekran':'Pełny ekran'
+    b.setAttribute('aria-label',b.title)
+    b.innerHTML=icon(on?'minimize':'maximize')
+    drawIcons(b)
+  }
+  search.oninput=legend
+  if(board)board.onchange=()=>{
+    if(points.length){board.value=String(images.indexOf(image));return}
+    image=images[Number(board.value)]
+    selected=search.value=''
+    reset()
+    hide.clear()
+    load()
+  }
+  const go=(dest,id)=>{
+    if(!host)d.close()
+    ctx.go(dest,id)
+  }
+  async function click(e){
+    if(busy)return
+    const action=e.target.closest('button,[data-feature]')
+    if(mode&&frame.contains(e.target)){
+      const snap=feature(action?.dataset.feature)
+      if(snap&&!snap.points)return mark({x:snap.x,y:snap.y})
+      const {left,top,width,height}=frame.getBoundingClientRect()
+      return mark({x:(e.clientX-left)/width,y:(e.clientY-top)/height})
+    }
+    if(!action){
+      if(frame.contains(e.target))select('')
+      return
+    }
+    const {at,zoom,feature:key,find,layer,modify,relocate}=action.dataset
+    if(zoom!==undefined)return camera.zoom(Number(zoom))
+    if(key)return select(key)
+    if(layer!==undefined){
+      const name=layers()[Number(layer)]
+      if(hide.has(name))hide.delete(name)
+      else hide.add(name)
+      return render()
+    }
+    if(find)return guard(()=>{reset();select(find,true)})
+    if(action.hasAttribute('data-add'))return begin('pin')
+    if(relocate!==undefined)return begin('move','m'+relocate)
+    if(modify)return guard(()=>{cancel();change(feature(modify),modify)})
+    const selectedItem=feature(selected),linked=target(selectedItem)
+    switch(at){
+      case 'route':case 'scale':return begin(at)
+      case 'measure':return begin(scale()?'measure':'scale')
+      case 'expand':return full(!work.classList.contains('atlas-full'))
+      case 'labels':labels=!labels;return render()
+      case 'cancel':return cancel()
+      case 'undo':points.pop();return draft()
+      case 'finish':{
+        if(points.length<2)return
+        const base=feature(redrawing)||{file:image.file,id:window.crypto.randomUUID()}
+        return change({...base,points:[...points]},redrawing)
+      }
+      case 'move':return begin('move',selected)
+      case 'redraw':return begin('route',selected)
+      case 'edit':return change(selectedItem,selected)
+      case 'unselect':return select('')
+      case 'preview':return previewCard(linked.id,ctx)
+      case 'open':return linked.kind==='mapa'&&linked.images?.length?go('atlas',linked.id):go('entry',linked.id)
+      case 'entry':case 'library':return guard(()=>{reset();at==='entry'?go('entry',current.id):go('atlas')})
+      case 'plan':{
+        if(points.length){status.textContent='Zakończ rysowanie lub anuluj szkic przed przejściem do planu.';return}
+        const cards=[current,...list().filter(({item})=>visible(item)).map(({item})=>target(item)).filter(isMaterial)]
+        return attachCards(ctx,[...new Map(cards.map(c=>[c.id,c])).values()])
+      }
     }
   }
-  render()
+  work.onclick=e=>click(e).catch(err=>{status.textContent=err.message})
+  function keyboard(e){
+    if(e.isComposing||document.querySelector('dialog[open]:not(.atlas)')||e.target.matches?.('input,textarea,select'))return
+    if(e.key==='Escape'){
+      e.preventDefault()
+      if(mode)guard(cancel)
+      else if(work.classList.contains('atlas-full'))full(false)
+      else if(selected)select('')
+      else if(!host)d.close()
+    }
+    if(points.length&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+      e.preventDefault()
+      points.pop();draft()
+    }
+  }
+  const dirty=()=>!!points.length||busy
+  const warn=e=>{if(dirty())e.preventDefault()}
+  function stop(){
+    camera.stop()
+    document.removeEventListener('keydown',keyboard)
+    window.removeEventListener('beforeunload',warn)
+  }
+  document.addEventListener('keydown',keyboard)
+  window.addEventListener('beforeunload',warn)
+  if(!host){
+    d.addEventListener('close',stop,{once:true})
+    d.querySelector('[data-close]').onclick=()=>guard(()=>d.close())
+  }
+  load()
+  return {dirty,busy:()=>dirty()||!!mode||camera.moving(),stop,
+    async flush(){throw Error(busy?'Poczekaj na zapis mapy.':'Zakończ rysowanie lub anuluj szkic na mapie.')},
+    refresh(next){
+      Object.assign(ctx,next)
+      const updated=ctx.index.byId.get(entry.id)
+      if(!updated||updated.kind!=='mapa'||!updated.images?.length)return go('atlas')
+      if(updated.version!==current.version){
+        if(JSON.stringify(current.images)!==JSON.stringify(updated.images))return go('atlas',entry.id)
+        const previous=feature(selected)
+        current=updated
+        if(JSON.stringify(previous)!==JSON.stringify(feature(selected)))selected=''
+        if(host)get('h1').textContent=current.title
+      }
+      render()
+    }}
 }

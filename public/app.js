@@ -9,6 +9,7 @@ import {planSession,recapSession} from './planner.js'
 import {showReview} from './review.js'
 import {confirmed,chapterOf,timelineGroup} from './dates.js'
 import {atlas} from './atlas.js'
+import {showAtlasCatalog} from './atlas-catalog.js'
 import {quickNote} from './quick.js'
 import {showEvidence} from './evidence.js'
 import {showScreen} from './screen.js'
@@ -31,6 +32,7 @@ const nav=[
   ['calendar','calendar-days','Kalendarz'],
   ['effects','footprints','Konsekwencje'],
   ['sessions','book-open','Sesje'],
+  ['atlas','map','Atlas'],
   ['graph','network','Mapa powiązań'],
   ['relations','contact-round','Rody i frakcje'],
   ['boards','waypoints','Tablice fabuły'],
@@ -177,10 +179,21 @@ function context(){
       go('timeline')
       toast('Przeniesiono wydarzenia · '+options.ids.length+'. Wiedza graczy bez zmian.')
     },
-    atlas:e=>atlas(e,context()),
+    atlas:(e,pin,path)=>{
+      if(!e.images?.length)return edit(e)
+      const anchor=pin!=null?'~m'+pin:path!=null?'~r'+path:''
+      go('atlas',e.id+(anchor?anchor+'~'+e.version:''))
+    },
+    createMap:async patch=>{
+      if(!active())throw Error('Zmieniła się kampania. Otwórz ponownie Atlas.')
+      const key=await save({},patch)
+      if(active())go('atlas',key)
+    },
     recap:e=>recapSession(e,context()).catch(notice),
     persist:async(e,patch)=>{
+      if(originScope!==scope)throw Error('Zmieniła się kampania. Zapis został wstrzymany.')
       const key=await save(e,patch)
+      if(view==='atlas'&&active())return index.byId.get(key)
       const y=window.scrollY
       draw()
       window.scrollTo(0,y)
@@ -321,6 +334,12 @@ function draw(){
   const el=app.querySelector('#main')
   const ctx=context()
   if(view==='home')dashboard(el,ctx)
+  else if(view==='atlas'){
+    const [key,anchor,revision]=id.split('~')
+    const entry=index.byId.get(key)
+    if(entry?.kind==='mapa'&&entry.images?.length)screen=atlas(entry,ctx,el,revision===entry.version&&/^[mr]\d+$/.test(anchor)?anchor:'')
+    else showAtlasCatalog(el,ctx)
+  }
   else if(view==='screen')screen=showScreen(el,ctx,id)
   else if(view==='boards')screen=showBoards(el,ctx,id)
   else if(view==='calendar')screen=showCalendar(el,ctx,id)
@@ -421,7 +440,7 @@ async function start(){
       const idle=()=>currentScreen===screen&&!screen?.busy()&&!document.querySelector('dialog[open]')
       if(!idle())return
       let missing=false
-      try{await currentScreen?.check()}catch(error){
+      try{await currentScreen?.check?.()}catch(error){
         if(error.status!==404)throw error
         missing=true
       }

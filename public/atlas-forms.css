@@ -1,0 +1,39 @@
+dialog.atlas-form { width: min(590px, 94vw); overscroll-behavior: contain; }
+.atlas-form form { gap: 14px; }
+.atlas-form .atlas-style {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) 64px;
+  gap: 10px;
+}
+.atlas-form .atlas-style:not(:has(select)) { grid-template-columns: minmax(0, 1fr) 64px; }
+.atlas-form label { min-width: 0; }
+.atlas-form :is(input, select, textarea) { font-size: .9rem; }
+.atlas-form :is(input, select[name=symbol]) { height: 44px; }
+.atlas-form input[type=color] { padding: 3px; cursor: pointer; }
+.atlas-form input[type=color]::-webkit-color-swatch-wrapper { padding: 1px; }
+.atlas-form input[type=color]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.atlas-form .atlas-target { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.atlas-form .atlas-target select { scrollbar-width: thin; padding: 4px; }
+.atlas-form .atlas-target option { padding: 6px 8px; border-radius: 5px; text-overflow: ellipsis; }
+.atlas-form .atlas-target option:checked { color: #ffda9d; background: #44392a; }
+.atlas-form .atlas-target small:empty { display: none; }
+.atlas-form .atlas-scale-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(96px, 1fr); gap: 12px; }
+.atlas-form .atlas-scale-preview { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.atlas-form label svg, .atlas-form .atlas-scale-preview svg { color: var(--gold); }
+.atlas-form .row.end { margin-top: 0; flex-wrap: wrap; }
+.atlas-form [data-remove] { margin-right: auto; }
+.atlas-form .error { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .atlas-form :is(input, select, textarea) { font-size: 1rem; }
+  .atlas-form button { min-height: 44px; }
+  .atlas-form .atlas-target select { max-height: 125px; }
+}
+@media (max-width: 490px) {
+  dialog.atlas-form { padding: 14px; }
+  .atlas-form .dialoghead { margin-bottom: 12px; }
+  .atlas-form .atlas-style { grid-template-columns: minmax(0, 1fr) 64px; }
+  .atlas-form .atlas-style:has(select) label:first-child { grid-column: 1 / -1; }
+  .atlas-form .row.end { gap: 8px; }
+  .atlas-form .row.end button { flex: 1; padding-inline: 8px; }
+  .atlas-form [data-remove] { flex-basis: 100% !important; }
+}

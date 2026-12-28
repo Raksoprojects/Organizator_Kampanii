@@ -615,6 +615,39 @@ test('MG zakłada kampanię, zapisuje wątek, odszukuje go po aliasie i przywrac
     click('.rel-list [data-close]')
   })
 
+  await t.test('Atlas pobiera pinezkę z telefonu w trakcie pracy na mapie i zachowuje wyłączone warstwy',async t=>{
+    // jsdom traktuje kartę jako ukrytą, a Kroniki odświeżają tylko aktywny widok.
+    t.mock.getter(win.document,'hidden',()=>false)
+    click('nav [data-view=atlas]')
+    click('.ac-empty [data-create=""]')
+    fill('.ac-create [name=title]','Przeprawa')
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
+    const file=new win.File([png],'most.png',{type:'image/png'})
+    Object.defineProperty(find('.ac-create [name=picture]'),'files',{value:[file]})
+    find('.ac-create').dispatchEvent(new win.Event('submit',{cancelable:true}))
+    await wait('.mapframe')
+    const [scope,,id]=win.location.hash.slice(1).split('/')
+    const update=async label=>{
+      const {entries,version}=await (await win.fetch('/api/state?scope='+scope)).json()
+      const map=entries.find(x=>x.id===id)
+      const markers=[...(map.markers||[]),{label,x:.4,y:.5,file:map.images[0].file,layer:label}]
+      const result=await win.fetch('/api/entry',{
+        method:'POST',headers:{'Content-Type':'application/json','X-Kroniki':'1'},
+        body:JSON.stringify({scope,base:version,entry:{id,version:map.version,markers}})
+      })
+      assert.equal(result.status,200)
+      const sync=globalThis.setInterval.mock.calls.findLast(c=>c.arguments[1]===15000).arguments[0]
+      await sync()
+    }
+    await update('Sekrety')
+    assert.equal(find('.atlas-pin').title,'Sekrety')
+    click('[data-layer="0"]')
+    await update('Przystań')
+    assert.equal(find('.atlas-pin').title,'Przystań')
+    assert.equal(win.document.querySelectorAll('.atlas-pin').length,1)
+    assert.equal(find('[data-layer="0"]').getAttribute('aria-pressed'),'false')
+  })
+
   await t.test('kalendarz powtarza przypomnienie co osiem dni i wpisuje wybraną datę do planu wydarzenia',async()=>{
     click('nav [data-view=calendar]')
     await wait('[data-ki=pick]')

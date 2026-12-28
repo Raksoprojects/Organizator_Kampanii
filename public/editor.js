@@ -231,7 +231,7 @@ function revealFields(form, initial) {
   }))
 }
 
-function gallery(form, initial, upload, markers) {
+function gallery(form, { images = [], markers = [], mapRoutes = [], mapScales = [] }, upload) {
   const box = form.querySelector('.ke-gallery')
   const rows = box.querySelector('.ke-images')
   const files = box.querySelector('input')
@@ -272,15 +272,25 @@ function gallery(form, initial, upload, markers) {
     row.querySelector('[data-cover]').onclick = () => rows.prepend(row)
     row.querySelector('[data-remove]').onclick = () => {
       const remove = () => { row.remove(); count() }
-      const pins = markers.filter(m => m.file === item.file).length
-      if (!pins || [...rows.children].some(r => r !== row && r.dataset.file === item.file)) return remove()
-      confirmAction('Usunąć ilustrację z pinezkami?',
-        'Po zapisaniu karty znikną też pinezki z tej planszy (' + pins + '). Powiązane karty pozostaną w bazie.',
+      if ([...rows.children].some(r => r !== row && r.dataset.file === item.file)) return remove()
+      const onBoard = feature => feature.file === item.file
+      const pins = markers.filter(onBoard).length
+      const routes = mapRoutes.filter(onBoard).length
+      const plural = new Intl.PluralRules('pl')
+      const losses = [
+        pins && pins + ' ' + {one: 'pinezkę', few: 'pinezki', many: 'pinezek'}[plural.select(pins)],
+        routes && routes + ' ' + {one: 'trasę', few: 'trasy', many: 'tras'}[plural.select(routes)],
+        mapScales.some(onBoard) && 'skalę'
+      ].filter(Boolean)
+      if (!losses.length) return remove()
+      const affected = new Intl.ListFormat('pl').format(losses)
+      confirmAction('Usunąć planszę z atlasu?',
+        `Zapisując kartę, usuniesz też ${affected} z tej planszy.${pins ? ' Powiązane karty pozostaną w bazie.' : ''}`,
         'Usuń ilustrację', remove)
     }
     rows.append(row)
   }
-  initial.forEach(append)
+  images.forEach(append)
   count()
   async function add(list) {
     if (!list.length || busy) return
@@ -457,7 +467,7 @@ export function editor(e, ctx) {
 
   const placement = scenePlacement(form, e, entries)
   const reveals = revealFields(form, e.reveals || [])
-  const images = gallery(form, e.images || [], ctx.upload, e.markers || [])
+  const images = gallery(form, e, ctx.upload)
   const oldReveals = JSON.stringify(reveals())
   const oldImages = JSON.stringify(images.read())
   let automatic = !e.id && !e.status

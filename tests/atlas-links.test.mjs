@@ -1,0 +1,102 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { JSDOM } from 'jsdom'
+import markdownit from 'markdown-it'
+import { createIndex } from '../public/links.js'
+import { esc, icon } from '../public/common.js'
+import { showEntry } from '../public/detail.js'
+import { editor } from '../public/editor.js'
+
+const port = {id: 'port', title: 'Port', kind: 'lokacja'}
+const first = '1'.repeat(64) + '.png', second = '2'.repeat(64) + '.jpg'
+const district = {file: first, caption: 'Dzielnica'}, docks = {file: second, caption: 'Nabrzeże'}
+const map = {id: 'atlas', kind: 'mapa', title: 'Okolica', images: [district, docks]}
+const pin = {file: first, label: 'Brama', target: port.id, x: .3, y: .2}
+
+function setup(t, entries) {
+  const {window} = new JSDOM('<main></main>')
+  window.markdownit = markdownit
+  window.lucide = {createIcons() {}}
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new window.Event('close'))
+  }
+  for (const key of ['window', 'document']) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key)
+    globalThis[key] = window[key]
+    t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key])
+  }
+  t.after(() => window.close())
+  const ctx = {scope: 'world', entries, index: createIndex(entries), esc, icon, atlas: t.mock.fn(), toast: t.mock.fn()}
+  const find = selector => window.document.querySelector(selector)
+  return {ctx, find, show: e => showEntry(find('main'), e, ctx)}
+}
+
+test('karta otwiera pinezkę według jej indeksu na całej mapie, również na drugiej planszy', t => {
+  const source = {...map, markers: [pin, {...pin, target: ''}, {
+    ...pin, file: second, label: 'Magazyn', layer: 'Doki', note: 'Tajny skład'
+  }]}
+  const {ctx, show, find} = setup(t, [port, source])
+  show(port)
+  const list = find('.ed-map-links')
+  assert.ok(list.closest('details').open)
+  assert.equal(list.children.length, 2)
+  assert.match(list.textContent, /Okolica · Nabrzeże · Doki/)
+  assert.doesNotMatch(list.textContent, /Tajny skład/)
+  assert.ok(!find('.ed-reader .ed-map-links'))
+  assert.ok(!find('.ed-map-links [data-share]'))
+  list.firstElementChild.click()
+  list.lastElementChild.click()
+  assert.deepEqual(ctx.atlas.mock.calls.map(c => c.arguments), [[source, 0], [source, 2]])
+  source.deleted = true
+  list.firstElementChild.click()
+  assert.equal(ctx.atlas.mock.callCount(), 2)
+  assert.equal(ctx.toast.mock.callCount(), 1)
+  show(port)
+  assert.equal(find('.ed-map-links'), null)
+})
+
+test('sekret pozostaje zwinięty, nieistniejące plansze i pozostałe linki nie tworzą pinezek', t => {
+  const secret = {...port, kind: 'sekret'}
+  const source = {...map, markers: [{...pin, label: '<b>Wrota</b>'}]}
+  const invalid = {...map, id: 'inne', images: [docks], markers: [pin]}
+  const {show, find} = setup(t, [secret, source, invalid, {...map, id: 'link', related: [port.id]}])
+  show(secret)
+  const list = find('.ed-map-links')
+  assert.equal(list.children.length, 1)
+  assert.equal(list.closest('details').open, false)
+  assert.equal(list.querySelector('b'), null)
+  assert.match(list.textContent, /<b>Wrota<\/b>/)
+})
+
+test('usunięcie ostatniej kopii obrazu ostrzega o danych tylko tej planszy', async t => {
+  const source = {...map, images: [district, district, docks], markers: [pin],
+    mapRoutes: [{file: first}, {file: first}, {file: second}], mapScales: [{file: first}]}
+  const {ctx, find} = setup(t, [source])
+  editor(source, ctx)
+  const remove = () => find('.ke-image [data-remove]').click()
+  remove()
+  assert.equal(find('[data-ok]'), null)
+  remove()
+  const warning = find('[data-ok]').closest('dialog')
+  assert.match(warning.textContent, /1 pinezkę, 2 trasy i skalę/)
+  warning.querySelector('[data-cancel]').click()
+  assert.equal(find('.ke-images').children.length, 2)
+  remove()
+  find('[data-ok]').click()
+  await Promise.resolve()
+  assert.equal(find('.ke-images').children.length, 1)
+  remove()
+  const last = find('[data-ok]').closest('dialog')
+  assert.match(last.textContent, /1 trasę/)
+  assert.doesNotMatch(last.textContent, /pinezk|skalę/)
+})
+
+test('sama skala również wymaga potwierdzenia usunięcia ilustracji', t => {
+  const source = {...map, mapScales: [{file: first}]}
+  const {ctx, find} = setup(t, [source])
+  editor(source, ctx)
+  find('.ke-image [data-remove]').click()
+  assert.match(find('[data-ok]').closest('dialog').textContent, /usuniesz też skalę/)
+})
