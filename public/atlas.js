@@ -3,15 +3,15 @@ import {fold} from './links.js'
 import {editFeature,editScale} from './atlas-forms.js'
 import {atlasCamera} from './atlas-camera.js'
 import {saveAtlas} from './atlas-save.js'
-import {routeDistance,validMapPoint} from './atlas-model.js'
-import {glyph,color,lengthText,line,pin,legendRow,place} from './atlas-drawing.js'
+import {routeDistance,validMapPoint,validRegion} from './atlas-model.js'
+import {glyph,color,lengthText,areaText,line,region,pin,legendRow,place} from './atlas-drawing.js'
 import {previewCard} from './screen-card.js'
 import {attachCards,isMaterial} from './screen-plan.js'
 
 const button=(key,symbol,label,short=false)=>`<button data-at="${key}" title="${label}" aria-label="${label}">${icon(symbol)}${short?'':'<span>'+label+'</span>'}</button>`
 const collection=key=>key?.[0]==='r'?'mapRoutes':'markers'
 const layersName=f=>f.layer||'Domyślna'
-const defaultHint='Wybierz pinezkę lub trasę. Przeciągnij, aby przesunąć mapę.'
+const defaultHint='Wybierz pinezkę, trasę lub obszar. Przeciągnij, aby przesunąć mapę.'
 const strokes='viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round"'
 
 function markup(entry,images,inline){
@@ -22,7 +22,7 @@ function markup(entry,images,inline){
     <div class="atlas-bar">
       ${images.length>1?`<select aria-label="Plansza" data-board>${images.map((p,i)=>`<option value="${i}">${i+1} · ${esc(p.caption||'Plansza '+(i+1))}</option>`).join('')}</select>`:''}
       <button data-add aria-label="Dodaj pinezkę" aria-pressed="false">${icon('map-pin-plus')}Pinezka</button>
-      ${button('route','route','Trasa')}${button('measure','ruler','Pomiar')}${button('scale','scaling','Skala')}
+      ${button('route','route','Trasa')}${button('region','pentagon','Obszar')}${button('measure','ruler','Pomiar')}${button('scale','scaling','Skala')}
       <div>${button('labels','tags','Etykiety',true)}${button('expand','maximize','Pełny ekran',true)}</div>
     </div>
     <div class="atlas-actions" hidden></div>
@@ -66,6 +66,7 @@ export function atlas(entry,ctx,host,anchor=''){
   const status=get('[role=status]'),actions=get('.atlas-actions'),selection=get('.atlas-selected')
   const hide=new Set()
   let current=entry,selected=anchor,mode='',points=[],relocating,redrawing,labels=false,busy=false
+  let vertex=-1,history=[]
   const feature=key=>key?current[collection(key)]?.[Number(key.slice(1))]:null
   const target=f=>f?.target&&ctx.index?.byId.get(f.target)
   let image=images.find(img=>img.file===feature(anchor)?.file)||images[0]
@@ -73,6 +74,8 @@ export function atlas(entry,ctx,host,anchor=''){
   const camera=atlasCamera(stage,()=>{render();if(selected)locate(selected)})
   const drawIcons=root=>window.lucide.createIcons({root})
   const length=pts=>lengthText(pts,camera.aspect(),scale())
+  const area=pts=>areaText(pts,camera.aspect(),scale())
+  const measure=f=>f.kind==='region'?area(f.points):length(f.points)
   const visible=item=>item.file===image.file&&!hide.has(item.layer||'')
   const list=()=>['markers','mapRoutes'].flatMap(field=>(current[field]||[]).map((item,i)=>({item,key:(field==='markers'?'m':'r')+i})))
     .filter(x=>x.item.file===image.file)
@@ -91,7 +94,7 @@ export function atlas(entry,ctx,host,anchor=''){
     const matches=list().filter(({item})=>visible(item)&&fold([item.label,item.layer,item.note,target(item)?.title].join(' ')).includes(query))
     get('.maplegend').innerHTML=matches.map(row=>{
       const f=row.item
-      const type=f.points?length(f.points)||'Trasa':categories[target(f)?.kind]?.[2]||'Pinezka'
+      const type=f.points?measure(f)||(f.kind==='region'?'Obszar':'Trasa'):categories[target(f)?.kind]?.[2]||'Pinezka'
       return legendRow(row,selected,type+' · '+layersName(f))
     }).join('')||`<p class="muted">${list().length?'Brak widocznych wyników.':'Dodaj pierwszą pinezkę lub wytycz trasę.'}</p>`
     drawIcons(get('.maplegend'))
@@ -106,11 +109,14 @@ export function atlas(entry,ctx,host,anchor=''){
     const names=[...counts.keys()]
     get('.atlas-layers').innerHTML=names.map((name,i)=>`<button data-layer="${i}" aria-pressed="${!hide.has(name)}">
       ${icon(hide.has(name)?'eye-off':'eye')}<span>${esc(name||'Domyślna')}</span><small>${counts.get(name)}</small></button>`).join('')||
-      '<small>Wpisz nazwę warstwy przy dodawaniu pinezki lub trasy.</small>'
+      '<small>Nadaj nazwę warstwie podczas zapisywania oznaczenia.</small>'
     const chosen=feature(selected)
     if(!chosen||!visible(chosen))selected=''
     const parts=visibleItems.filter(x=>x.item.points&&x.key!==redrawing)
-    get('.atlas-lines').innerHTML=parts.map(({item,key})=>line(item.points,color(item),key,item.label,selected===key)).join('')
+    // Najpierw obszary, aby trasy i pinezki pozostały klikalne również wewnątrz nich.
+    get('.atlas-lines').innerHTML=parts.filter(x=>x.item.kind==='region')
+      .map(({item,key})=>region(item,key,selected===key)).join('')+
+      parts.filter(x=>x.item.kind!=='region').map(({item,key})=>line(item.points,color(item),key,item.label,selected===key)).join('')
     get('.mapdots').innerHTML=visibleItems.filter(x=>!x.item.points).map(({item,key})=>pin(item,key,selected,labels)).join('')
     const units=scale()
     get('.atlas-units').textContent=units?'Szerokość · '+Number(units.perWidth.toPrecision(5)).toLocaleString('pl-PL',{maximumSignificantDigits:5})+' '+units.unit:''
@@ -119,39 +125,53 @@ export function atlas(entry,ctx,host,anchor=''){
     if(!selection.hidden){
       const f=feature(selected),linked=target(f)
       selection.innerHTML=`<div><div><h3>${icon(glyph(f))}${esc(f.label)}</h3>
-        <small>${esc([layersName(f),f.points?length(f.points)||'Brak skali':linked?.title||(f.target?'Karta niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
+        <small>${esc([layersName(f),f.points&&(measure(f)||'Brak skali'),linked?.title||(f.target?'Karta niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
         ${button('unselect','x','Zamknij szczegóły',true)}</div>
         ${f.note?`<p>${esc(f.note)}</p>`:''}<footer>
         ${linked?button('preview','eye','Podgląd')+button('open',linked.kind==='mapa'?'map':'arrow-up-right',linked.kind==='mapa'?'Otwórz mapę':'Otwórz kartę'):''}
-        ${button('edit','pencil','Edytuj')}${f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}</footer>`
+        ${button('edit','pencil','Edytuj')}${f.kind==='region'?button('redraw','pentagon','Zmień granice'):f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}</footer>`
     }else selection.innerHTML=''
     legend()
     draft()
     drawIcons(work)
   }
   function draft(){
-    const multi=['route','measure','scale'].includes(mode)
-    const len=length(points)
+    const multi=['route','region','measure','scale'].includes(mode)
+    const polygon=mode==='region'
+    const shape=polygon&&points.length>=3
+    const len=polygon?area(points):length(points)
     const info={pin:'Wskaż miejsce na mapie.',move:'Wskaż nowe położenie pinezki.',
       route:'Klikaj kolejne punkty trasy. Możesz wskazać istniejącą pinezkę.',
+      region:vertex>=0?'Wskaż nowe miejsce punktu '+(vertex+1)+' lub usuń go.':shape?
+        'Wybierz numer, aby przesunąć punkt. Kliknij + na granicy, aby wstawić nowy.':'Zaznacz co najmniej trzy punkty obszaru.',
       measure:scale()?'Wskaż kolejne punkty pomiaru.':'Ustaw skalę, aby zmierzyć odległość w jednostkach świata.',
       scale:'Wskaż dwa punkty, między którymi znasz odległość.'}
     status.textContent=info[mode]||defaultHint
     frame.classList.toggle('adding',!!mode)
     get('[data-add]').setAttribute('aria-pressed',String(mode==='pin'))
-    for(const name of ['route','measure','scale'])get('[data-at='+name+']').setAttribute('aria-pressed',String(mode===name))
+    for(const name of ['route','region','measure','scale'])get('[data-at='+name+']').setAttribute('aria-pressed',String(mode===name))
     if(board)board.disabled=points.length>0
     actions.hidden=!mode
     actions.innerHTML=multi?`<strong>${points.length} pkt${len?' · '+esc(len):''}</strong>
-      <button data-at="undo" aria-label="Cofnij punkt" ${!points.length?'disabled':''}>${icon('undo-2')}</button>
-      ${mode==='scale'?'':`<button data-at="finish" class="primary" ${points.length<2?'disabled':''}>${mode==='route'?'Zapisz trasę':'Zachowaj jako trasę'}</button>`}
+      <button data-at="undo" aria-label="Cofnij punkt" ${!points.length&&!history.length?'disabled':''}>${icon('undo-2')}</button>
+      ${vertex<0?'':button('remove-vertex','trash-2','Usuń punkt')}
+      ${mode==='scale'?'':`<button data-at="finish" class="primary" ${points.length<(polygon?3:2)?'disabled':''}>${polygon?'Zapisz obszar':mode==='route'?'Zapisz trasę':'Zachowaj jako trasę'}</button>`}
       ${button('cancel','x','Anuluj')}`:mode?button('cancel','x','Anuluj'):''
-    get('.atlas-draft').innerHTML=multi?`<svg ${strokes}>${line(points,'#283f54')}</svg>`+
-      points.map((p,i)=>`<i style="${place(p)}">${i+1}</i>`).join(''):''
+    get('.atlas-draft').innerHTML=multi?`<svg ${strokes}>${shape?region({points,color:'#15565e',opacity:25}):line(points,'#283f54')}</svg>`+
+      points.map((p,i)=>{
+        if(!polygon)return `<i style="${place(p)}">${i+1}</i>`
+        const q=points[(i+1)%points.length]
+        const mid={x:(p.x+q.x)/2,y:(p.y+q.y)/2}
+        const insert=shape&&points.length<200&&vertex===-1?
+          `<button data-between="${i}" style="${place(mid)}" aria-label="Wstaw punkt za ${i+1}">+</button>`:''
+        return insert+`<button data-vertex="${i}" aria-label="Punkt ${i+1}" aria-pressed="${vertex===i}" style="${place(p)}">${i+1}</button>`
+      }).join(''):''
     drawIcons(actions)
   }
   function reset(){
     points=[]
+    vertex=-1
+    history=[]
     relocating=redrawing=undefined
     mode=''
   }
@@ -168,7 +188,7 @@ export function atlas(entry,ctx,host,anchor=''){
       reset()
       mode=next
       if(next==='move')relocating=key
-      if(next==='route'&&key){
+      if((next==='route'||next==='region')&&key){
         redrawing=key
         points=[...feature(key).points]
       }
@@ -219,6 +239,19 @@ export function atlas(entry,ctx,host,anchor=''){
     const box=editScale(scale()||{file:image.file},{width,onSave:save,onDelete:()=>save(null)})
     box.addEventListener('close',()=>{if(mode==='scale')cancel()})
   }
+  function undo(){
+    vertex=-1
+    if(history.length)points=history.pop()
+    else points.pop()
+    draft()
+  }
+  function revise(index,count,...replacement){
+    history.push([...points])
+    if(history.length>200)history.shift()
+    points.splice(index,count,...replacement)
+    vertex=-1
+    draft()
+  }
   async function mark(p){
     if(!validMapPoint(p))return
     if(mode==='pin'){
@@ -231,9 +264,11 @@ export function atlas(entry,ctx,host,anchor=''){
       selected=relocating
       return commit({markers})
     }
-    if(points.length>=200){status.textContent='Trasa ma już 200 punktów.';return}
+    if(mode==='region'&&vertex>=0)return revise(vertex,1,p)
+    if(points.length>=200){status.textContent='Osiągnięto limit 200 punktów.';return}
     const last=points.at(-1)
     if(last&&p.x===last.x&&p.y===last.y){status.textContent='Wybierz inny punkt.';return}
+    if(mode==='region')return revise(points.length,0,p)
     points.push(p)
     draft()
     if(mode==='scale'&&points.length===2)calibrate()
@@ -275,6 +310,18 @@ export function atlas(entry,ctx,host,anchor=''){
     if(busy)return
     const action=e.target.closest('button,[data-feature]')
     if(mode&&frame.contains(e.target)){
+      if(action?.hasAttribute('data-vertex')){
+        const i=Number(action.dataset.vertex)
+        vertex=vertex===i?-1:i
+        return draft()
+      }
+      if(action?.hasAttribute('data-between')){
+        const i=Number(action.dataset.between)
+        const p=points[i],q=points[(i+1)%points.length]
+        revise(i+1,0,{x:(p.x+q.x)/2,y:(p.y+q.y)/2})
+        vertex=i+1
+        return draft()
+      }
       const snap=feature(action?.dataset.feature)
       if(snap&&!snap.points)return mark({x:snap.x,y:snap.y})
       const {left,top,width,height}=frame.getBoundingClientRect()
@@ -299,19 +346,24 @@ export function atlas(entry,ctx,host,anchor=''){
     if(modify)return guard(()=>{cancel();change(feature(modify),modify)})
     const selectedItem=feature(selected),linked=target(selectedItem)
     switch(at){
-      case 'route':case 'scale':return begin(at)
+      case 'route':case 'region':case 'scale':return begin(at)
       case 'measure':return begin(scale()?'measure':'scale')
       case 'expand':return full(!work.classList.contains('atlas-full'))
       case 'labels':labels=!labels;return render()
       case 'cancel':return cancel()
-      case 'undo':points.pop();return draft()
+      case 'undo':return undo()
+      case 'remove-vertex':return revise(vertex,1)
       case 'finish':{
         if(points.length<2)return
+        if(mode==='region'&&!validRegion(points)){
+          status.textContent='Sprawdź granice. Punkty muszą być różne, a krawędzie nie mogą się przecinać.'
+          return
+        }
         const base=feature(redrawing)||{file:image.file,id:window.crypto.randomUUID()}
-        return change({...base,points:[...points]},redrawing)
+        return change({...base,...(mode==='region'?{kind:'region'}:{}),points:[...points]},redrawing)
       }
       case 'move':return begin('move',selected)
-      case 'redraw':return begin('route',selected)
+      case 'redraw':return begin(selectedItem.kind==='region'?'region':'route',selected)
       case 'edit':return change(selectedItem,selected)
       case 'unselect':return select('')
       case 'preview':return previewCard(linked.id,ctx)
@@ -334,9 +386,9 @@ export function atlas(entry,ctx,host,anchor=''){
       else if(selected)select('')
       else if(!host)d.close()
     }
-    if(points.length&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+    if((points.length||history.length)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
       e.preventDefault()
-      points.pop();draft()
+      undo()
     }
   }
   const dirty=()=>!!points.length||busy

@@ -9,7 +9,7 @@ const compare = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' }).
 
 function guardDismissal(d) {
   const form = d.querySelector('form')
-  // Porównuj stan po wypełnieniu powiązań. Sam filtr kart nie zmienia pinezki.
+  // Porównuj stan po wypełnieniu powiązań. Sam filtr kart nie zmienia oznaczenia.
   const initial = [...form.elements].filter(field => field.name && field.name !== 'search')
     .map(field => [field, field.value])
   const dirty = () => initial.some(([field, value]) => field.value !== value)
@@ -113,53 +113,82 @@ function bindTarget(form, ctx, entry, original) {
   filter()
 }
 
+function bindRegionStyle(form) {
+  const { color, fill, opacity } = form.elements
+  const sample = form.querySelector('.atlas-opacity polygon')
+  const value = form.querySelector('[data-opacity]')
+  function refresh() {
+    sample.setAttribute('stroke', color.value)
+    sample.setAttribute('fill', fill.value)
+    sample.setAttribute('fill-opacity', String(opacity.valueAsNumber / 100))
+    value.textContent = opacity.value + '%'
+    opacity.setAttribute('aria-valuetext', value.textContent)
+  }
+  color.oninput = fill.oninput = opacity.oninput = refresh
+  refresh()
+}
+
 export function editFeature(ctx, entry, feature, { isRoute = false, existing = false, layers = [], onSave, onDelete }) {
-  const what = isRoute ? 'trasę' : 'pinezkę'
+  const region = feature.kind === 'region'
+  const pin = !isRoute && !region
+  const linkable = pin || region
+  const what = region ? 'obszar' : pin ? 'pinezkę' : 'trasę'
   const title = (existing ? 'Edytuj ' : 'Dodaj ') + what
   const names = [...new Set(layers)].filter(Boolean).sort(compare)
-  const color = feature.color || (isRoute ? '#ad4b2d' : '#8b3e30')
+  const color = feature.color || (region ? '#296269' : pin ? '#8b3e30' : '#ad4b2d')
   const d = openForm(title, `
     <label>Etykieta<input name="label" maxlength="300" autofocus value="${esc(feature.label)}"
-      placeholder="${isRoute ? 'Nazwa trasy' : 'Nazwa miejsca lub tytuł wybranej karty'}"></label>
-    <div class="atlas-style">
+      placeholder="${region ? 'Nazwa obszaru lub tytuł karty' : pin ? 'Nazwa miejsca lub tytuł wybranej karty' : 'Nazwa trasy'}"></label>
+    <div class="atlas-style${region ? ' atlas-region-style' : ''}">
       <label>Warstwa<input name="layer" maxlength="60" list="atlas-layers" placeholder="Domyślna" value="${esc(feature.layer)}"></label>
       <datalist id="atlas-layers">${names.map(name => `<option value="${esc(name)}"></option>`).join('')}</datalist>
-      ${isRoute ? '' : `<label>Symbol<select name="symbol">
+      ${pin ? `<label>Symbol<select name="symbol">
         ${Object.entries(symbols).map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}
-      </select></label>`}
-      <label>Kolor<input type="color" name="color" value="${esc(color)}"></label>
+      </select></label>` : ''}
+      <label>${region ? 'Obrys' : 'Kolor'}<input type="color" name="color" value="${esc(color)}"></label>
+      ${region ? `<label>Wypełnienie<input type="color" name="fill" value="${esc(feature.fill || color)}"></label>` : ''}
     </div>
-    ${isRoute ? '' : `<div class="atlas-target">
+    ${region ? `<div class="atlas-opacity">
+      <label><span>Krycie wypełnienia <b data-opacity aria-hidden="true"></b></span>
+        <input type="range" min="5" max="80" step="1" name="opacity" value="${esc(feature.opacity ?? 25)}">
+      </label>
+      <svg viewBox="0 0 84 44" aria-label="Podgląd stylu obszaru" role="img">
+        <path d="M-1 35 L24 24 L46 26 L85 8" stroke="#75543e" stroke-dasharray="4 2" fill="none"/>
+        <polygon points="9,16 32,5 55,12 75,9 71,30 42,39 13,33" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </div>` : ''}
+    ${linkable ? `<div class="atlas-target">
       <label>Znajdź powiązaną kartę<input type="search" name="search" placeholder="Nazwa lub alias…"></label>
       <select aria-label="Powiązana karta" name="target" size="4"></select>
       <small role="status"></small>
-    </div>`}
+    </div>` : ''}
     <label><span class="row">${icon('lock-keyhole')} Notatka MG</span><textarea rows="3" name="note" maxlength="2000"></textarea></label>`, {
     onDelete: existing && onDelete,
     removeLabel: 'Usuń ' + what,
-    warning: `„${feature.label}”${isRoute ? ' zniknie wraz ze wszystkimi punktami trasy.' : ' zniknie z tej planszy. Powiązana karta pozostanie w bibliotece.'}`,
+    warning: `„${feature.label}”${linkable ? ' zniknie z tej planszy. Powiązana karta pozostanie w bibliotece.' : ' zniknie wraz ze wszystkimi punktami trasy.'}`,
     onSave: {
       write: onSave,
       read(fields) {
-        const target = isRoute ? '' : fields.target.value
+        const target = linkable ? fields.target.value : ''
         const label = fields.label.value.trim() || (target && ctx.index.byId.get(target)?.title)
         if (!label || label.length > 300) {
           fields.label.focus()
-          throw Error(label ? 'Skróć etykietę do 300 znaków.' : isRoute ? 'Podaj nazwę trasy.' : 'Podaj etykietę albo wybierz kartę.')
+          throw Error(label ? 'Skróć etykietę do 300 znaków.' : linkable ? 'Podaj etykietę albo wybierz kartę.' : 'Podaj nazwę trasy.')
         }
         return {
           ...feature, label, layer: fields.layer.value.trim(), color: fields.color.value,
-          note: fields.note.value.trim(), ...(isRoute ? {} : { target, symbol: fields.symbol.value }),
+          note: fields.note.value.trim(),
+          ...(pin ? { target, symbol: fields.symbol.value } : {}),
+          ...(region ? { target, fill: fields.fill.value, opacity: fields.opacity.valueAsNumber } : {}),
         }
       },
     },
   })
   const form = d.querySelector('form')
   form.elements.note.value = feature.note ?? ''
-  if (!isRoute) {
-    form.elements.symbol.value = feature.symbol || 'pin'
-    bindTarget(form, ctx, entry, feature.target || '')
-  }
+  if (pin) form.elements.symbol.value = feature.symbol || 'pin'
+  if (linkable) bindTarget(form, ctx, entry, feature.target || '')
+  if (region) bindRegionStyle(form)
   guardDismissal(d)
   return d
 }
@@ -177,7 +206,7 @@ export function editScale(scale, { width = 1, onSave, onDelete }) {
     <p class="atlas-scale-preview row" role="status">${icon('ruler')}<span></span></p>`, {
     onDelete: scale?.perWidth && onDelete,
     removeLabel: 'Usuń skalę',
-    warning: 'Trasy pozostaną na planszy. Do obliczania ich długości trzeba będzie ponownie ustawić skalę.',
+    warning: 'Trasy i obszary pozostaną na planszy. Do obliczania długości i powierzchni trzeba będzie ponownie ustawić skalę.',
     onSave: {
       write: onSave,
       read({ distance, unit }) {

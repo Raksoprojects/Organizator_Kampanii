@@ -124,7 +124,7 @@ function describe(entry, index) {
 
 function tile({ entry, scope, sheets, pins, paths, regions }) {
   const file = entry.images?.[0]?.file
-  const cover = file ? `<img loading="lazy" decoding="async" src="/api/image?file=${encodeURIComponent(file)}" alt="">` : icon('image-plus')
+  const cover = file ? `<img loading="lazy" decoding="async" src="/api/image?file=${encodeURIComponent(file)}&amp;preview=1" alt="">` : icon('image-plus')
   return `<article class="panel ac-map" data-map="${esc(entry.id)}">
     <button class="ac-cover" data-open aria-label="${file ? 'Otwórz mapę' : 'Dodaj obraz'} · ${esc(entry.title)} · ${scope}">
       ${cover}<span class="ac-scope">${icon(entry.scope === 'world' ? 'globe' : 'book-open')}${scope}</span>

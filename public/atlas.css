@@ -25,6 +25,12 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-ready .mapframe{visibility:visible}
 .mapframe img,.atlas-lines,.mapdots,.atlas-draft,.atlas-draft svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .atlas-lines [data-feature]{pointer-events:stroke;cursor:pointer}
+.atlas-lines .atlas-region[data-feature]{pointer-events:visiblePainted}
+.atlas-lines .atlas-region[data-feature]:hover polygon:last-child{stroke-width:3.5}
+.atlas-draft button{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);pointer-events:auto;background:#154853;border:2px solid #fff4d2;box-shadow:0 2px 6px #0007;color:white;border-radius:50%;width:26px;height:26px;min-height:0;padding:0;font:600 11px var(--sans, sans-serif);z-index:2}
+.atlas-draft button[data-between]{background:#faf1d5;color:#163441;border:1px solid #193f46;font-size:17px;width:21px;height:21px;z-index:1}
+.atlas-draft button[aria-pressed=true]{background:#944327;outline:2px solid #f1d785;z-index:3}
+.mapframe.adding .atlas-draft button{cursor:pointer}
 .atlas-lines [data-feature]:hover{filter:drop-shadow(0 1px 3px #201507bd)}
 .atlas-pin,.atlas-draft i{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0c8;padding:0;background:var(--pin);color:white;box-shadow:0 1px 2px #24170cbd,0 4px 6px #1e110845;pointer-events:auto}
 .atlas-pin{width:32px;height:32px}
@@ -90,10 +96,10 @@ body:has(.atlas-full){overflow:hidden}
  .atlas-heading{margin-bottom:12px}
  .atlas-heading>div:last-child{width:100%}
  .atlas-heading>div:last-child button{flex:1}
- .atlas-bar{gap:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+ .atlas-bar{gap:4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto}
  .atlas-bar>div{gap:4px}
  .atlas-bar button{padding:5px 2px;gap:2px;font-size:10px;flex-direction:column;min-height:47px}
- .atlas-bar>div button{width:33px}
+ .atlas-bar>div button{width:31px}
  .atlas-bar select{max-width:100%;width:100%;grid-column:1/-1}
  .atlas-actions{gap:5px;padding:6px}
  .atlas-actions button{padding:6px;font-size:11px}
@@ -104,6 +110,11 @@ body:has(.atlas-full){overflow:hidden}
  .atlas-pin{width:29px;height:29px}
  .atlas-work.atlas-full{padding:6px;--map-height:calc(100dvh - 148px)}
  .atlas-side{padding:12px}
+}
+@media(max-width:375px){
+ .atlas-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .atlas-bar>div{grid-column:1/-1;width:100%}
+ .atlas-bar>div button{flex:1;min-height:34px}
 }
 @media(max-height:500px) and (orientation:landscape){
  .atlas-work{--map-height:78dvh}

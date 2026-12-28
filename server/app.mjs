@@ -1,4 +1,5 @@
 import { createReadStream, existsSync } from 'node:fs'
+import { lstat, readFile } from 'node:fs/promises'
 import { join, extname, basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { createStore,fail } from './store.mjs'
@@ -108,7 +109,22 @@ export function application(db,folder,network=[],{decisions}={}) {
         case '/api/image':{
           const name=url.searchParams.get('file')
           if(!imagePattern.test(name))fail(404,'Nieprawidłowy adres obrazu.')
-          return file(join(folder,'files',name))
+          const original=join(folder,'files',name)
+          if(url.searchParams.get('preview')==='1'){
+            if(!(await lstat(original).catch(()=>null))?.isFile())fail(404,'Plik niedostępny.')
+            // Miniatury to opcjonalna pamięć podręczna. Brak lub uszkodzenie nie blokuje dostępu do mapy.
+            const dir=join(folder,'previews'),path=join(dir,name+'.jpg')
+            const stats=(await lstat(dir).catch(()=>null))?.isDirectory()&&await lstat(path).catch(()=>null)
+            if(stats&&stats.isFile()&&stats.size>=100&&stats.size<=2*1024*1024){
+              const jpg=await readFile(path).catch(()=>null)
+              if(jpg?.length===stats.size&&jpg.readUIntBE(0,3)===0xffd8ff&&jpg.readUInt16BE(jpg.length-2)===0xffd9
+                 &&jpg.includes(Buffer.from([0xff,0xda]))){
+                res.setHeader('Content-Type','image/jpeg')
+                return res.end(jpg)
+              }
+            }
+          }
+          return file(original)
         }
         case '/api/campaigns':return json(store.campaigns())
         case '/api/screen':return json(screens.read(scope,url.searchParams.get('key')))

@@ -12,6 +12,11 @@ const route = {
   id: 'bridge', file: port, label: 'Na most', layer: 'Straż',
   points: [{ x: .25, y: .5 }, { x: .75, y: .5 }]
 }
+const region = {
+  id: 'harbour', file: port, label: 'Port', kind: 'region', layer: 'Dzielnice',
+  color: '#315780', fill: '#89cdef', opacity: 30, target: 'dock', note: 'Tajny skład',
+  points: [{ x: .25, y: .25 }, { x: .75, y: .25 }, { x: .75, y: .75 }, { x: .25, y: .75 }]
+}
 
 function openMap(t, data = {}, anchor = '') {
   const { window } = new JSDOM('<main></main>')
@@ -108,6 +113,133 @@ test('rysowanie, zmiana przebiegu i potwierdzone usunięcie dotyczą wyłącznie
   assert.deepEqual(entry().mapRoutes, [route])
   assert.equal(find('[data-feature=r1]'), null)
   assert.ok(find('.atlas-selected').hidden)
+})
+
+test('rysowanie obszaru oblicza pole, a kliknięcie wewnątrz granic prowadzi do karty lokacji', async t => {
+  const { entry, ctx, click, find, point, submit, view } = openMap(t, {
+    mapRoutes: [route], mapScales: [{ file: port, unit: 'km', perWidth: 10 }]
+  })
+  const dock = { id: region.target, title: region.label, kind: 'lokacja' }
+  const visits = []
+  ctx.entries.push(dock)
+  ctx.index.byId.set(dock.id, dock)
+  ctx.go = (...args) => visits.push(args)
+  click('[data-at=region]')
+  point(100, 50)
+  point(300, 50)
+  assert.ok(find('[data-at=finish]').disabled)
+  point(300, 150)
+  assert.equal(find('[data-at=finish]').disabled, false)
+  point(100, 150)
+  // Połowa szerokości i połowa wysokości planszy 10 × 5 km.
+  assert.match(find('.atlas-actions').textContent, /12,5 km²/)
+  click('[data-at=finish]')
+  await submit({ target: dock.id, color: region.color, fill: region.fill, opacity: '30',
+    layer: region.layer, note: region.note })
+  const saved = entry().mapRoutes[1]
+  assert.ok(saved.id)
+  assert.deepEqual(saved, { ...region, id: saved.id })
+  assert.equal(view.dirty(), false)
+  assert.match(find('[data-find=r1]').textContent, /12,5 km²/)
+  assert.equal(find('.atlas-lines [data-feature]').dataset.feature, 'r1', 'Trasę należy narysować nad obszarem')
+  click('[data-at=unselect]')
+  const shape = find('[data-feature=r1] polygon[fill]')
+  assert.equal(shape.getAttribute('stroke'), region.color)
+  assert.equal(shape.getAttribute('fill'), region.fill)
+  assert.equal(shape.getAttribute('fill-opacity'), '0.3')
+  shape.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  assert.match(find('.atlas-selected small').textContent, /12,5 km²/)
+  assert.equal(find('.atlas-selected p').textContent, region.note)
+  click('[data-at=open]')
+  assert.deepEqual(visits, [['entry', dock.id]])
+})
+
+test('przecinające się granice blokują zapis i pozwalają skorygować szkic bez ponownego rysowania', async t => {
+  const { entry, click, find, point, submit, view } = openMap(t)
+  const original = entry()
+  click('[data-at=region]')
+  point(100, 50)
+  point(300, 150)
+  point(300, 50)
+  point(100, 150)
+  click('[data-at=finish]')
+  assert.match(find('.atlas-hint').textContent, /przecinać/)
+  assert.equal(find('.atlas-form'), null)
+  assert.ok(find('[data-vertex="3"]'))
+  assert.ok(view.dirty())
+  assert.deepEqual(entry(), original)
+  click('[data-at=undo]')
+  document.body.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, ctrlKey: true, key: 'z' }))
+  assert.equal(find('[data-vertex="2"]'), null)
+  point(100, 150)
+  click('[data-at=finish]')
+  await submit({ label: 'Nabrzeże' })
+  assert.deepEqual(entry().mapRoutes[0].points, [region.points[0], region.points[2], region.points[3]])
+  assert.equal(view.dirty(), false)
+})
+
+test('zmiana granic pozwala przenieść wybrany punkt, wstawić punkt na ostatnim boku i cofnąć usunięcie', async t => {
+  const { entry, click, find, point, submit } = openMap(t, { mapRoutes: [route, region] }, 'r1')
+  click('[data-at=redraw]')
+  click('[data-vertex="1"]')
+  point(350, 50)
+  click('[data-between="3"]')
+  assert.equal(find('[data-vertex="4"]').getAttribute('aria-pressed'), 'true')
+  point(50, 100)
+  click('[data-vertex="2"]')
+  click('[data-at=remove-vertex]')
+  assert.equal(find('[data-vertex="4"]'), null)
+  click('[data-at=undo]')
+  assert.ok(find('[data-vertex="4"]'))
+  assert.deepEqual(entry().mapRoutes, [route, region])
+  click('[data-at=finish]')
+  await submit()
+  const points = [region.points[0], { x: .875, y: .25 }, ...region.points.slice(2), { x: .125, y: .5 }]
+  assert.deepEqual(entry().mapRoutes, [route, { ...region, points }])
+})
+
+test('po usunięciu ostatniego wierzchołka przycisk cofania i Ctrl+Z potrafią odtworzyć granice', async t => {
+  const { entry, click, find, submit } = openMap(t, { mapRoutes: [region] }, 'r0')
+  const removeFirst = () => {
+    click('[data-vertex="0"]')
+    click('[data-at=remove-vertex]')
+  }
+  click('[data-at=redraw]')
+  for (let i = 0; i < region.points.length; i++) removeFirst()
+  assert.equal(find('[data-vertex]'), null)
+  assert.ok(find('[data-at=finish]').disabled)
+  assert.equal(find('[data-at=undo]').disabled, false)
+  click('[data-at=undo]')
+  assert.ok(find('[data-vertex="0"]'))
+  removeFirst()
+  document.body.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, ctrlKey: true, key: 'z' }))
+  assert.ok(find('[data-vertex="0"]'))
+  for (let i = 1; i < region.points.length; i++) click('[data-at=undo]')
+  click('[data-at=finish]')
+  await submit()
+  assert.deepEqual(entry().mapRoutes, [region])
+})
+
+test('ukrycie warstwy i usunięcie obszaru nie zmieniają trasy ani granic na innej planszy', async t => {
+  const other = { ...region, file: town, id: 'town' }
+  const { entry, find, click, board } = openMap(t, { mapRoutes: [route, region, other] }, 'r1')
+  click('[data-layer="1"]')
+  assert.ok(find('.atlas-selected').hidden)
+  assert.equal(find('[data-feature=r1]'), null)
+  assert.equal(find('[data-find=r1]'), null)
+  assert.ok(find('[data-feature=r0]'))
+  click('[data-layer="1"]')
+  click('[data-find=r1]')
+  click('[data-at=edit]')
+  click('.atlas-form [data-remove]')
+  assert.deepEqual(entry().mapRoutes, [route, region, other])
+  click('[data-ok]')
+  await setImmediate()
+  assert.deepEqual(entry().mapRoutes, [route, other])
+  assert.equal(find('.atlas-region'), null)
+  board(1)
+  assert.ok(find('[data-feature=r1] polygon'))
+  assert.equal(find('[data-feature=r0]'), null)
 })
 
 test('kalibracja na pionowym odcinku uwzględnia proporcje, pomiar można zapisać jako trasę', async t => {

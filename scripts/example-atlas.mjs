@@ -43,7 +43,17 @@ export function exampleAtlas(folder) {
           [1237, 269], [1266, 262], [1304, 268], [1339, 278], [1348, 308]]),
       route('nocny-kurs', 'Nocny kurs do zakola', '#204a61',
         'Łamacze Kry wycinają przesmyk przy murze. Szukaj czerwonego sznura na zachodnim brzegu.',
-        [[852, 493], [878, 559], [912, 614], [989, 685], [1037, 741], [1046, 769], [1030, 789]])
+        [[852, 493], [878, 559], [912, 614], [989, 685], [1037, 741], [1046, 769], [1030, 789]]),
+      { file, id: 'mury', kind: 'region', label: 'W obrębie murów', layer: 'Rewiry', target: 'miasto',
+        note: 'Po ostatnim dzwonie straż zamyka bramy. Spóźnieni nocują przy promie.',
+        color: '#84392a', fill: '#d78532', opacity: 24,
+        points: [[302,500],[334,398],[453,342],[539,310],[684,325],[762,382],[805,573],
+          [731,642],[508,692],[386,637],[320,580]].map(([x,y])=>point(x,y)) },
+      { file, id: 'kra', kind: 'region', label: 'Cienki lód na zakolu', layer: 'Rewiry', target: 'trumny',
+        note: 'Pod śniegiem widać pęknięcia. Przy zachodnim brzegu lód załamuje się pod ciężarem wozu.',
+        color: '#154e62', fill: '#3586ab', opacity: 36,
+        points: [[831,523],[961,520],[994,591],[1080,668],[1126,740],[1014,807],[968,738],
+          [897,682],[854,610]].map(([x,y])=>point(x,y)) }
     ],
     mapScales: [{ file, unit: 'm', perWidth: 1400 }]
   }
