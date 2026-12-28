@@ -201,21 +201,54 @@ Szkice zapisują się automatycznie na serwerze domowym, osobno dla każdej kamp
 
 Jak daleko jest z rynku do wieży? Uruchom `Demo.cmd` i otwórz na komputerze [mapę Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld). Wybierz **Pomiar**, a potem kliknij pinezki **Rynek w Graufeld** i **Wieża przy brodzie**. Odcinek w linii prostej ma **224,7 m**. Aby wytyczyć drogę patrolu, dodaj kolejne punkty, wybierz **Zachowaj jako trasę**, nadaj jej nazwę i wpisz „Patrole” w polu **Warstwa**.
 
-![Mapa Graufeld z dwiema trasami, pinezkami i przełącznikami warstw dla miejsc, tropów MG i szlaków](docs/screenshots/atlas.jpg)
+![Graufeld z drużyną przy wieży, zaznaczonym obszarem wewnątrz murów i niebezpiecznym lodem na rzece](docs/screenshots/atlas-obszary.jpg)
 
 **Własna kampania**
 
 1. W menu wybierz **Atlas**. Na początek użyj **Dodaj obraz** lub **Pusta siatka** (32 × 20 pól). Kolejne mapy dodasz przez **Nowa mapa**. Każda ilustracja w galerii mapy ma osobne pinezki, trasy i skalę.
 2. Wybierz **Skala** i zaznacz dwa miejsca, między którymi znasz odległość. Podaj długość i jednostkę, np. 3,5 km. Od tej pory Atlas oblicza długości tras na tej planszy.
-3. Wybierz **Pinezka**, wskaż punkt i powiąż go z kartą lokacji, postaci, wątku lub innej mapy. Z planu miasta możesz w ten sposób przejść do planu karczmy. Na karcie miejsca sekcja **Pinezki na mapach** prowadzi z powrotem do właściwego punktu.
+3. Wybierz **Pinezka**, wskaż punkt i dodaj notatkę MG. W polu **Powiązana karta** wybierz opis miejsca. W polu **Powiązana mapa** wybierz plan jego okolicy. Jeśli nie masz jeszcze planu, dodaj go przez **Atlas → Nowa mapa**, wróć do pinezki i kliknij **Edytuj**. Po kliknięciu punktu możesz wybrać **Otwórz kartę** lub **Otwórz mapę**. Na karcie miejsca znajdziesz też drogę powrotną do pinezki.
 4. Wybierz **Trasa** i klikaj kolejne punkty drogi. Ostatni punkt możesz cofnąć przez **Ctrl+Z**. Po zapisaniu kliknij trasę i wybierz **Zmień przebieg**, jeśli drużyna skręciła w inną stronę.
 5. Wyłącz zbędne warstwy ikoną oka. Wybierz **Na ekran MG**, aby dołączyć mapę i powiązane materiały z widocznych warstw do planu sesji. Przełączniki warstw zmieniają wyłącznie bieżący widok MG. Gracze otrzymują tylko treści wskazane osobno w [udostępnianiu](#udostępnianie-graczom).
 
-**Na telefonie** połącz się z [domowym serwerem](#telefon), otwórz tę samą kampanię i wybierz **☰ → Atlas**. Powiększ mapę dwoma palcami lub przyciskiem **+**. Dotknij pinezki, żeby zobaczyć notatkę, podejrzeć kartę albo ją otworzyć. Aby sprawdzić synchronizację, dodaj na komputerze pinezkę i pozostaw mapę otwartą na telefonie. Gdy nie rysujesz ani nie edytujesz mapy, Kroniki sprawdzają zmiany co 15 sekund.
+**Gdzie są bohaterowie?** Wybierz **Drużyna**, wskaż pozycję i zapisz znacznik. Możesz też kliknąć pinezkę miejsca i wybrać **Drużyna tutaj**. Następne użycie tej opcji przesuwa znacznik na tej samej planszy i zachowuje notatkę. **Drużyna** przybliża widok do zapisanej pozycji. Jeśli ktoś ruszył na zwiad, dodaj osobną pinezkę z symbolem **Bohater** i połącz z jego kartą. Pozycje na różnych planszach ustalasz osobno.
+
+**Obszary.** Wybierz **Obszar** i zaznacz co najmniej trzy punkty. Po zapisaniu możesz kliknąć w dowolnym miejscu wewnątrz granicy, przeczytać notatkę i otworzyć powiązaną kartę. W **Zmień granice** kliknij numer punktu i wskaż jego nową pozycję. Znak **+** wstawia dodatkowy punkt na boku. Po ustawieniu skali Atlas oblicza powierzchnię.
+
+**Wspólny świat.** Przy pierwszym zapisie zmian wspólnej mapy z poziomu kampanii Atlas prosi o potwierdzenie. Kampania otrzyma własną kopię. Kolejne zmiany oryginału we wspólnym świecie nie pojawią się w niej automatycznie.
+
+**Na telefonie** połącz się z [domowym serwerem](#telefon), otwórz tę samą kampanię i wybierz **☰ → Atlas**. Zmieniaj powiększenie dwoma palcami lub przyciskami **+** i **−**. Dotknij minimapy, żeby przeskoczyć do innego fragmentu. Dotknięcie wartości procentowej ponownie dopasuje całą planszę. Aby sprawdzić synchronizację, zapisz pinezkę na komputerze i pozostaw tę samą mapę otwartą na telefonie. Gdy nie rysujesz ani nie edytujesz mapy, Kroniki sprawdzają zmiany co 15 sekund.
 
 <p align="center">
-  <img src="docs/screenshots/atlas-telefon.jpg" width="300" alt="Atlas w widoku telefonu z powiększoną mapą i notatką MG przy wieży">
+  <img src="docs/screenshots/atlas-mobilny.jpg" width="300" alt="Widok telefonu z minimapą, opisem wieży i przyciskiem Drużyna tutaj">
 </p>
+
+### Plan podróży
+
+W [demonstracyjnym Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld) wybierz **Podróż** i trasę z Graufeld do Kamiennego Brodu. Droga ma 48 mil, a przejście pieszo w średnich warunkach zajmuje 3–4 dni. W polu **Źródło odległości** zmień drogę na rzekę. Planer pokaże 56 mil i 3 dni barką. Dane w demo są fikcyjne.
+
+![Porównanie odległości i czasu podróży z Graufeld do Kamiennego Brodu](docs/screenshots/atlas-droga.jpg)
+
+- **Pomiar → dwie pinezki → Oblicz podróż** sprawdza nazwy miejsc w lokalnej tabeli. Jeżeli jest kilka wariantów, możesz wybrać drogę, rzekę lub morze. Przy trasie podanej wyłącznie w drugą stronę planer oznacza kierunek źródłowy. Rozbieżności w tabeli mają osobne ostrzeżenia.
+- **Szacunek z mapy** korzysta z ustawionej skali. Dwa punkty wyznaczają odcinek prosty. Dodaj punkty na zakrętach, żeby policzyć długość własnej trasy. Możesz również wybrać zapisaną trasę i kliknąć **Oblicz podróż**.
+- **Czas** uwzględnia zakres dziennych prędkości i zaokrągla wynik do pełnych dni w górę. Nie uwzględnia postojów. Obsługiwane jednostki to m, km, mi i mi imp. Dla morza dostępny jest tylko dystans.
+
+<details>
+<summary>Opcjonalne tabele MG oraz miniatury dużych map na Windows</summary>
+
+Podstawowy Atlas działa bez PDF-ów. Jeśli masz własny egzemplarz `Travel Distances in the Empire.pdf` Jackdaysa (wersja 1.0, 9 stron) i jednostronicową tabelę `predkosci_podrozy_Warhammer_PL.pdf`, umieść je w `assets`. Skrypt jest przygotowany dla tego konkretnego układu dokumentów. Potrzebujesz Pythona 3.12. W PowerShell w katalogu programu wykonaj kolejno
+
+```powershell
+py -3.12 -m venv .tmp\pdf
+.\.tmp\pdf\Scripts\python.exe -m pip install pdfplumber==0.11.9 pypdf==6.21.4
+.\.tmp\pdf\Scripts\python.exe -X utf8 scripts\import-travel.py
+```
+
+Importer sprawdza kompletność źródeł przed zapisem `data/travel.json`. Zachowuje wydrukowane dystanse i ostrzega o rozbieżnościach. Nie zastępuje istniejącej, innej tabeli. Po imporcie wystarczy ponownie otworzyć planer. Oryginały w `assets` poza katalogiem przykładowym `demo` oraz dane w `data` są pomijane przez Git.
+
+Po dodaniu dużych ilustracji możesz w PowerShell 7 uruchomić `pwsh.exe -NoProfile -File .\scripts\atlas-previews.ps1`. Okładki trafią do `data/previews`. Widok mapy nadal korzysta z oryginału. Gdy brakuje miniatury, katalog wyświetla oryginalny obraz.
+
+</details>
 
 ## Karty, powiązania i mapy
 
@@ -229,7 +262,7 @@ Jak daleko jest z rynku do wieży? Uruchom `Demo.cmd` i otwórz na komputerze [m
 
 ![Mapa połączeń wątku Czwarty dzwon z frakcją, postacią, księgą i wydarzeniami](docs/screenshots/powiazania.jpg)
 
-**Ilustracje i atlas.** Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy. Wpisy typu „Mapa” znajdziesz również w [Atlasie](#atlas).
+**Ilustracje i atlas.** Przycisk z notesem obok wyszukiwarki otwiera krótką kartę z opisem, wyglądem i ilustracją. Pełny edytor pozwala dodać galerię, rozwój, notatki MG oraz sekrety z warunkami odblokowania. Obrazy w formacie JPG, PNG, GIF lub WebP mogą mieć do 8 MiB każdy, a we wpisach typu „Mapa” do 16 MiB. Mapy znajdziesz również w [Atlasie](#atlas).
 
 ## Udostępnianie graczom
 
@@ -273,9 +306,9 @@ Ponowne uruchomienie dodaje nowe ścieżki. Dopisz `--refresh` po ścieżce, aby
 
 ## Kopie i odtwarzanie
 
-Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` i, jeśli istnieje, katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
+Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` oraz, jeśli istnieją, tabelę `travel.json` i katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
 
-Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia`, jeśli jest w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
+Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia` i `travel.json`, jeśli są w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
 
 ## Testy
 
