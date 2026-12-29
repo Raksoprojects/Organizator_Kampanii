@@ -53,6 +53,10 @@ function mapPoint(point){
 function mapMarker(marker){
   const pin={...mapPoint(marker),label:str(marker.label,300),target:str(marker.target??''),file:imageFile(marker.file),...mapStyle(marker)}
   if(marker.mapTarget)pin.mapTarget=str(marker.mapTarget)
+  if(marker.placeId!==undefined&&marker.placeId!==''){
+    if(typeof marker.placeId!=='string'||!/^[a-z0-9-]{1,120}$/.test(marker.placeId))fail(400,'Niepoprawna lokacja z kompendium.')
+    pin.placeId=marker.placeId
+  }
   if(marker.symbol!==undefined){
     if(!atlasSymbols.includes(marker.symbol))fail(400,'Wybierz symbol pinezki.')
     pin.symbol=marker.symbol

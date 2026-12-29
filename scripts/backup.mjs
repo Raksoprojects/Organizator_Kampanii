@@ -14,6 +14,7 @@ try {
     console.log('Dołączono kafle map HD.')
   }
   if(existsSync('data/travel.json'))cpSync('data/travel.json',folder+'/travel.json')
+  if(existsSync('data/places.json'))cpSync('data/places.json',folder+'/places.json')
   backupDecisions('data',folder)
   console.log('Zapisano kopię w',folder)
 } finally { db.close() }

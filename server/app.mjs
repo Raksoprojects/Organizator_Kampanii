@@ -6,6 +6,7 @@ import { createStore,fail } from './store.mjs'
 import { createAuth,plainFragment } from './auth.mjs'
 import { saveImage,imagePattern,maxMapMiB } from './images.mjs'
 import { readTiles } from './tiles.mjs'
+import { placesApi } from './places.mjs'
 import { createScreens } from './screens.mjs'
 import { createBoards } from './boards.mjs'
 import { createCalendar } from './calendar.mjs'
@@ -39,7 +40,8 @@ async function payload(req,limit=12_000_000){
   } catch {}
   fail(400,'Nieprawidłowe dane.')
 }
-export function application(db,folder,network=[],{decisions,travel}={}) {
+export function application(db,folder,network=[],{decisions,travel,places}={}) {
+  const guide=placesApi(folder,places)
   const store=createStore(db),auth=createAuth(db),attempts=new Map()
   const screens=createScreens(db,store)
   const boards=createBoards(db,store)
@@ -107,6 +109,7 @@ export function application(db,folder,network=[],{decisions,travel}={}) {
       }
       const scope=post?data.scope:url.searchParams.get('scope')
       if(!post) switch(route){
+        case '/api/places':return json(await guide(url.searchParams))
         case '/api/travel':{
           if(travel)return json(travel)
           const path=join(folder,'travel.json')
