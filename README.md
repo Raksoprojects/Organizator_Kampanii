@@ -223,6 +223,42 @@ Jak daleko jest z rynku do wieży? Uruchom `Demo.cmd` i otwórz na komputerze [m
   <img src="docs/screenshots/atlas-mobilny.jpg" width="300" alt="Widok telefonu z minimapą, opisem wieży i przyciskiem Drużyna tutaj">
 </p>
 
+### Od planu do przebytej trasy
+
+W świeżo uruchomionym [demo Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld) wpisz „nocny” w polu **Szukaj na planszy** i kliknij **Nocny kurs do zakola**. Zobaczysz trasę, dystans, notatkę MG i opis powiązanego wydarzenia. **Podgląd** otwiera tę kartę bez opuszczania mapy.
+
+![Planowana trasa nocnej przeprawy z odnośnikiem do wydarzenia i przyciskiem Zakończ podróż](docs/screenshots/atlas-szlak.jpg)
+
+1. Wybierz **Zakończ podróż**. Wskaż koniec trasy, czyli barkę w trzcinach, albo początek, jeśli bohaterowie wrócili. Kliknij **Potwierdź przybycie**.
+2. Przebyta trasa ma linię ciągłą. Drużyna pojawia się u celu i zachowuje swoją notatkę. Obie zmiany zapisują się razem na tej planszy. Powiązane wydarzenie pozostaje propozycją, dopóki samodzielnie nie potwierdzisz go na osi czasu.
+3. W panelu **Warstwy** wybierz **Przebyte trasy**. Filtr pozostawia na mapie miejsca i obszary. Wróć do **Wszystkie trasy**, żeby zobaczyć również plany i drogi bez oznaczenia.
+
+<p align="center">
+  <img src="docs/screenshots/atlas-cel.jpg" width="300" alt="Drużyna u celu na telefonie po zakończeniu nocnej przeprawy">
+</p>
+
+**Przygotowanie własnej sesji.** Narysuj trasę lub kliknij istniejącą i wybierz **Edytuj**. Ustaw **Stan trasy** i wybierz **Powiązaną kartę**, np. sesję, wydarzenie lub wątek. Kliknięcie nazwy trasy na tej karcie przenosi do odpowiedniego miejsca na mapie. Ręczna zmiana stanu w edytorze pozostawia drużynę w miejscu. W katalogu Atlasu można wyszukać np. „planowane trasy” albo tytuł sesji.
+
+### Mapy HD
+
+Przy dużym powiększeniu Atlas pobiera z komputera MG tylko widoczne fragmenty obrazu. Na telefonie działa to również w domowym Wi-Fi. Oznaczenie **HD** obok powiększenia informuje, że szczegóły są dostępne. Liczba zamiast pinezki oznacza grupę miejsc. Kliknij ją i wybierz nazwę, żeby przejść do zbliżenia. Przycisk **Drużyna** przybliża okolicę bohaterów, a kliknięcie wartości procentowej pokazuje całą planszę.
+
+<details>
+<summary>Jak przygotować własną dużą mapę na Windows</summary>
+
+Umieść oryginalny obraz w `assets`. Dla przykładu poniżej przyjęto plik `assets\mapa.jpg`. W folderze programu uruchom PowerShell i wykonaj pierwsze polecenie jednokrotnie, a drugie dla każdej dużej mapy.
+
+```powershell
+npm.cmd install --prefix .tmp/tiles --cache .cache/npm --no-audit --no-fund --save-exact sharp@0.34.5
+node scripts/tile-map.mjs assets/mapa.jpg
+```
+
+Skrypt zapisze obraz poglądowy w `data/files` i szczegóły w `data/tiles`. Ostatni wiersz wyniku podaje nazwę pliku JPG. Wybierz **Atlas → Nowa mapa → Własny obraz** i wskaż właśnie ten JPG z `data/files`. Nadaj mapie nazwę i wybierz **Utwórz mapę**. Zachowaj obraz bez zmian, bo na podstawie jego zawartości serwer znajduje odpowiednie kafle. Dodaj skalę i pinezki jak na zwykłej mapie. Biblioteka `sharp` jest potrzebna tylko przy przygotowywaniu obrazu.
+
+Duże obrazy wymagają miejsca na dysku. Dla mapy 29 952 × 22 528 px powstało 3486 kafli JPEG o łącznym rozmiarze około 281 MB poza oryginałem. Osobno zachowaj źródłowy obraz. Przy braku kafli Atlas nadal wyświetla obraz poglądowy i zapisane oznaczenia.
+
+</details>
+
 ### Plan podróży
 
 W [demonstracyjnym Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld) wybierz **Podróż** i trasę z Graufeld do Kamiennego Brodu. Droga ma 48 mil, a przejście pieszo w średnich warunkach zajmuje 3–4 dni. W polu **Źródło odległości** zmień drogę na rzekę. Planer pokaże 56 mil i 3 dni barką. Dane w demo są fikcyjne.
@@ -307,6 +343,8 @@ Ponowne uruchomienie dodaje nowe ścieżki. Dopisz `--refresh` po ścieżce, aby
 ## Kopie i odtwarzanie
 
 Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` oraz, jeśli istnieją, tabelę `travel.json` i katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
+
+**Kopia map HD.** Uruchom `npm.cmd run backup -- --hd`, aby zachować także katalog `tiles`. Przy odtwarzaniu przenieś go obok `files`. Zwykła kopia zachowuje obraz poglądowy i wszystkie oznaczenia. Jeśli potrzebujesz ponownie wygenerować szczegóły, użyj tego samego pliku źródłowego i wersji biblioteki opisanej w [instrukcji map HD](#mapy-hd). Katalog `assets` z oryginałami wymaga oddzielnej kopii.
 
 Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia` i `travel.json`, jeśli są w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
 
