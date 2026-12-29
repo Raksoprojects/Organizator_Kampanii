@@ -37,6 +37,7 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-lines [data-feature]:hover{filter:drop-shadow(0 1px 3px #201507bd)}
 .atlas-pin,.atlas-draft i{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff0c8;padding:0;background:var(--pin);color:white;box-shadow:0 1px 2px #24170cbd,0 4px 6px #1e110845;pointer-events:auto}
 .atlas-pin{width:32px;height:32px}
+.atlas-pin.atlas-bundle{--pin:#154957;background:var(--pin);box-shadow:0 0 0 3px #154957aa,0 2px 6px #0006;font-size:13px;font-weight:700}
 .atlas-pin svg.lucide{width:17px;height:17px;stroke-width:2.4;filter:drop-shadow(0 1px 1.5px #000b)}
 .atlas-pin:is([aria-pressed=true],:hover,:focus-visible){background:var(--pin);border-color:#fff;z-index:2;box-shadow:0 0 0 3px #4e3315cc,0 0 0 6px #f6db92ae}
 .atlas-tag{position:absolute;top:calc(100% + 6px);padding:4px 8px;max-width:144px;width:max-content;background:#141e25ef;border-radius:5px;color:#ffefcf;box-shadow:0 2px 6px #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;font-size:11px}
@@ -74,9 +75,9 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-side input{font-size:12px;padding:9px 10px;margin:14px 0 5px;flex:none}
 .atlas-side [data-path-filter]{margin-top:12px;flex:none;font-size:12px;padding:8px 10px}
 .atlas-side [data-path-filter]:not([hidden])+input{margin-top:6px}
-.atlas-arrival{display:grid;gap:8px;border:0;padding:0;min-width:0}
+.atlas-arrival{display:grid;gap:8px;border:0;padding:0;min-width:0;margin:16px 0}
 .atlas-arrival legend{padding:0 0 10px;color:var(--gold)}
-.atlas-arrival label{display:flex;align-items:center;gap:12px;cursor:pointer;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.atlas-arrival label{display:flex;flex-direction:row;align-items:center;gap:12px;cursor:pointer;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:12px;overflow-wrap:anywhere}
 .atlas-arrival label:has(:checked){background:#453426;border-color:#956e42}
 .atlas-arrival input{width:17px;height:17px;flex:none;accent-color:var(--gold)}
 .atlas-arrival small{display:block;color:var(--muted);margin-top:3px}

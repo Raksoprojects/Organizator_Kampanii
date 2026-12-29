@@ -200,6 +200,7 @@ function context(){
       window.scrollTo(0,y)
       return index.byId.get(key)
     },
+    latestIndex:()=>({entries,index}),
     insert:(anchor,mode)=>create('wydarzenie',{
       status:confirmed(anchor)?'potwierdzone':'planowane',
       chapter:chapterOf(anchor),era:anchor.era,placement:{mode,target:anchor.id}

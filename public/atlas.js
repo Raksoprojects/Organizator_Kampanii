@@ -3,6 +3,7 @@ import {planTravel} from './atlas-travel.js'
 import {fold} from './links.js'
 import {editFeature,editScale} from './atlas-forms.js'
 import {atlasCamera} from './atlas-camera.js'
+import {groupPins} from './atlas-clusters.js'
 import {saveAtlas} from './atlas-save.js'
 import {routeDistance,validMapPoint,validRegion} from './atlas-model.js'
 import {glyph,color,lengthText,areaText,line,region,pin,legendRow,place} from './atlas-drawing.js'
@@ -100,7 +101,12 @@ export function atlas(entry,ctx,host,anchor=''){
   const inherited=()=>current.scope==='world'&&ctx.scope&&ctx.scope!=='world'
   let image=images.find(img=>img.file===feature(anchor)?.file)||images[0]
   const scale=()=>current.mapScales?.find(s=>s.file===image.file)
-  const camera=atlasCamera(stage,()=>{render();if(selected)locate(selected)})
+  let hdSize,clusters=[]
+  const camera=atlasCamera(stage,()=>{render();if(selected)locate(selected)},(width,height)=>{
+    hdSize={width,height}
+    renderPins()
+    drawIcons(get('.mapdots'))
+  })
   const drawIcons=root=>window.lucide.createIcons({root})
   const length=pts=>lengthText(pts,camera.aspect(),scale())
   const area=pts=>areaText(pts,camera.aspect(),scale())
@@ -125,11 +131,33 @@ export function atlas(entry,ctx,host,anchor=''){
   function locate(key){
     const item=feature(key)
     if(!item)return
-    if(!item.points)return camera.focus(item,2)
+    if(!item.points)return camera.focus(item,camera.localScale())
     const xs=item.points.map(p=>p.x),ys=item.points.map(p=>p.y)
     const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
     const extent=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))
-    camera.focus({x,y},Math.min(3,Math.max(1,.8/extent)))
+    camera.focus({x,y},Math.min(hdSize?camera.localScale():3,Math.max(1,.8/extent)))
+  }
+  function renderPins(){
+    const pins=list().filter(x=>visible(x.item)&&!x.item.points)
+    clusters=groupPins(pins,hdSize?.width,hdSize?.height)
+    get('.mapdots').innerHTML=clusters.map((group,i)=>{
+      const {item,key}=group[0]
+      if(group.length===1)return pin(item,key,selected,labels)
+      const title=esc(group.map(r=>r.item.label).join(' · '))
+      return `<button type="button" class="atlas-pin atlas-bundle" data-group="${i}" style="${place(item)}"
+        title="${title}" aria-label="Wybierz miejsce · ${title}">${group.length}</button>`
+    }).join('')
+  }
+  function choosePin(group){
+    const box=dialog('Miejsca w okolicy',`<div class="stack">${group.map(({item},i)=>
+      `<button data-choice="${i}">${icon(glyph(item))}${esc(item.label)}</button>`).join('')}</div>`)
+    for(const b of box.querySelectorAll('[data-choice]'))b.onclick=()=>{
+      const {item,key}=group[Number(b.dataset.choice)]
+      box.close()
+      if(!mode)return select(key,true)
+      camera.focus(item,camera.localScale())
+      mark({x:item.x,y:item.y}).catch(err=>{status.textContent=err.message})
+    }
   }
   function legend(){
     const query=fold(search.value.trim())
@@ -163,7 +191,7 @@ export function atlas(entry,ctx,host,anchor=''){
     get('.atlas-lines').innerHTML=parts.filter(x=>x.item.kind==='region')
       .map(({item,key})=>region(item,key,selected===key)).join('')+
       parts.filter(x=>x.item.kind!=='region').map(({item,key})=>line(item.points,color(item),key,item.label,selected===key,item.stage)).join('')
-    get('.mapdots').innerHTML=visibleItems.filter(x=>!x.item.points).map(({item,key})=>pin(item,key,selected,labels)).join('')
+    renderPins()
     const units=scale()
     get('.atlas-units').textContent=units?'Szerokość · '+Number(units.perWidth.toPrecision(5)).toLocaleString('pl-PL',{maximumSignificantDigits:5})+' '+units.unit:''
     get('[data-at=labels]').setAttribute('aria-pressed',String(labels))
@@ -263,6 +291,7 @@ export function atlas(entry,ctx,host,anchor=''){
         if(!proceed)throw Error('Zapis anulowany. Wspólna mapa pozostała bez zmian.')
       }
       const saved=await saveAtlas(ctx,current,patch)
+      if(ctx.latestIndex)Object.assign(ctx,ctx.latestIndex())
       current=saved.entry
       if(selected&&saved.index!=null)selected=selected[0]+saved.index
       reset()
@@ -319,7 +348,7 @@ export function atlas(entry,ctx,host,anchor=''){
           throw Error('Sprawdź przebieg trasy i pozycję drużyny na planszy.')
         await commit({mapRoutes,markers})
         box.close()
-        camera.focus(dest,2)
+        camera.focus(dest,camera.localScale())
         status.textContent='Trasa przebyta. Drużyna dotarła do celu · '+name(dest)+'.'
       }catch(err){
         if(restoreLayer)hide.add(layer)
@@ -390,6 +419,7 @@ export function atlas(entry,ctx,host,anchor=''){
     if(key)selection.scrollIntoView?.({block:'nearest'})
   }
   function load(){
+    hdSize=null
     if(board)board.value=String(images.indexOf(image))
     camera.load(image,current.title)
     render()
@@ -420,6 +450,7 @@ export function atlas(entry,ctx,host,anchor=''){
   async function click(e){
     if(busy)return
     const action=e.target.closest('button,[data-feature]')
+    if(action?.hasAttribute('data-group'))return choosePin(clusters[Number(action.dataset.group)])
     if(mode&&frame.contains(e.target)){
       if(action?.hasAttribute('data-vertex')){
         const i=Number(action.dataset.vertex)

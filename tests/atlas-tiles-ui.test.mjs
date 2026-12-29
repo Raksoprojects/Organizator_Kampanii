@@ -4,9 +4,41 @@ import {JSDOM} from 'jsdom'
 import {setTimeout as delay} from 'node:timers/promises'
 import {visibleTiles,tileLayer} from '../public/atlas-tiles.js'
 import {atlasCamera} from '../public/atlas-camera.js'
+import {groupPins} from '../public/atlas-clusters.js'
+import {atlas} from '../public/atlas.js'
 
 const meta={width:29952,height:22528,tileSize:512,maxLevel:6}
 const corner={x:390-meta.width,y:700-meta.height,w:meta.width,h:meta.height,sw:390,sh:700}
+test('grupy na mapie HD rozdzielają się po powiększeniu, drużyna pozostaje dostępna',()=>{
+  const rows=[{item:{x:.47,y:.2}},{item:{x:.51,y:.2}},{item:{x:.51,y:.2,symbol:'party'}}]
+  assert.deepEqual(groupPins(rows,600,300),[rows.slice(0,2),rows.slice(2)])
+  assert.deepEqual(groupPins(rows,1200,600),rows.map(r=>[r]))
+})
+test('wybór z grupy otwiera punkt na mapie HD i wczytuje szczegóły w jego sąsiedztwie',async t=>{
+  const {window}=new JSDOM('<main></main>')
+  const {document}=window
+  Object.assign(globalThis,{window,document})
+  window.lucide={createIcons(){}}
+  window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
+  window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new window.Event('close'))}
+  window.fetch=async()=>({ok:true,json:async()=>meta})
+  const find=s=>document.querySelector(s)
+  const file='demo.jpg',markers=['Port','Ratusz'].map((label,i)=>({label,file,x:.5+i*.005,y:.5}))
+  const ui=atlas({kind:'mapa',title:'Atlas',images:[{file}],markers},{},find('main'))
+  t.after(()=>{ui.stop();window.close();delete globalThis.window;delete globalThis.document})
+  Object.defineProperties(find('.maparea'),{clientWidth:{value:600},clientHeight:{value:400}})
+  const img=find('.mapframe img')
+  Object.defineProperties(img,{naturalWidth:{value:1872},naturalHeight:{value:1408}})
+  img.onload()
+  await delay(5)
+  find('[data-group="0"]').click()
+  find('[data-choice="1"]').click()
+  assert.match(find('.atlas-selected').textContent,/Ratusz/)
+  assert.equal(find('[data-group]'),null)
+  assert.ok(parseInt(find('[data-zoom="0"]').textContent)>1200)
+  await delay(130)
+  assert.ok(find('.atlas-tiles img'))
+})
 test('telefon pobiera cztery widoczne kafle w narożniku, w tym dwa niepełne',()=>{
   const tiles=visibleTiles(meta,corner,2)
   assert.deepEqual(tiles.map(t=>[t.z,t.x,t.y]),[[6,57,42],[6,57,43],[6,58,42],[6,58,43]])

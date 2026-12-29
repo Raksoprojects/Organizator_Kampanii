@@ -56,12 +56,12 @@ function overview(stage,image,focus){
 }
 
 // Rozmiar zdjęcia zmienia się, ale pinezki i uchwyty są zawsze tej samej wielkości.
-export function atlasCamera(stage,onLoad){
+export function atlasCamera(stage,onLoad,resized=()=>{}){
   const zoomRange={min:1,max:12}
   const frame=stage.querySelector('.mapframe'),image=frame.querySelector('img')
   const percent=stage.querySelector('[data-zoom="0"]')
   const mini=overview(stage,image,focus)
-  let tiles,controller
+  let tiles,controller,previousWidth,originalWidth=0
   let aspect,baseWidth=1,screenW=0,screenH=0,view={scale:1,x:0,y:0}
   const clamp=(n,max,size)=>size>=max?(size-max)/2:Math.min(14,Math.max(size-max-14,n))
   const pan=next=>{
@@ -74,6 +74,10 @@ export function atlasCamera(stage,onLoad){
     percent.textContent=Math.round(100*scale)+'%'
     mini?.update(view,width,height,screenW,screenH)
     tiles?.update({x,y,w:width,h:height,sw:screenW,sh:screenH})
+    if(tiles&&previousWidth!==width){
+      previousWidth=width
+      resized(width,height)
+    }
   }
   function focus(p={x:.5,y:.5},scale=view.scale){
     scale=Math.min(zoomRange.max,Math.max(zoomRange.min,scale))
@@ -98,6 +102,7 @@ export function atlasCamera(stage,onLoad){
     controller?.abort()
     tiles?.stop()
     tiles=null
+    originalWidth=previousWidth=0
     zoomRange.max=12
     stage.classList.remove('atlas-hd')
   }
@@ -109,11 +114,13 @@ export function atlasCamera(stage,onLoad){
       if(signal.aborted||!(meta.width>image.naturalWidth)||!meta.height||meta.tileSize!==512||!Number.isInteger(meta.maxLevel))return
       const center={x:(screenW/2-view.x)/(baseWidth*view.scale),y:(screenH/2-view.y)/(baseWidth*view.scale*aspect)}
       aspect=meta.height/meta.width
+      originalWidth=meta.width
       baseWidth=Math.max(1,Math.min(screenW,screenH/aspect))
       tiles=tileLayer(image,meta,file)
       zoomRange.max=Math.max(12,Math.min(160,Math.ceil(1.6*meta.width/Math.max(300,baseWidth))))
       stage.classList.add('atlas-hd')
       focus(center)
+      onLoad()
     }catch{
       // Okładka jest samodzielną planszą także po przywróceniu samej bazy i obrazów.
     }
@@ -145,7 +152,8 @@ export function atlasCamera(stage,onLoad){
     if(n===0)return focus(undefined,1)
     pan(zoomAt(view,n>0?1.4:1/1.4,screenW/2,screenH/2,0,0,zoomRange))
   }
-  return {load,zoom,focus,moving,aspect:()=>aspect,stop(){
+  const localScale=()=>tiles?Math.min(zoomRange.max,Math.max(3,originalWidth*.88/baseWidth)):2
+  return {load,zoom,focus,localScale,moving,aspect:()=>aspect,stop(){
     resetTiles()
     mini?.stop()
     observer?.disconnect()
