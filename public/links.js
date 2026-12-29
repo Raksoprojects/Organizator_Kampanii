@@ -139,7 +139,7 @@ export function createIndex(entries) {
       if (m.target) connect(m.target)
       if (m.mapTarget) connect(m.mapTarget)
     }
-    for (const r of entry.mapRoutes ?? []) if (r.kind === 'region' && r.target) connect(r.target)
+    for (const r of entry.mapRoutes ?? []) if (r.target) connect(r.target)
     for (const text of strings([entry.body, entry.meta, entry.next, entry.notes,entry.summary,entry.appearance,entry.known,entry.development,entry.gm,entry.reveals])) {
       if (!text.includes('[[')) continue
       for (const target of wikiTargets(text)) {

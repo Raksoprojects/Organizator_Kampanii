@@ -309,28 +309,38 @@ function eventBadges(e, { esc, icon }) {
 function atlasLinks(e, related, { esc, icon, atlas }, section) {
   if (!atlas || e.deleted) return ''
   const rows = []
-  let restricted = e.meta?.tylko_mg === true, regions = 0
+  let restricted = e.meta?.tylko_mg === true, regions = 0, routes = 0
   for (const map of related) {
     if (map.kind !== 'mapa') continue
     // Atlas pokazuje po jednej planszy na plik, nawet jeśli w galerii jest kilka kopii.
     const boards = photos(map).filter((p, i, all) => all.findIndex(b => b.file === p.file) === i)
-    function add(feature, attr, region) {
+    function add(feature, type, id) {
       if (feature.target !== e.id && feature.mapTarget !== e.id) return
       const board = boards.findIndex(p => p.file === feature.file)
       if (board < 0) return
-      if (region) regions++
+      let label = '', glyph = 'map-pin'
+      if (type === 'region') {
+        regions++
+        label = 'Obszar'
+        glyph = 'pentagon'
+      } else if (type === 'route') {
+        routes++
+        label = feature.stage === 'travelled' ? 'Przebyta trasa' : feature.stage === 'planned' ? 'Planowana trasa' : 'Trasa'
+        glyph = 'route'
+      }
       if (map.meta?.tylko_mg === true || feature.symbol === 'secret') restricted = true
-      const where = [region && 'Obszar', map.title, boards.length > 1 && (boards[board].caption || 'Plansza ' + (board + 1)), feature.layer]
+      const where = [label, map.title, boards.length > 1 && (boards[board].caption || 'Plansza ' + (board + 1)), feature.layer]
         .filter(Boolean).join(' · ')
-      rows.push(`<button data-atlas-map="${esc(map.id)}" ${attr}>
-        ${icon(region ? 'pentagon' : 'map-pin')}<span>${esc(feature.label || e.title)}<small>${esc(where)}</small></span>${icon('arrow-up-right')}</button>`)
+      rows.push(`<button data-atlas-map="${esc(map.id)}" data-${type}="${esc(id)}">
+        ${icon(glyph)}<span>${esc(feature.label || e.title)}<small>${esc(where)}</small></span>${icon('arrow-up-right')}</button>`)
     }
-    map.markers?.forEach((pin, i) => add(pin, `data-marker="${i}"`, false))
+    map.markers?.forEach((pin, i) => add(pin, 'marker', i))
     map.mapRoutes?.forEach(route => {
-      if (route.kind === 'region') add(route, `data-region="${esc(route.id)}"`, true)
+      if (route.id) add(route, route.kind === 'region' ? 'region' : 'route', route.id)
     })
   }
-  const title = !regions ? 'Pinezki na mapach' : regions === rows.length ? 'Obszary na mapach' : 'Pinezki i obszary'
+  const title = routes ? (routes === rows.length ? 'Trasy na mapach' : 'Oznaczenia na mapach') :
+    !regions ? 'Pinezki na mapach' : regions === rows.length ? 'Obszary na mapach' : 'Pinezki i obszary'
   return rows.length ? section(title + ' · ' + rows.length,
     `<div class="ed-list ed-map-links">${rows.join('')}</div>`, !restricted && rows.length <= 3) : ''
 }
@@ -656,14 +666,14 @@ export function showEntry(el, e, ctx) {
     if (item.dataset.relationPeer) return ctx.go('entry', item.dataset.relationPeer)
     if (item.dataset.atlasMap) {
       const map = index.byId.get(item.dataset.atlasMap)
-      const { region, marker } = item.dataset
-      // Trasy i obszary współdzielą indeksy. Po zmianie kolejności odszukaj obszar po ID.
-      const i = region === undefined ? Number(marker) :
-        map?.mapRoutes?.findIndex(r => r.kind === 'region' && r.id === region)
-      const feature = region === undefined ? map?.markers?.[i] : map?.mapRoutes?.[i]
+      const { region, route, marker } = item.dataset
+      // Trasy i obszary współdzielą indeksy. Po zmianie kolejności odszukaj oznaczenie po ID.
+      const i = marker !== undefined ? Number(marker) :
+        map?.mapRoutes?.findIndex(r => r.id === (region ?? route) && (r.kind === 'region') === (region !== undefined))
+      const feature = marker !== undefined ? map?.markers?.[i] : map?.mapRoutes?.[i]
       if (!map || map.deleted || map.kind !== 'mapa' || (feature?.target !== e.id && feature?.mapTarget !== e.id) || !photos(map).some(p => p.file === feature.file))
         return ctx.toast?.('To oznaczenie jest już niedostępne.')
-      return region === undefined ? ctx.atlas(map, i) : ctx.atlas(map, undefined, i)
+      return marker !== undefined ? ctx.atlas(map, i) : ctx.atlas(map, undefined, i)
     }
     if (photo !== undefined) return openGallery(images, Number(photo), ctx)
     if (key !== undefined) {

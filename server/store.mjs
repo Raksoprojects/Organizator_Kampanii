@@ -59,6 +59,19 @@ function mapMarker(marker){
   }
   return pin
 }
+function checkPartyMarkers(markers,previous){
+  // Starszy Atlas dopuszczał kilka drużyn. Zachowaj ich notatki i pozwól MG
+  // stopniowo zmniejszyć liczbę znaczników, ale nie utworzyć kolejnego duplikatu.
+  function counts(pins=[]){
+    const result=new Map()
+    for(const {file,symbol} of pins)if(symbol==='party')result.set(file,(result.get(file)||0)+1)
+    return result
+  }
+  const prior=counts(previous)
+  for(const [file,count] of counts(markers)){
+    if(count>1&&count>(prior.get(file)||0))fail(400,'Drużyna jest już na tej planszy. Przenieś jej znacznik albo wybierz symbol „Bohater”.')
+  }
+}
 function mapRoutes(routes){
   if(!Array.isArray(routes)||routes.length>100)fail(400,'Na karcie zmieści się łącznie 100 tras i obszarów.')
   const ids=new Set()
@@ -78,7 +91,13 @@ function mapRoutes(routes){
     if(route.kind!==undefined)fail(400,'Nieznany rodzaj oznaczenia na mapie.')
     if(!Array.isArray(route.points)||route.points.length<2||route.points.length>200)fail(400,'Trasa powinna mieć od 2 do 200 punktów.')
     const label=str(route.label,300)||fail(400,'Podaj nazwę trasy.')
-    return {file:imageFile(route.file),id,label,...mapStyle(route),points:route.points.map(mapPoint)}
+    const path={file:imageFile(route.file),id,label,...mapStyle(route),points:route.points.map(mapPoint)}
+    if(route.stage!==undefined){
+      if(!['planned','travelled'].includes(route.stage))fail(400,'Wybierz prawidłowy status trasy.')
+      path.stage=route.stage
+    }
+    if(route.target!==undefined)path.target=str(route.target??'')
+    return path
   })
 }
 function mapScales(scales){
@@ -238,6 +257,7 @@ export function createStore(db) {
       if(input.mapRoutes!==undefined)e.mapRoutes=mapRoutes(input.mapRoutes)
       if(input.mapScales!==undefined)e.mapScales=mapScales(input.mapScales)
       keepGalleryData(e)
+      if(input.markers!==undefined)checkPartyMarkers(e.markers,old?.markers)
       if(input.pinned!==undefined) e.pinned=!!input.pinned
       for(const k of ['aliases','tags','related']) if(k in input) {
         if(!Array.isArray(input[k])) fail(400,'Nieprawidłowa lista.')

@@ -9,7 +9,7 @@ const region = {
   points: [{ x: 0, y: 0 }, { x: .6, y: .9 }, { x: 0, y: .8 }],
 }
 
-function setup(t, feature = region, existing = false) {
+function setup(t, feature = region, existing = false, markers = []) {
   const { window } = new JSDOM()
   window.lucide = { createIcons() {} }
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true }
@@ -23,12 +23,13 @@ function setup(t, feature = region, existing = false) {
     t.after(() => prior ? Object.defineProperty(globalThis, key, prior) : delete globalThis[key])
   }
   t.after(() => window.close())
-  const map = { id: 'mapa', kind: 'mapa', title: 'Rzeka' }
-  const entries = [map, { id: 'port', kind: 'lokacja', title: 'Port Rzeczny', aliases: ['Przystań'] }]
+  const map = { id: 'mapa', kind: 'mapa', title: 'Rzeka', markers }
+  const entries = [map, { id: 'port', kind: 'lokacja', title: 'Port Rzeczny', aliases: ['Przystań'] },
+    { id: 's1', kind: 'sesja', title: 'Sesja 1' }, { id: 'w1', kind: 'wydarzenie', title: 'Wyprawa' }]
   const ctx = { entries, index: { byId: new Map(entries.map(e => [e.id, e])) } }
   const writes = []
   const dialog = editFeature(ctx, map, feature, {
-    isRoute: true, existing, layers: ['Dzielnice'],
+    isRoute: !!feature.points, existing, layers: ['Dzielnice'],
     onSave: next => writes.push(next), onDelete: () => writes.push(null),
   })
   const form = dialog.querySelector('form')
@@ -46,6 +47,7 @@ test('obszar podgląda styl na żywo, wyszukuje kartę i przyjmuje jej nazwę be
   const { dialog, fields, input, preview, writes, save } = setup(t)
   assert.equal(dialog.getAttribute('aria-label'), 'Dodaj obszar')
   assert.equal(fields.symbol, undefined)
+  assert.equal(fields.stage, undefined)
   assert.equal(fields.opacity.valueAsNumber, 25)
   assert.equal(preview.getAttribute('fill-opacity'), '0.25')
   await save()
@@ -101,11 +103,81 @@ test('usunięcie obszaru wymaga potwierdzenia, nie usuwa powiązanej karty', asy
   assert.deepEqual(writes, [null])
 })
 
-test('prosta trasa zachowuje formularz bez pól obszaru i bez celu', async t => {
+test('prosta trasa bez stanu i powiązania zachowuje dotychczasowy format', async t => {
   const route = { file: region.file, id: 'szlak', points: region.points, label: 'Nabrzeże' }
   const { fields, writes, save, dialog } = setup(t, route, true)
   assert.equal(dialog.getAttribute('aria-label'), 'Edytuj trasę')
-  for (const key of ['target', 'symbol', 'fill', 'opacity']) assert.equal(fields[key], undefined)
+  for (const key of ['symbol', 'fill', 'opacity', 'mapTarget']) assert.equal(fields[key], undefined)
+  assert.equal(fields.target.value, '')
+  assert.equal(fields.stage.value, '')
   await save()
   assert.deepEqual(writes, [{ ...route, layer: '', color: '#ad4b2d', note: '' }])
+})
+
+test('planowana trasa może przyjąć nazwę powiązanego wydarzenia', async t => {
+  const route = { file: region.file, id: 'szlak', points: region.points }
+  const { fields, writes, save, input } = setup(t, route)
+  fields.stage.value = 'planned'
+  input(fields.search, 'wyprawa')
+  fields.target.value = 'w1'
+  input(fields.search, 'inna')
+  await save()
+  assert.deepEqual(writes, [{ ...route, layer: '', color: '#ad4b2d', note: '',
+    stage: 'planned', target: 'w1', label: 'Wyprawa' }])
+})
+
+test('po przebyciu trasy MG może powiązać ją z sesją bez zmiany nazwy i punktów', async t => {
+  const route = { file: region.file, id: 'szlak', points: region.points, label: 'Trakt', stage: 'planned', target: 'w1' }
+  const { fields, writes, save } = setup(t, route, true)
+  assert.equal(fields.stage.value, 'planned')
+  assert.equal(fields.target.value, 'w1')
+  fields.stage.value = 'travelled'
+  fields.target.value = 's1'
+  await save()
+  assert.deepEqual(writes, [{ ...route, layer: '', color: '#ad4b2d', note: '', stage: 'travelled', target: 's1' }])
+})
+
+test('usunięcie stanu i odnośnika z trasy usuwa pola dopiero po zapisie', async t => {
+  const route = { file: region.file, id: 'szlak', points: region.points, label: 'Trakt' }
+  const old = { ...route, stage: 'travelled', target: 's1' }
+  const { fields, writes, save } = setup(t, old, true)
+  assert.equal(fields.stage.value, 'travelled')
+  fields.stage.value = ''
+  assert.equal(window.dispatchEvent(new window.Event('beforeunload', { cancelable: true })), false)
+  fields.target.value = ''
+  await save()
+  assert.deepEqual(writes, [{ ...route, layer: '', color: '#ad4b2d', note: '' }])
+  assert.equal(old.stage, 'travelled')
+  assert.equal(old.target, 's1')
+})
+
+const party = { file: region.file, label: 'Straż', x: .3, y: .6, symbol: 'party' }
+test('na planszy z drużyną formularz blokuje zmianę innej pinezki w drugą drużynę', async t => {
+  const pin = { ...party, symbol: 'pin', x: .7 }
+  const { fields, dialog, writes, save } = setup(t, pin, true, [pin, party])
+  assert.equal(fields.stage, undefined)
+  assert.ok(fields.symbol.querySelector('[value=party]').disabled)
+  fields.symbol.value = 'party'
+  await save()
+  assert.deepEqual(writes, [])
+  assert.match(dialog.querySelector('[role=alert]').textContent, /Drużyna jest już/)
+  fields.symbol.value = 'hero'
+  await save()
+  assert.equal(writes[0].symbol, 'hero')
+})
+
+test('istniejącą drużynę można edytować na bieżącej planszy', async t => {
+  const { fields, writes, save } = setup(t, party, true, [party])
+  assert.equal(fields.symbol.querySelector('[value=party]').disabled, false)
+  fields.note.value = 'Powrót o świcie'
+  await save()
+  assert.equal(writes[0].symbol, 'party')
+  assert.equal(writes[0].note, 'Powrót o świcie')
+})
+
+test('drużyna na sąsiedniej planszy nie blokuje dodania drużyny na bieżącej', async t => {
+  const { fields, writes, save } = setup(t, party, false, [{ ...party, file: 'a'.repeat(64) + '.jpg' }])
+  assert.equal(fields.symbol.querySelector('[value=party]').disabled, false)
+  await save()
+  assert.equal(writes[0].symbol, 'party')
 })

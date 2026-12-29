@@ -84,9 +84,9 @@ test('obszar bez pinezki łączy mapę z kartą i wraca na właściwą planszę 
   assert.equal(ctx.toast.mock.callCount(), 1)
 })
 
-test('lista oznaczeń odróżnia pinezkę i obszar tej samej karty, pomija obce plansze i zwykłe trasy', t => {
+test('lista oznaczeń odróżnia pinezkę i obszar tej samej karty, pomija obce plansze i trasy bez celu', t => {
   const source = {...map, markers: [pin], mapRoutes: [
-    {...region, id: 'other', file: 'brak.png'}, {...region, id: 'road', kind: undefined}, {...region, label: '<b>Basen</b>'}
+    {...region, id: 'other', file: 'brak.png'}, {...region, id: 'road', kind: undefined, target: ''}, {...region, label: '<b>Basen</b>'}
   ]}
   const {ctx, show, find} = setup(t, [port, source])
   show(port)
@@ -98,6 +98,52 @@ test('lista oznaczeń odróżnia pinezkę i obszar tej samej karty, pomija obce 
   list.firstElementChild.click()
   list.lastElementChild.click()
   assert.deepEqual(ctx.atlas.mock.calls.map(c => c.arguments), [[source, 0], [source, undefined, 2]])
+})
+
+test('trasy otwierają się z sesji i wydarzenia po ID, nawet po zmianie kolejności oznaczeń', t => {
+  const session = {id: 's1', kind: 'sesja', title: 'Pierwsza przeprawa'}
+  const event = {id: 'e1', kind: 'wydarzenie', title: 'Zasadzka'}
+  const trail = {id: 'trail', file: second, label: 'Przez kanał', note: 'Sekret MG', points: region.points, target: session.id}
+  const source = {...map, meta: {tylko_mg: true}, mapRoutes: [
+    {...trail, stage: 'travelled'},
+    {...region, target: session.id},
+    {...trail, id: 'return', label: '<b>Powrót</b>', stage: 'planned', target: event.id},
+    {...trail, id: 'other', label: 'Objazd', target: event.id}
+  ]}
+  const {ctx, show, find} = setup(t, [source, session, event])
+  assert.deepEqual([...ctx.index.links.get(source.id)], [session.id, event.id])
+  assert.deepEqual([...ctx.index.backlinks.get(event.id)], [source.id])
+  show(source)
+  assert.ok(find('.ed-links [data-entry="e1"][data-out="true"]'))
+  show(session)
+  assert.ok(find('.ed-links [data-entry="atlas"][data-in="true"]'))
+  const list = find('.ed-map-links')
+  assert.equal(list.closest('details').open, false)
+  assert.match(list.closest('details').textContent, /Oznaczenia na mapach · 2/)
+  assert.match(list.textContent, /Przebyta trasa · Okolica · Nabrzeże/)
+  assert.doesNotMatch(list.textContent, /Sekret MG|Planowana/)
+  const open = list.querySelector('[data-route="trail"]')
+  open.click()
+  source.mapRoutes.reverse()
+  open.click()
+  assert.deepEqual(ctx.atlas.mock.calls.map(c => c.arguments), [[source, undefined, 0], [source, undefined, 3]])
+  source.mapRoutes.pop()
+  open.click()
+  assert.equal(ctx.atlas.mock.callCount(), 2)
+  assert.equal(ctx.toast.mock.callCount(), 1)
+  show(event)
+  const routes = find('.ed-map-links')
+  assert.match(routes.closest('details').textContent, /Trasy na mapach · 2/)
+  assert.match(routes.textContent, /<b>Powrót<\/b>Planowana trasa · Okolica · Nabrzeże/)
+  assert.match(routes.textContent, /ObjazdTrasa · Okolica/)
+  assert.equal(routes.querySelector('b'), null)
+  const plan = routes.querySelector('[data-route="return"]')
+  plan.click()
+  assert.deepEqual(ctx.atlas.mock.calls.at(-1).arguments, [source, undefined, 1])
+  source.mapRoutes[1].target = ''
+  plan.click()
+  assert.equal(ctx.atlas.mock.callCount(), 3)
+  assert.equal(ctx.toast.mock.callCount(), 2)
 })
 
 test('sekret pozostaje zwinięty, nieistniejące plansze i pozostałe linki nie tworzą pinezek', t => {
