@@ -1,6 +1,5 @@
 import {bindGestures,zoomAt} from './board-gestures.js'
-
-const zoomRange={min:1,max:12}
+import {tileLayer} from './atlas-tiles.js'
 
 // Kopiujemy ilustrację tylko raz na planszę, przy pierwszym powiększeniu.
 // Podczas przesuwania zmieniamy wyłącznie położenie ramki.
@@ -58,9 +57,11 @@ function overview(stage,image,focus){
 
 // Rozmiar zdjęcia zmienia się, ale pinezki i uchwyty są zawsze tej samej wielkości.
 export function atlasCamera(stage,onLoad){
+  const zoomRange={min:1,max:12}
   const frame=stage.querySelector('.mapframe'),image=frame.querySelector('img')
   const percent=stage.querySelector('[data-zoom="0"]')
   const mini=overview(stage,image,focus)
+  let tiles,controller
   let aspect,baseWidth=1,screenW=0,screenH=0,view={scale:1,x:0,y:0}
   const clamp=(n,max,size)=>size>=max?(size-max)/2:Math.min(14,Math.max(size-max-14,n))
   const pan=next=>{
@@ -72,6 +73,7 @@ export function atlasCamera(stage,onLoad){
     Object.assign(frame.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'})
     percent.textContent=Math.round(100*scale)+'%'
     mini?.update(view,width,height,screenW,screenH)
+    tiles?.update({x,y,w:width,h:height,sw:screenW,sh:screenH})
   }
   function focus(p={x:.5,y:.5},scale=view.scale){
     scale=Math.min(zoomRange.max,Math.max(zoomRange.min,scale))
@@ -92,7 +94,32 @@ export function atlasCamera(stage,onLoad){
   const moving=bindGestures(stage.querySelector('.atlas-surface'),{view:()=>view,pan,position:()=>undefined,zoomRange})
   const observer=window.ResizeObserver&&new window.ResizeObserver(resize)
   observer?.observe(stage)
+  function resetTiles(){
+    controller?.abort()
+    tiles?.stop()
+    tiles=null
+    zoomRange.max=12
+    stage.classList.remove('atlas-hd')
+  }
+  async function loadTiles(file,signal){
+    try{
+      const res=await window.fetch('/api/tiles?file='+encodeURIComponent(file),{signal})
+      if(!res.ok)return
+      const meta=await res.json()
+      if(signal.aborted||!(meta.width>image.naturalWidth)||!meta.height||meta.tileSize!==512||!Number.isInteger(meta.maxLevel))return
+      const center={x:(screenW/2-view.x)/(baseWidth*view.scale),y:(screenH/2-view.y)/(baseWidth*view.scale*aspect)}
+      aspect=meta.height/meta.width
+      baseWidth=Math.max(1,Math.min(screenW,screenH/aspect))
+      tiles=tileLayer(image,meta,file)
+      zoomRange.max=Math.max(12,Math.min(160,Math.ceil(1.6*meta.width/Math.max(300,baseWidth))))
+      stage.classList.add('atlas-hd')
+      focus(center)
+    }catch{
+      // Okładka jest samodzielną planszą także po przywróceniu samej bazy i obrazów.
+    }
+  }
   function load(item,title){
+    resetTiles()
     mini?.reset()
     aspect=undefined
     screenW=screenH=0
@@ -106,6 +133,10 @@ export function atlasCamera(stage,onLoad){
       resize()
       stage.classList.add('atlas-ready')
       onLoad()
+      if(window.fetch&&item.file.endsWith('.jpg')){
+        controller=new AbortController()
+        loadTiles(item.file,controller.signal)
+      }
     }
     image.onerror=()=>stage.classList.add('atlas-failed')
     image.src='/api/image?file='+encodeURIComponent(item.file)
@@ -115,6 +146,7 @@ export function atlasCamera(stage,onLoad){
     pan(zoomAt(view,n>0?1.4:1/1.4,screenW/2,screenH/2,0,0,zoomRange))
   }
   return {load,zoom,focus,moving,aspect:()=>aspect,stop(){
+    resetTiles()
     mini?.stop()
     observer?.disconnect()
     image.onload=image.onerror=null

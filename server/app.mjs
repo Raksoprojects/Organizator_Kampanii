@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { createStore,fail } from './store.mjs'
 import { createAuth,plainFragment } from './auth.mjs'
 import { saveImage,imagePattern,maxMapMiB } from './images.mjs'
+import { readTiles } from './tiles.mjs'
 import { createScreens } from './screens.mjs'
 import { createBoards } from './boards.mjs'
 import { createCalendar } from './calendar.mjs'
@@ -112,6 +113,15 @@ export function application(db,folder,network=[],{decisions,travel}={}) {
           if(!existsSync(path))return json({routes:[],speeds:[]})
           const data=JSON.parse(await readFile(path,'utf8'))
           return json({routes:data.routes,speeds:data.speeds})
+        }
+        case '/api/tiles':
+        case '/api/tile':{
+          const fragment=route==='/api/tile'
+          const result=await readTiles(folder,url.searchParams,fragment)
+          if(!fragment)return json(result??{})
+          if(!result)fail(404,'Fragment mapy niedostępny.')
+          res.setHeader('Content-Type','image/jpeg')
+          return res.end(result)
         }
         case '/api/image':{
           const name=url.searchParams.get('file')

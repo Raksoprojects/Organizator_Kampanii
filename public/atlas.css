@@ -23,6 +23,9 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-surface{position:absolute;inset:0;cursor:grab;user-select:none;touch-action:none}
 .mapframe{position:absolute;visibility:hidden;transform:translateZ(0)}
 .atlas-ready .mapframe{visibility:visible}
+.atlas-tiles{position:absolute;inset:0;pointer-events:none}
+.atlas-tiles img{max-width:none;max-height:none}
+.atlas-hd .atlas-zoom::before{content:'HD';font-size:10px;font-weight:700;color:var(--gold);padding-left:9px}
 .mapframe img,.atlas-lines,.mapdots,.atlas-draft,.atlas-draft svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .atlas-lines [data-feature]{pointer-events:stroke;cursor:pointer}
 .atlas-lines .atlas-region[data-feature]{pointer-events:visiblePainted}
