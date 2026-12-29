@@ -69,6 +69,15 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-layers button span{overflow-wrap:anywhere}
 .atlas-layers button small{margin-left:auto}
 .atlas-side input{font-size:12px;padding:9px 10px;margin:14px 0 5px;flex:none}
+.atlas-side [data-path-filter]{margin-top:12px;flex:none;font-size:12px;padding:8px 10px}
+.atlas-side [data-path-filter]:not([hidden])+input{margin-top:6px}
+.atlas-arrival{display:grid;gap:8px;border:0;padding:0;min-width:0}
+.atlas-arrival legend{padding:0 0 10px;color:var(--gold)}
+.atlas-arrival label{display:flex;align-items:center;gap:12px;cursor:pointer;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.atlas-arrival label:has(:checked){background:#453426;border-color:#956e42}
+.atlas-arrival input{width:17px;height:17px;flex:none;accent-color:var(--gold)}
+.atlas-arrival small{display:block;color:var(--muted);margin-top:3px}
+.atlas-selected [data-at=arrive]{background:#21453c;border-color:#467566;color:#e3f7de}
 .maplegend{overflow-y:auto;scrollbar-width:thin;min-height:110px}
 .maplegend>p{font-size:12px;padding:12px 2px}
 .atlas-item{gap:0;border-bottom:1px solid var(--edge);padding:3px 0}

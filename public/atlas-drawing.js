@@ -29,13 +29,13 @@ export function region(f,key='',chosen=false){
   </g>`
 }
 
-export function line(points,stroke,key='',label='',chosen=false){
+export function line(points,stroke,key='',label='',chosen=false,stage){
   if(points.length<2)return ''
   const xy=points.map(p=>p.x*1000+','+p.y*1000).join(' ')
   const part=(width,c,extra='')=>`<polyline vector-effect="non-scaling-stroke" stroke="${c}" stroke-width="${width}" points="${xy}" ${extra}/>`
   return `<g ${key?'data-feature="'+key+'"':''}><title>${esc(label)}</title>
     ${part(chosen?9:6,chosen?'#fce5a2':'#fff1c5','opacity=".93"')}
-    ${part(chosen?5:3.5,stroke,'stroke-dasharray="10 5"')}
+    ${part(chosen?5:3.5,stroke,stage==='travelled'?'':stage==='planned'?'stroke-dasharray="3 7"':'stroke-dasharray="10 5"')}
     ${key?part(19,'transparent'):''}</g>`
 }
 export function pin(f,key,selected,labels){

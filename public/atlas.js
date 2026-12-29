@@ -12,6 +12,8 @@ import {attachCards,isMaterial} from './screen-plan.js'
 const button=(key,symbol,label,short=false)=>`<button data-at="${key}" title="${label}" aria-label="${label}">${icon(symbol)}${short?'':'<span>'+label+'</span>'}</button>`
 const collection=key=>key?.[0]==='r'?'mapRoutes':'markers'
 const layersName=f=>f.layer||'Domyślna'
+const isPath=f=>!!f.points&&f.kind!=='region'
+const pathName=f=>!isPath(f)?'':f.stage==='travelled'?'Przebyta trasa':f.stage==='planned'?'Planowana trasa':'Trasa'
 const defaultHint='Wybierz pinezkę, trasę lub obszar. Przeciągnij, aby przesunąć mapę.'
 const strokes='viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round"'
 
@@ -62,6 +64,12 @@ function markup(entry,images,inline){
       <aside class="atlas-side panel">
         <header><h2>Warstwy</h2><small>${icon('lock-keyhole')} Tylko MG</small></header>
         <div class="atlas-layers"></div>
+        <select data-path-filter aria-label="Filtruj trasy">
+          <option value="all">Wszystkie trasy</option>
+          <option value="travelled">Przebyte trasy</option>
+          <option value="planned">Planowane trasy</option>
+          <option value="neutral">Trasy bez oznaczenia</option>
+        </select>
         <input aria-label="Szukaj na planszy" type="search" placeholder="Szukaj na planszy…">
         <div class="maplegend"></div>
       </aside>
@@ -78,6 +86,7 @@ export function atlas(entry,ctx,host,anchor=''){
   else d.classList.add('atlas')
   const get=sel=>d.querySelector(sel),work=get('.atlas-work'),frame=get('.mapframe')
   const board=get('[data-board]'),stage=get('.maparea'),search=get('.atlas-side input')
+  const pathFilter=get('[data-path-filter]')
   const status=get('[role=status]'),actions=get('.atlas-actions'),selection=get('.atlas-selected')
   const hide=new Set()
   let current=entry,selected=anchor,mode='',points=[],relocating,redrawing,labels=false,busy=false
@@ -96,7 +105,8 @@ export function atlas(entry,ctx,host,anchor=''){
   const length=pts=>lengthText(pts,camera.aspect(),scale())
   const area=pts=>areaText(pts,camera.aspect(),scale())
   const measure=f=>f.kind==='region'?area(f.points):length(f.points)
-  const visible=item=>item.file===image.file&&!hide.has(item.layer||'')
+  const passes=item=>!isPath(item)||pathFilter.value==='all'||pathFilter.value===(item.stage||'neutral')
+  const visible=item=>item.file===image.file&&!hide.has(item.layer||'')&&passes(item)
   const list=()=>['markers','mapRoutes'].flatMap(field=>(current[field]||[]).map((item,i)=>({item,key:(field==='markers'?'m':'r')+i})))
     .filter(x=>x.item.file===image.file)
   const layers=()=>[...new Set(list().map(x=>x.item.layer||''))]
@@ -123,10 +133,10 @@ export function atlas(entry,ctx,host,anchor=''){
   }
   function legend(){
     const query=fold(search.value.trim())
-    const matches=list().filter(({item})=>visible(item)&&fold([item.label,item.layer,item.note,target(item)?.title,submap(item)?.title].join(' ')).includes(query))
+    const matches=list().filter(({item})=>visible(item)&&fold([item.label,item.layer,item.note,pathName(item),target(item)?.title,submap(item)?.title].join(' ')).includes(query))
     get('.maplegend').innerHTML=matches.map(row=>{
       const f=row.item
-      const type=f.points?measure(f)||(f.kind==='region'?'Obszar':'Trasa'):categories[target(f)?.kind]?.[2]||'Pinezka'
+      const type=isPath(f)?[pathName(f),measure(f)].filter(Boolean).join(' · '):f.points?measure(f)||'Obszar':categories[target(f)?.kind]?.[2]||'Pinezka'
       return legendRow(row,selected,type+' · '+layersName(f))
     }).join('')||`<p class="muted">${list().length?'Brak widocznych wyników.':'Dodaj pierwszą pinezkę lub wytycz trasę.'}</p>`
     drawIcons(get('.maplegend'))
@@ -135,6 +145,8 @@ export function atlas(entry,ctx,host,anchor=''){
     get('.atlas-inherit').hidden=!inherited()
     get('[data-at=party]').title=party()?'Pokaż drużynę na tej planszy':'Zaznacz pozycję drużyny'
     const visibleItems=list().filter(x=>visible(x.item))
+    pathFilter.hidden=!list().some(({item})=>isPath(item))
+    if(pathFilter.hidden)pathFilter.value='all'
     const counts=new Map()
     for(const {item} of list()){
       const layer=item.layer||''
@@ -150,7 +162,7 @@ export function atlas(entry,ctx,host,anchor=''){
     // Najpierw obszary, aby trasy i pinezki pozostały klikalne również wewnątrz nich.
     get('.atlas-lines').innerHTML=parts.filter(x=>x.item.kind==='region')
       .map(({item,key})=>region(item,key,selected===key)).join('')+
-      parts.filter(x=>x.item.kind!=='region').map(({item,key})=>line(item.points,color(item),key,item.label,selected===key)).join('')
+      parts.filter(x=>x.item.kind!=='region').map(({item,key})=>line(item.points,color(item),key,item.label,selected===key,item.stage)).join('')
     get('.mapdots').innerHTML=visibleItems.filter(x=>!x.item.points).map(({item,key})=>pin(item,key,selected,labels)).join('')
     const units=scale()
     get('.atlas-units').textContent=units?'Szerokość · '+Number(units.perWidth.toPrecision(5)).toLocaleString('pl-PL',{maximumSignificantDigits:5})+' '+units.unit:''
@@ -161,13 +173,14 @@ export function atlas(entry,ctx,host,anchor=''){
       const description=descriptionOf(linked)
       const here=['party','hero'].includes(f.symbol)?atPoint(f)?.label:''
       selection.innerHTML=`<div><div><h3>${icon(glyph(f))}${esc(f.label)}</h3>
-        <small>${esc([layersName(f),here,f.points&&(measure(f)||'Brak skali'),linked?.title||(f.target?'Karta niedostępna':''),local?.title||(f.mapTarget?'Mapa niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
+        <small>${esc([pathName(f),layersName(f),here,f.points&&(measure(f)||'Brak skali'),linked?.title||(f.target?'Karta niedostępna':''),local?.title||(f.mapTarget?'Mapa niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
         ${button('unselect','x','Zamknij szczegóły',true)}</div>
         ${description&&description!==f.note?`<p>${esc(description)}</p>`:''}
         ${f.note?`<p>${esc(f.note)}</p>`:''}<footer>
         ${linked?button('preview','eye','Podgląd')+button('open',linked.kind==='mapa'?'map':'arrow-up-right',linked.kind==='mapa'?'Otwórz mapę':'Otwórz kartę'):''}
         ${local&&local.id!==linked?.id?button('local','map',linked?.kind==='mapa'?'Druga mapa':'Otwórz mapę'):''}
         ${f.points&&f.kind!=='region'?button('journey','footprints','Oblicz podróż'):''}
+        ${isPath(f)&&f.stage!=='travelled'?button('arrive','flag','Zakończ podróż'):''}
         ${!f.points&&f.symbol!=='party'?button('here','users','Drużyna tutaj'):''}
         ${button('edit','pencil','Edytuj')}${f.kind==='region'?button('redraw','pentagon','Zmień granice'):f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}</footer>`
     }else selection.innerHTML=''
@@ -269,10 +282,52 @@ export function atlas(entry,ctx,host,anchor=''){
       const old=selected
       selected=next?(isRoute?'r':'m')+index:''
       const restoreLayer=next&&hide.delete(next.layer||'')
+      const filter=pathFilter.value
+      if(next&&!passes(next))pathFilter.value='all'
       try{await commit({[field]:list})}
-      catch(e){if(restoreLayer)hide.add(next.layer||'');selected=old;throw e}
+      catch(e){if(restoreLayer)hide.add(next.layer||'');pathFilter.value=filter;selected=old;throw e}
     }
     editFeature(ctx,current,item,{isRoute,existing:!!key,layers:layers(),onSave:save,onDelete:()=>save(null)})
+  }
+  function arrive(route){
+    if(!isPath(route)||route.stage==='travelled')return
+    const start=route.points[0],end=route.points.at(-1),group=party()
+    const name=p=>atPoint(p)?.label||'Punkt na mapie'
+    const box=dialog('Zakończ podróż',`<p>Oznacz trasę <strong>${esc(route.label)}</strong> jako przebytą i ustaw drużynę na wybranym końcu.</p>
+      <fieldset class="atlas-arrival"><legend>Gdzie zatrzymali się bohaterowie?</legend>
+        <label><input type="radio" name="destination" value="end" checked><span>${esc(name(end))}<small>Koniec trasy</small></span></label>
+        <label><input type="radio" name="destination" value="start"><span>${esc(name(start))}<small>Początek trasy · powrót</small></span></label>
+      </fieldset>
+      <p class="muted">Zmiana dotyczy tej planszy. Powiązana sesja i wydarzenia na osi czasu zachowają swój status.</p>
+      <p class="error" role="alert"></p>
+      <div class="row end"><button data-cancel>Anuluj</button><button class="primary" data-ok>${icon('flag')}Potwierdź przybycie</button></div>`)
+    box.querySelector('[data-cancel]').onclick=()=>box.close()
+    box.oncancel=e=>{if(box.inert)e.preventDefault()}
+    box.querySelector('[data-ok]').onclick=async()=>{
+      if(box.inert)return
+      box.inert=true
+      const dest=box.querySelector('[name=destination]:checked').value==='start'?start:end
+      const mapRoutes=current.mapRoutes.map(f=>f===route?{...f,stage:'travelled'}:f)
+      const markers=[...(current.markers||[])]
+      const i=group?markers.indexOf(group.item):markers.length
+      markers[i]={...(markers[i]||{file:image.file,label:'Drużyna',layer:'Bohaterowie',symbol:'party',color:'#235943',target:''}),x:dest.x,y:dest.y}
+      const filter=pathFilter.value,layer=markers[i].layer||''
+      const restoreLayer=hide.delete(layer)
+      if(filter!=='all')pathFilter.value='travelled'
+      try{
+        if(!current.mapRoutes.includes(route)||list().filter(x=>x.item.symbol==='party').length>1)
+          throw Error('Sprawdź przebieg trasy i pozycję drużyny na planszy.')
+        await commit({mapRoutes,markers})
+        box.close()
+        camera.focus(dest,2)
+        status.textContent='Trasa przebyta. Drużyna dotarła do celu · '+name(dest)+'.'
+      }catch(err){
+        if(restoreLayer)hide.add(layer)
+        pathFilter.value=filter
+        box.inert=false
+        box.querySelector('.error').textContent=err.message
+      }
+    }
   }
   function calibrate(){
     const width=routeDistance(points,camera.aspect())
@@ -348,10 +403,12 @@ export function atlas(entry,ctx,host,anchor=''){
     drawIcons(b)
   }
   search.oninput=legend
+  pathFilter.onchange=render
   if(board)board.onchange=()=>{
     if(points.length){board.value=String(images.indexOf(image));return}
     image=images[Number(board.value)]
     selected=search.value=''
+    pathFilter.value='all'
     reset()
     hide.clear()
     load()
@@ -404,6 +461,7 @@ export function atlas(entry,ctx,host,anchor=''){
       case 'measure':return begin('measure')
       case 'travel':return journey(points.length>=2&&['route','measure'].includes(mode)?points:null)
       case 'journey':return journey(mode?points:selectedItem?.points)
+      case 'arrive':return arrive(selectedItem)
       case 'party':{
         const group=party()
         if(!group)return begin('party')

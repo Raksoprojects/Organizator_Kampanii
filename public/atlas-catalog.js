@@ -112,10 +112,12 @@ function describe(entry, index) {
     const submap = row.mapTarget && index.byId.get(row.mapTarget)
     const sheet = sheets.get(row.file)
     const region = route && row.kind === 'region'
-    const type = region ? 'Obszar' : route ? 'Trasa' : 'Pinezka'
+    const [type, plural] = region ? ['Obszar', 'Obszary'] : !route ? ['Pinezka', 'Pinezki'] :
+      row.stage === 'travelled' ? ['Przebyta trasa', 'Przebyte trasy'] :
+      row.stage === 'planned' ? ['Planowana trasa', 'Planowane trasy'] : ['Trasa', 'Trasy']
     const title = row.label || card?.title || type
-    const info = [region && type, card?.title !== title ? card?.title : '', row.layer, sheets.size > 1 && sheet].filter(Boolean).join(' · ')
-    return { title, info, i, route, region, search: fold([type, title, card?.title, card?.aliases, submap?.title, submap?.aliases, row.layer, row.note, sheet].join(' ')) }
+    const info = [route && type, card?.title !== title ? card?.title : '', row.layer, sheets.size > 1 && sheet].filter(Boolean).join(' · ')
+    return { title, info, i, route, region, search: fold([type, plural, title, card?.kind, card?.title, card?.aliases, submap?.title, submap?.aliases, row.layer, row.note, sheet].join(' ')) }
   }
   const pins = (entry.markers || []).map((row, i) => feature(row, i, false))
   const paths = (entry.mapRoutes || []).map((row, i) => feature(row, i, true))

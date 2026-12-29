@@ -1,13 +1,15 @@
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const conflict=()=>{throw Error('To samo oznaczenie lub plansza zmieniły się na innym urządzeniu. Zachowaj swoją notatkę i wczytaj nowszą mapę.')}
 
-// Nie nadpisuj kompletu oznaczeń aktualną wersją z jednego urządzenia.
-// Po konflikcie przenieś tylko jedną zmianę, jeśli można ją jednoznacznie wskazać.
-export function mergeAtlasChange(before,patch,latest){
-  if(!latest||latest.deleted||latest.kind!=='mapa'||!same(before.images,latest.images))conflict()
-  const [field]=Object.keys(patch)
-  const base=before[field]||[],next=patch[field],other=latest[field]||[]
-  if(same(base,other))return {patch}
+const partyOn=file=>pin=>pin.symbol==='party'&&pin.file===file
+
+// Po konflikcie przenieś tylko jedną jednoznaczną zmianę w danej kolekcji.
+function mergeField(field,base,next,other){
+  if(field==='markers'&&next.length>=base.length){
+    const added=next.find((p,i)=>p.symbol==='party'&&(base[i]?.symbol!=='party'||base[i].file!==p.file))
+    if(added&&other.some(partyOn(added.file)))conflict()
+  }
+  if(same(base,other))return {patch:{[field]:next}}
   if(field==='mapScales'){
     const scale=(list,file)=>list.find(s=>s.file===file)
     const files=new Set([...base,...next].map(s=>s.file))
@@ -30,6 +32,29 @@ export function mergeAtlasChange(before,patch,latest){
   else if(next.length===base.length&&base.every((f,k)=>k===i||same(f,next[k])))merged[index]=next[i]
   else conflict()
   return {patch:{[field]:merged},index}
+}
+
+export function mergeAtlasChange(before,patch,latest){
+  if(!latest||latest.deleted||latest.kind!=='mapa'||!same(before.images,latest.images))conflict()
+  const fields=Object.keys(patch)
+  const merge=field=>mergeField(field,before[field]||[],patch[field],latest[field]||[])
+  if(fields.length===1)return merge(fields[0])
+  // Zakończenie podróży zapisuje status i pozycję razem. Sprawdź również
+  // drużynę, która już stała u celu, bo na drugim urządzeniu mogła wyruszyć dalej.
+  if(fields.length!==2||!fields.includes('mapRoutes')||!fields.includes('markers'))conflict()
+  const routes=before.mapRoutes||[]
+  const i=routes.findIndex((r,k)=>!same(r,patch.mapRoutes[k]))
+  const route=patch.mapRoutes[i]
+  if(route?.stage!=='travelled'||route.id!==routes[i].id||route.file!==routes[i].file||
+    routes.length!==patch.mapRoutes.length||routes.some((r,k)=>k!==i&&!same(r,patch.mapRoutes[k])))conflict()
+  const party=partyOn(route.file)
+  const pins=before.markers||[],other=latest.markers||[]
+  const previous=pins.filter(party)
+  if(previous.length>1||patch.markers.filter(party).length!==1||!same(previous,other.filter(party))||
+    !same(pins.filter(p=>!party(p)),patch.markers.filter(p=>!party(p))))conflict()
+  const merged=merge('mapRoutes')
+  const markers=same(pins,patch.markers)?other:merge('markers').patch.markers
+  return {patch:{...merged.patch,markers},index:merged.index??i}
 }
 
 export async function saveAtlas(ctx,entry,patch){

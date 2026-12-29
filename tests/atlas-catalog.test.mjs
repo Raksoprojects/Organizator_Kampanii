@@ -59,6 +59,38 @@ test('atlas wyszukuje kartę i trasę z drugiej planszy po aliasie, warstwie i n
   assert.ok(find('[data-map]:not([hidden])'))
 })
 
+test('atlas rozróżnia trasy planowane, przebyte i bez oznaczenia oraz szuka w kartach sesji i wydarzeń', t => {
+  const map = {
+    title:'Dolina', id:'map', kind:'mapa', images:[{file:'a'}],
+    mapRoutes:[
+      {file:'a',label:'Szlak konny'},
+      {file:'a',label:'Przez las',stage:'planned',target:'event'},
+      {file:'a',label:'Polną drogą',stage:'travelled',target:'session'},
+      {file:'a',kind:'region',label:'Lasy',target:'session'}
+    ]
+  }
+  const {find, calls, search} = setup(t, [map,
+    {id:'session',kind:'sesja',title:'Noc <b>świateł</b>',aliases:['Pochodnie']},
+    {id:'event',kind:'wydarzenie',title:'Obława'}
+  ])
+  for (const q of ['przebyte trasy', 'przebyta sesja swiatel', 'Dolina przebyte pochodnie']) {
+    search(q)
+    assert.equal(document.querySelectorAll('.ac-feature').length,1)
+    assert.equal(find('.ac-feature small').textContent,'Przebyta trasa · Noc <b>świateł</b>')
+    assert.equal(find('.ac-feature b'),null)
+  }
+  find('.ac-feature').click()
+  search('trasy planowane wydarzenie oblawa')
+  assert.equal(find('.ac-feature small').textContent,'Planowana trasa · Obława')
+  find('.ac-feature').click()
+  search('trasa konny')
+  assert.equal(find('.ac-feature small').textContent,'Trasa')
+  find('.ac-feature').click()
+  search('przebyte oblawa')
+  assert.equal(find('[data-map]:not([hidden])'),null)
+  assert.deepEqual(calls,[[map,undefined,2],[map,undefined,1],[map,undefined,0]])
+})
+
 test('obszary mają osobny licznik i prowadzą do właściwej planszy po nazwie karty, aliasie i opisie', t => {
   const map = {
     title:'Przystań', id:'map', kind:'mapa', scope:'world', images:[{file:'a'},{file:'b',caption:'Piwnica'}],
