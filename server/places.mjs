@@ -12,7 +12,7 @@ export function placeReader({places,topics,sources}){
   const refs=new Map(sources.map(r=>[r.id,r]))
   for(const t of topics){
     const books=t.refs.map(r=>refs.get(r.src))
-    const record={...t,group:group(t.kind),scenario:books.some(s=>s.scenario)}
+    const record={...t,group:group(t.kind),scenario:t.kind==='przygoda'||books.some(s=>s.scenario)}
     for(const id of t.places)byId.get(id).push(record)
   }
   const list=places.map(p=>{
@@ -31,6 +31,14 @@ export function placeReader({places,topics,sources}){
     if(!id)return {places:list,total:topics.length}
     const rows=byId.get(id)
     if(!rows)fail(404,'Nie ma takiego miejsca w kompendium.')
+    if(params.get('brief')==='1'){
+      const p=list.find(p=>p.id===id),parent=list.find(parent=>parent.id===p.parent)
+      const text=rows.find(t=>!t.spoiler&&!t.scenario&&t.kind==='miejsce'&&t.places[0]===id&&
+        fold(t.title).startsWith(fold(p.name.split(' (')[0])))
+      const book=refs.get(text?.refs[0]?.src)
+      return {name:p.name,type:p.type,parent:parent?.name,count:rows.length,
+        summary:text?.summary.split(/\r?\n/)[0].slice(0,320),source:book?.short,page:text?.refs[0]?.page}
+    }
     const q=fold(params.get('q')||'').trim(),filter=params.get('group')||'all'
     const offset=Number(params.get('offset')||0)
     if(!Number.isSafeInteger(offset)||offset<0||q.length>180)fail(400,'Sprawdź zakres lub długość zapytania.')

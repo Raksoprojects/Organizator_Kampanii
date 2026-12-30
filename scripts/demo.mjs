@@ -15,6 +15,7 @@ import {exampleEntries} from './example.mjs'
 import {exampleBoard} from './example-board.mjs'
 import {exampleCalendar} from './example-calendar.mjs'
 import {exampleRelations} from './example-relations.mjs'
+import {examplePlaces} from './example-places.mjs'
 
 export function createDemoServer(folder='.tmp/demo'){
   const db=new DatabaseSync(':memory:')
@@ -67,7 +68,7 @@ Jost jest bratem Elsy. Jego miejsce na promie pozostaje wolne. W księdze załog
       {type:'river',name:'Barka',mi:[[33,40],[19,27],[11,14]],km:[[53,64],[31,43],[18,23]]}
     ]
   }
-  const handle=application(db,folder,[],{decisions,travel})
+  const handle=application(db,folder,[],{decisions,travel,places:examplePlaces()})
   const server=createServer((req,res)=>{
     // Dane demo są dostępne tylko na pętli zwrotnej. Żadnych zmian sesji właściwej aplikacji.
     if(req.headers.host!=='127.0.0.1:'+req.socket.localPort || req.headers['sec-fetch-site']==='cross-site'&&req.method!=='GET'){

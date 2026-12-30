@@ -11,8 +11,8 @@ export function exampleAtlas(folder) {
   const file = folder
     ? saveImage(folder, 'data:image/png;base64,' + png.toString('base64')).file
     : createHash('sha256').update(png).digest('hex') + '.png'
-  function pin(x, y, label, target, layer, symbol, color, note) {
-    return { file, ...point(x, y), label, target, layer, symbol, color, note }
+  function pin(x, y, label, target, layer, symbol, color, placeId, note) {
+    return { file, ...point(x, y), label, target, layer, symbol, color, placeId, note }
   }
   function route(id, label, color, note, points) {
     return { file, id, label, color, note, layer: 'Szlaki', points: points.map(([x, y]) => point(x, y)) }
@@ -20,19 +20,19 @@ export function exampleAtlas(folder) {
   return {
     images: [{ file, caption: 'Graufeld i okolice · zima 2512 KI' }],
     markers: [
-      pin(553, 488, 'Rynek w Graufeld', 'miasto', 'Miejsca', 'town', '#79412d',
+      pin(553, 488, 'Rynek w Graufeld', 'miasto', 'Miejsca', 'town', '#79412d', 'graufeld',
         'Przy studni przekupki pokazują, na której łodzi widziały ostatni worek mąki.'),
-      pin(798, 411, 'Wieża przy brodzie', 'wieza', 'Miejsca', 'fort', '#79412d',
+      pin(798, 411, 'Wieża przy brodzie', 'wieza', 'Miejsca', 'fort', '#79412d', 'wieza',
         'Od strony rzeki można dosięgnąć żelaznej kraty z pokładu promu.'),
-      pin(1348, 308, 'Czarny Młyn', 'mlyn', 'Miejsca', 'town', '#79412d',
+      pin(1348, 308, 'Czarny Młyn', 'mlyn', 'Miejsca', 'town', '#79412d', 'mlyn',
         'Z mostku nad strumieniem widać, że koło obraca się pod prąd.'),
-      pin(302, 492, 'Zachodnia brama', 'lotte', 'Miejsca', 'portal', '#79412d',
+      pin(302, 492, 'Zachodnia brama', 'lotte', 'Miejsca', 'portal', '#79412d', 'brama',
         'Lotte Voss tutaj sprawdza listy przewozowe.'),
-      pin(215, 307, 'Sześć pustych grobów', 'dlug', 'Tropy MG', 'clue', '#305455',
+      pin(215, 307, 'Sześć pustych grobów', 'dlug', 'Tropy MG', 'clue', '#305455', 'cmentarz',
         'Otto Weiss pożyczył pieniądze na wykopanie grobów. Na wekslu jest znak Kompanii Solnej.'),
-      pin(878, 559, 'Pod cienkim lodem', 'trumny', 'Tropy MG', 'danger', '#8e2834',
+      pin(878, 559, 'Pod cienkim lodem', 'trumny', 'Tropy MG', 'danger', '#8e2834', 'zakole',
         'Czwarty dzwon ciągnie w dół sześć kamiennych trumien.'),
-      pin(1030, 789, 'Barka w trzcinach', 'barka', 'Tropy MG', 'secret', '#305455',
+      pin(1030, 789, 'Barka w trzcinach', 'barka', 'Tropy MG', 'secret', '#305455', 'zakole',
         'Propozycja sceny o zmierzchu. Klucz ukryty w wiadrze smoły.')
     ],
     mapRoutes: [

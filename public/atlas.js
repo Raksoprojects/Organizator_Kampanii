@@ -4,6 +4,7 @@ import {fold} from './links.js'
 import {editFeature,editScale} from './atlas-forms.js'
 import {atlasCamera} from './atlas-camera.js'
 import {groupPins} from './atlas-clusters.js'
+import {openPlaces} from './places.js'
 import {saveAtlas} from './atlas-save.js'
 import {routeDistance,validMapPoint,validRegion} from './atlas-model.js'
 import {glyph,color,lengthText,areaText,line,region,pin,legendRow,place} from './atlas-drawing.js'
@@ -40,6 +41,7 @@ function markup(entry,images,inline){
       ${images.length>1?`<select aria-label="Plansza" data-board>${images.map((p,i)=>`<option value="${i}">${i+1} · ${esc(p.caption||'Plansza '+(i+1))}</option>`).join('')}</select>`:''}
       <button data-add aria-label="Dodaj pinezkę" aria-pressed="false">${icon('map-pin-plus')}Pinezka</button>
       ${button('party','users','Drużyna')}${button('route','route','Trasa')}${button('region','pentagon','Obszar')}${button('measure','ruler','Pomiar')}${button('scale','scaling','Skala')}${button('travel','footprints','Podróż')}
+      ${button('places','book-open-text','Kompendium')}
       <div>${button('labels','tags','Etykiety',true)}${button('expand','maximize','Pełny ekran',true)}</div>
     </div>
     <div class="atlas-inherit" hidden>Oglądasz mapę wspólnego świata. Zapis utworzy osobną wersję dla tej kampanii.</div>
@@ -91,7 +93,7 @@ export function atlas(entry,ctx,host,anchor=''){
   const status=get('[role=status]'),actions=get('.atlas-actions'),selection=get('.atlas-selected')
   const hide=new Set()
   let current=entry,selected=anchor,mode='',points=[],relocating,redrawing,labels=false,busy=false
-  let vertex=-1,history=[]
+  let vertex=-1,history=[],newPlace
   const feature=key=>key?current[collection(key)]?.[Number(key.slice(1))]:null
   const target=f=>f?.target&&ctx.index?.byId.get(f.target)
   const submap=f=>{
@@ -117,6 +119,19 @@ export function atlas(entry,ctx,host,anchor=''){
     .filter(x=>x.item.file===image.file)
   const layers=()=>[...new Set(list().map(x=>x.item.layer||''))]
   const party=()=>list().find(x=>x.item.symbol==='party')
+  let preview
+  function showBrief(placeId,host){
+    if(!ctx.api)return
+    if(preview?.id!==placeId)preview={id:placeId,read:ctx.api('/api/places?brief=1&id='+encodeURIComponent(placeId))}
+    preview.read.then(info=>{
+      if(!host.isConnected||!info?.name)return
+      const title=[info.name,info.type,info.parent].filter(Boolean).join(' · ')
+      const source=[info.source,info.page&&'s. '+info.page].filter(Boolean).join(' · ')
+      let summary=clean(info.summary||'')
+      if(summary.length>185)summary=summary.slice(0,185).replace(/\s+\S*$/,'')+'…'
+      host.innerHTML=`<strong>${esc(title)}</strong>${summary?`<p>${esc(summary)}</p>`:''}<small>${esc(source)}${source?' · ':''}Materiały MG · ${esc(info.count)}</small>`
+    }).catch(()=>{if(host.isConnected)host.textContent='Kompendium chwilowo niedostępne.';if(preview?.id===placeId)preview=null})
+  }
   const atPoint=p=>list().find(({item})=>visible(item)&&item.x===p.x&&item.y===p.y&&!['hero','party'].includes(item.symbol))?.item
   function journey(pts){
     if(!pts?.length)return planTravel(ctx)
@@ -204,13 +219,17 @@ export function atlas(entry,ctx,host,anchor=''){
         <small>${esc([pathName(f),layersName(f),here,f.points&&(measure(f)||'Brak skali'),linked?.title||(f.target?'Karta niedostępna':''),local?.title||(f.mapTarget?'Mapa niedostępna':'')].filter(Boolean).join(' · '))}</small></div>
         ${button('unselect','x','Zamknij szczegóły',true)}</div>
         ${description&&description!==f.note?`<p>${esc(description)}</p>`:''}
-        ${f.note?`<p>${esc(f.note)}</p>`:''}<footer>
+        ${f.note?`<p>${esc(f.note)}</p>`:''}${f.placeId?'<section class="atlas-place-brief"></section>':''}<footer>
+        ${f.placeId?button('read-place','book-open-text','Kompendium miejsca'):''}
         ${linked?button('preview','eye','Podgląd')+button('open',linked.kind==='mapa'?'map':'arrow-up-right',linked.kind==='mapa'?'Otwórz mapę':'Otwórz kartę'):''}
         ${local&&local.id!==linked?.id?button('local','map',linked?.kind==='mapa'?'Druga mapa':'Otwórz mapę'):''}
         ${f.points&&f.kind!=='region'?button('journey','footprints','Oblicz podróż'):''}
         ${isPath(f)&&f.stage!=='travelled'?button('arrive','flag','Zakończ podróż'):''}
         ${!f.points&&f.symbol!=='party'?button('here','users','Drużyna tutaj'):''}
-        ${button('edit','pencil','Edytuj')}${f.kind==='region'?button('redraw','pentagon','Zmień granice'):f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}</footer>`
+        ${button('edit','pencil','Edytuj')}${f.kind==='region'?button('redraw','pentagon','Zmień granice'):f.points?button('redraw','route','Zmień przebieg'):button('move','move','Przenieś')}
+        ${!f.points&&!['hero','party'].includes(f.symbol)?button('link-place','link-2',f.placeId?'Zmień miejsce':'Połącz z kompendium'):''}
+        ${f.placeId?button('unlink-place','unlink','Odłącz'):''}</footer>`
+      if(f.placeId)showBrief(f.placeId,get('.atlas-place-brief'))
     }else selection.innerHTML=''
     legend()
     draft()
@@ -221,7 +240,7 @@ export function atlas(entry,ctx,host,anchor=''){
     const polygon=mode==='region'
     const shape=polygon&&points.length>=3
     const len=polygon?area(points):length(points)
-    const info={pin:'Wskaż miejsce na mapie.',move:'Wskaż nowe położenie pinezki.',party:'Wskaż miejsce drużyny. Możesz kliknąć pinezkę lokacji.',
+    const info={pin:newPlace?'Wskaż na mapie miejsce „'+newPlace.name+'”.':'Wskaż miejsce na mapie.',move:'Wskaż nowe położenie pinezki.',party:'Wskaż miejsce drużyny. Możesz kliknąć pinezkę lokacji.',
       route:'Klikaj kolejne punkty trasy. Możesz wskazać istniejącą pinezkę.',
       region:vertex>=0?'Wskaż nowe miejsce punktu '+(vertex+1)+' lub usuń go.':shape?
         'Wybierz numer, aby przesunąć punkt. Kliknij + na granicy, aby wstawić nowy.':'Zaznacz co najmniej trzy punkty obszaru.',
@@ -251,6 +270,7 @@ export function atlas(entry,ctx,host,anchor=''){
     drawIcons(actions)
   }
   function reset(){
+    newPlace=undefined
     points=[]
     vertex=-1
     history=[]
@@ -269,6 +289,7 @@ export function atlas(entry,ctx,host,anchor=''){
     guard(()=>{
       reset()
       mode=next
+      if(next==='pin')newPlace=key
       if(next==='move')relocating=key
       if((next==='route'||next==='region')&&key){
         redrawing=key
@@ -393,8 +414,9 @@ export function atlas(entry,ctx,host,anchor=''){
       return change({...p,file:image.file,label:'Drużyna',layer:'Bohaterowie',symbol:'party',color:'#235943'})
     }
     if(mode==='pin'){
+      const place=newPlace
       cancel()
-      return change({...p,file:image.file})
+      return change({...p,file:image.file,...(place?{placeId:place.id,label:place.name,layer:'Kompendium',symbol:'pin',color:'#235961'}:{})})
     }
     if(mode==='move'){
       const markers=[...current.markers],i=Number(relocating.slice(1))
@@ -447,6 +469,41 @@ export function atlas(entry,ctx,host,anchor=''){
     if(!host)d.close()
     ctx.go(dest,id)
   }
+  function showPlaces(at,f){
+    const key=selected
+    const link=at==='link-place'
+    const setPlace=async p=>{
+      const markers=[...current.markers],i=Number(key.slice(1))
+      if(markers[i]!==f)throw Error('Pinezka się zmieniła. Otwórz ją ponownie.')
+      markers[i]={...f}
+      if(p)markers[i].placeId=p.id
+      else delete markers[i].placeId
+      await commit({markers})
+    }
+    if(at==='unlink-place')return confirmAction('Odłączyć miejsce?', 'Pinezka i jej notatka pozostaną na mapie.','Odłącz',()=>setPlace(null))
+    guard(()=>{
+      if(mode)cancel()
+      openPlaces(ctx,{map:current,file:image.file,id:at==='places'?undefined:f?.placeId,
+        query:link&&!f.placeId?f.label:'',
+        attach:link?setPlace:null, mark:link?null:p=>begin('pin',p),card:id=>go('entry',id),
+        jump:(map,i)=>{
+          if(current.id!==map.id){
+            if(!host)d.close()
+            return ctx.atlas(map,i)
+          }
+          const item=current.markers[i]
+          if(item.file!==image.file){
+            image=images.find(sheet=>sheet.file===item.file)
+            selected='m'+i
+            hide.clear()
+            load()
+          }
+          hide.delete(item.layer||'')
+          search.value=''
+          select('m'+i,true)
+        }})
+    })
+  }
   async function click(e){
     if(busy)return
     const action=e.target.closest('button,[data-feature]')
@@ -488,6 +545,7 @@ export function atlas(entry,ctx,host,anchor=''){
     if(modify)return guard(()=>{cancel();change(feature(modify),modify)})
     const selectedItem=feature(selected),linked=target(selectedItem)
     switch(at){
+      case 'places':case 'read-place':case 'link-place':case 'unlink-place':return showPlaces(at,selectedItem)
       case 'route':case 'region':case 'scale':return begin(at)
       case 'measure':return begin('measure')
       case 'travel':return journey(points.length>=2&&['route','measure'].includes(mode)?points:null)

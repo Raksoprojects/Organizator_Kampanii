@@ -24,7 +24,9 @@
 .journey-duration strong{font-size:18px}
 @media(max-width:850px){
   .atlas-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-  .atlas-bar>div{width:100%;justify-content:space-evenly;grid-column:auto}
+  .atlas-bar>div{width:100%;justify-content:space-evenly;grid-column:span 2}
+  .atlas-bar [data-at=places]{grid-column:span 2;flex-direction:row;gap:6px}
+  .atlas-bar [data-at=travel]{grid-column:span 2;flex-direction:row;gap:6px}
   .atlas-bar>div button{flex:1}
   .atlas-bar select{grid-column:1/-1;width:100%;max-width:none}
   .atlas-bar button,.atlas-bar>div button{height:45px;padding:4px 1px;font-size:11px;gap:1px;flex-direction:column}

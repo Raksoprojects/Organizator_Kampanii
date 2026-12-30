@@ -1,5 +1,6 @@
 import { byTitle, dialog, esc, icon } from './common.js'
 import { fold } from './links.js'
+import { openPlaces } from './places.js'
 
 function paint(root) {
   window.lucide.createIcons({ root })
@@ -164,7 +165,8 @@ export function showAtlasCatalog(el, ctx) {
   const byId = new Map(maps.map(m => [m.entry.id, m]))
   el.innerHTML = `<section class="atlas-catalog">
     <header class="view-head"><div><div class="eyebrow">${icon('lock-keyhole')} Tylko MG · ${esc(ctx.title)}</div><h1>Atlas</h1></div>
-      ${maps.length ? `<button class="primary" data-create>${icon('plus')} Nowa mapa</button>` : ''}
+      <div class="row"><button data-places>${icon('book-open-text')} Kompendium</button>
+      ${maps.length ? `<button class="primary" data-create>${icon('plus')} Nowa mapa</button>` : ''}</div>
     </header>
     ${maps.length ? `<div class="ac-filter"><label>${icon('search')}<input type="search" aria-label="Szukaj w atlasie" placeholder="Mapa, pinezka, trasa, obszar lub karta…"></label>
       <small role="status"></small></div><div class="ac-results">${maps.map(tile).join('')}</div>
@@ -211,6 +213,7 @@ export function showAtlasCatalog(el, ctx) {
   root.onclick = ev => {
     const b = ev.target.closest('button')
     if (!b) return
+    if(b.hasAttribute('data-places'))return openPlaces(ctx)
     const { create, clear, more, path, marker, open } = b.dataset
     if (create !== undefined) return newMap(ctx, create === 'grid')
     if (clear !== undefined) { input.value = ''; draw(); input.focus(); return }

@@ -44,6 +44,19 @@ test('import indeksu deduplikuje miejsca i ogranicza zakres danych',()=>{
   assert.doesNotMatch(JSON.stringify(result),/POZA INDEKSEM/)
 })
 
+test('podgląd pinezki pomija sekrety, scenariusze i wzmianki o innych miejscach',()=>{
+  const data=extractPlaces(fixture())
+  const brief=id=>placeReader(data)(new URLSearchParams({id,brief:'1'}))
+  assert.deepEqual(brief('las-1'),{name:'Dębowy Las',type:'las',parent:'Dolina',count:3,
+    summary:'Ławka przy rozwidleniu.',source:'Drogi',page:21})
+  assert.equal(brief('dolina').summary,undefined)
+  data.topics.at(-1).spoiler=true
+  assert.equal(brief('las-1').summary,undefined)
+  data.topics.at(-1).spoiler=false
+  data.sources.find(s=>s.id==='spis').scenario=true
+  assert.equal(brief('las-1').summary,undefined)
+})
+
 test('import odrzuca zduplikowane klucze, cykl w hierarchii i zerwane odnośniki',()=>{
   for(const damage of [
     d=>d.places.push(d.places[0]),
