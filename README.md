@@ -223,6 +223,32 @@ Jak daleko jest z rynku do wieży? Uruchom `Demo.cmd` i otwórz na komputerze [m
   <img src="docs/screenshots/atlas-mobilny.jpg" width="300" alt="Widok telefonu z minimapą, opisem wieży i przyciskiem Drużyna tutaj">
 </p>
 
+### Kompendium miejsc
+
+Włącz `Demo.cmd` i otwórz [mapę Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld). Wybierz **Rynek w Graufeld → Kompendium miejsca**. Otworzy się opis miasteczka z odsyłaczami do karty kampanii, dzielnic i materiałów źródłowych. Wybierz **Pokaż na planszy**, żeby wrócić prosto do pinezki.
+
+![Kompendium Graufeld z listą miejsc, źródłami, filtrami i przejściem do mapy](docs/screenshots/kompendium.jpg)
+
+- **Atlas → Kompendium** otwiera spis. Wyszukuj po nazwie, aliasie, typie miejsca lub nazwie nadrzędnej krainy. **Tylko na tej planszy** ogranicza spis do bieżącej mapy. Na dużych mapach legenda pokazuje po 40 pozycji, a wyszukiwarka od razu obejmuje wszystkie.
+- **Pokaż okolicę** prowadzi do najbliższego miejsca nadrzędnego oznaczonego na mapie. Na przykład z opisu budynku bez własnej pinezki możesz przejść do miasta. Z jednej karty miejsca możesz też przełączać się między mapami, na których je oznaczono.
+- **Umieść na mapie** pozwala wskazać punkt na otwartej planszy, dopisać notatkę i zapisać pinezkę. Jeśli punkt już istnieje, wybierz go i kliknij **Połącz z kompendium**. **Odłącz** usuwa samo powiązanie. Notatka, karta kampanii i mapa szczegółowa zostają.
+- Druga wyszukiwarka przegląda materiały wybranego miejsca. Filtry pozwalają znaleźć m.in. postacie, organizacje i przygody. Wpisy podają źródło i dostępne numery stron. Materiały oznaczone jako sekrety i scenariusze są domyślnie zwinięte. Tylko MG ma dostęp do kompendium. Powiązanie ze źródłem nie dopisuje wydarzeń do historii kampanii.
+
+Na telefonie **Spis miejsc** przełącza między kartą a wyszukiwarką. Komputer i telefon korzystają z tego samego indeksu.
+
+<p align="center">
+  <img src="docs/screenshots/kompendium-telefon.jpg" width="300" alt="Karta Graufeld na telefonie z przejściem do mapy i spisu miejsc">
+</p>
+
+**Własne kompendium.** W folderze Kronik uruchom w PowerShell najpierw podgląd, a po sprawdzeniu liczby miejsc i tekstów drugie polecenie. W razie potrzeby zmień ścieżkę do pliku `index.json` z Kompendium zasad WFRP.
+
+```powershell
+node scripts/import-places.mjs "..\Kompedium_zasad_WFRP\public\data\index.json"
+node scripts/import-places.mjs "..\Kompedium_zasad_WFRP\public\data\index.json" --apply
+```
+
+Importer czyta plik źródłowy i aktualizuje lokalny `data/places.json`. Otwórz ponownie kompendium, żeby zobaczyć zmiany. Indeks zawiera nazwy, hierarchię i materiały, ale nie współrzędne na ilustracjach. Punkty zapisujesz na konkretnych mapach. Do wypróbowania funkcji w demo wystarczy wbudowany spis fikcyjnych miejsc.
+
 ### Od planu do przebytej trasy
 
 W świeżo uruchomionym [demo Graufeld](http://127.0.0.1:4312/#graufeld/atlas/mapa-graufeld) wpisz „nocny” w polu **Szukaj na planszy** i kliknij **Nocny kurs do zakola**. Zobaczysz trasę, dystans, notatkę MG i opis powiązanego wydarzenia. **Podgląd** otwiera tę kartę bez opuszczania mapy.
@@ -342,11 +368,11 @@ Ponowne uruchomienie dodaje nowe ścieżki. Dopisz `--refresh` po ścieżce, aby
 
 ## Kopie i odtwarzanie
 
-Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` oraz, jeśli istnieją, tabelę `travel.json` i katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
+Polecenie `npm.cmd run backup` tworzy podkatalog w `data/backups` zawierający spójną kopię SQLite, katalog `files` oraz, jeśli istnieją, tabelę `travel.json`, indeks miejsc `places.json` i katalog `ustalenia` z historią dokumentów MG. Kopia zawiera prywatne materiały i konta. Chroń ją tak samo jak bazę. Kopia na tym samym dysku nie zabezpiecza przed awarią dysku.
 
 **Kopia map HD.** Uruchom `npm.cmd run backup -- --hd`, aby zachować także katalog `tiles`. Przy odtwarzaniu przenieś go obok `files`. Zwykła kopia zachowuje obraz poglądowy i wszystkie oznaczenia. Jeśli potrzebujesz ponownie wygenerować szczegóły, użyj tego samego pliku źródłowego i wersji biblioteki opisanej w [instrukcji map HD](#mapy-hd). Katalog `assets` z oryginałami wymaga oddzielnej kopii.
 
-Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia` i `travel.json`, jeśli są w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
+Aby odtworzyć bazę, zatrzymaj program, zachowaj bieżący katalog `data` pod inną nazwą i w nowym katalogu `data` umieść z wybranej kopii plik `kroniki.sqlite`, cały katalog `files` oraz `ustalenia`, `travel.json` i `places.json`, jeśli są w kopii. Serwer utworzy nowy certyfikat przy uruchomieniu. Na telefonie ponownie sprawdź odcisk SHA-256. Przywrócony zostanie stan kont i dostępów z dnia wykonania kopii.
 
 ## Testy
 
