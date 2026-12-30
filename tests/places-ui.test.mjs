@@ -102,6 +102,18 @@ test('spis miejsc prowadzi od regionu do latarni, pozwala cofnąć wybór i prze
   assert.equal(find('dialog'), null)
 })
 
+test('miejsce bez pinezki otwiera okolicę bez przypisywania współrzędnych miasta do budynku', async t => {
+  const { ctx, click, find, entry } = setup(t)
+  let jump
+  openPlaces(ctx,{id:'latarnia',jump:(m,i)=>{jump=[m.id,i]}})
+  await setImmediate()
+  assert.equal(find('[data-jump]'),null)
+  assert.match(find('[data-area]').textContent,/Pokaż okolicę · Stara Przystań/)
+  click('[data-area]')
+  assert.deepEqual(jump,['m',2])
+  assert.deepEqual(entry().markers,map.markers)
+})
+
 test('zmiana wyszukiwania nie pozwala połączyć pinezki z poprzednim wynikiem', async t => {
   const { ctx, find, click } = setup(t)
   let linked
@@ -188,6 +200,25 @@ test('filtr planszy nie pokazuje miejsc z innej ilustracji, lecz spis może do n
   click('[data-jump]')
   assert.equal(find('[data-board]').value, '1')
   assert.match(find('.atlas-selected').textContent, /Stara Przystań/)
+})
+
+test('długa legenda wczytuje się partiami i przeszukuje także niewyświetlone miejsca', t => {
+  const { start, find, click, entry } = setup(t)
+  for(let i=0;i<93;i++)entry().markers.push({file:coast,x:.43,y:.52,label:'Karczma '+i})
+  start()
+  assert.equal(document.querySelectorAll('[data-find]').length,40)
+  click('[data-at=more]')
+  assert.equal(document.querySelectorAll('[data-find]').length,80)
+  const row=find('[data-find=m71]')
+  click('[data-find=m71]')
+  assert.equal(find('[data-find=m71]'),row)
+  assert.equal(row.getAttribute('aria-pressed'),'true')
+  const search=find('.atlas-side input')
+  search.value='karczma 92'
+  search.dispatchEvent(new window.Event('input'))
+  click('[data-find=m95]')
+  assert.equal(find('[data-at=more]'),null)
+  assert.match(find('.atlas-selected').textContent,/Karczma 92/)
 })
 
 test('wybranie miejsca ze spisu rozpoczyna szkic, a powiązanie zapisuje się po zatwierdzeniu pinezki', async t => {

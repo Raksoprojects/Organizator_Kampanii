@@ -84,6 +84,7 @@ dialog.atlas{width:min(1400px,97vw);max-height:97dvh}
 .atlas-selected [data-at=arrive]{background:#21453c;border-color:#467566;color:#e3f7de}
 .maplegend{overflow-y:auto;scrollbar-width:thin;min-height:110px}
 .maplegend>p{font-size:12px;padding:12px 2px}
+.atlas-more{display:flex;width:100%;margin:10px 0;color:var(--gold);font-size:12px}
 .atlas-item{gap:0;border-bottom:1px solid var(--edge);padding:3px 0}
 .atlas-item.selected{background:#e3b57112}
 .atlas-item button.bare{padding:7px 4px}

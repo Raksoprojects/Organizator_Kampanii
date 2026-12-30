@@ -103,11 +103,14 @@ export function atlas(entry,ctx,host,anchor=''){
   const inherited=()=>current.scope==='world'&&ctx.scope&&ctx.scope!=='world'
   let image=images.find(img=>img.file===feature(anchor)?.file)||images[0]
   const scale=()=>current.mapScales?.find(s=>s.file===image.file)
-  let hdSize,clusters=[]
-  const camera=atlasCamera(stage,()=>{render();if(selected)locate(selected)},(width,height)=>{
+  let hdSize,clusters=[],lastPins
+  const camera=atlasCamera(stage,()=>{
+    // Proporcje wczytanego obrazu wpływają na miary tras i powierzchni.
+    if(current.mapRoutes?.some(r=>r.file===image.file)||points.length)render()
+    if(selected)locate(selected)
+  },(width,height)=>{
     hdSize={width,height}
-    renderPins()
-    drawIcons(get('.mapdots'))
+    if(renderPins())drawIcons(get('.mapdots'))
   })
   const drawIcons=root=>window.lucide.createIcons({root})
   const length=pts=>lengthText(pts,camera.aspect(),scale())
@@ -155,13 +158,17 @@ export function atlas(entry,ctx,host,anchor=''){
   function renderPins(){
     const pins=list().filter(x=>visible(x.item)&&!x.item.points)
     clusters=groupPins(pins,hdSize?.width,hdSize?.height)
-    get('.mapdots').innerHTML=clusters.map((group,i)=>{
+    const html=clusters.map((group,i)=>{
       const {item,key}=group[0]
       if(group.length===1)return pin(item,key,selected,labels)
       const title=esc(group.map(r=>r.item.label).join(' · '))
       return `<button type="button" class="atlas-pin atlas-bundle" data-group="${i}" style="${place(item)}"
         title="${title}" aria-label="Wybierz miejsce · ${title}">${group.length}</button>`
     }).join('')
+    if(html===lastPins)return false
+    lastPins=html
+    get('.mapdots').innerHTML=html
+    return true
   }
   function choosePin(group){
     const box=dialog('Miejsca w okolicy',`<div class="stack">${group.map(({item},i)=>
@@ -174,15 +181,33 @@ export function atlas(entry,ctx,host,anchor=''){
       mark({x:item.x,y:item.y}).catch(err=>{status.textContent=err.message})
     }
   }
+  const pageSize=40
+  let legendLimit=pageSize,previousLegend
   function legend(){
     const query=fold(search.value.trim())
-    const matches=list().filter(({item})=>visible(item)&&fold([item.label,item.layer,item.note,pathName(item),target(item)?.title,submap(item)?.title].join(' ')).includes(query))
-    get('.maplegend').innerHTML=matches.map(row=>{
-      const f=row.item
+    const matches=list().filter(({item})=>visible(item)&&(!query||fold([item.label,item.layer,item.note,pathName(item),target(item)?.title,submap(item)?.title].join(' ')).includes(query)))
+    const box=get('.maplegend')
+    const rows=matches.slice(0,legendLimit)
+    const titles=rows.map(({item:f})=>{
       const type=isPath(f)?[pathName(f),measure(f)].filter(Boolean).join(' · '):f.points?measure(f)||'Obszar':categories[target(f)?.kind]?.[2]||'Pinezka'
-      return legendRow(row,selected,type+' · '+layersName(f))
-    }).join('')||`<p class="muted">${list().length?'Brak widocznych wyników.':'Dodaj pierwszą pinezkę lub wytycz trasę.'}</p>`
-    drawIcons(get('.maplegend'))
+      return type+' · '+layersName(f)
+    })
+    if(matches.length&&previousLegend?.total===matches.length&&rows.length===previousLegend.rows.length&&
+       rows.every(({item,key},i)=>previousLegend.rows[i].item===item&&previousLegend.rows[i].key===key&&previousLegend.titles[i]===titles[i])){
+      for(const b of box.querySelectorAll('[data-find]')){
+        const active=b.dataset.find===selected
+        if((b.getAttribute('aria-pressed')==='true')===active)continue
+        b.setAttribute('aria-pressed',String(active))
+        b.parentElement.classList.toggle('selected',active)
+      }
+      return
+    }
+    previousLegend={total:matches.length,rows,titles}
+    box.innerHTML=rows.map((row,i)=>legendRow(row,selected,titles[i])).join('')||
+      `<p class="muted">${list().length?'Brak widocznych wyników.':'Dodaj pierwszą pinezkę lub wytycz trasę.'}</p>`
+    if(matches.length>rows.length)box.insertAdjacentHTML('beforeend',
+      `<button data-at="more" class="atlas-more">Pokaż więcej · ${rows.length} z ${matches.length}</button>`)
+    drawIcons(box)
   }
   function render(){
     get('.atlas-inherit').hidden=!inherited()
@@ -442,6 +467,7 @@ export function atlas(entry,ctx,host,anchor=''){
   }
   function load(){
     hdSize=null
+    legendLimit=pageSize
     if(board)board.value=String(images.indexOf(image))
     camera.load(image,current.title)
     render()
@@ -454,7 +480,7 @@ export function atlas(entry,ctx,host,anchor=''){
     b.innerHTML=icon(on?'minimize':'maximize')
     drawIcons(b)
   }
-  search.oninput=legend
+  search.oninput=()=>{legendLimit=pageSize;legend()}
   pathFilter.onchange=render
   if(board)board.onchange=()=>{
     if(points.length){board.value=String(images.indexOf(image));return}
@@ -531,6 +557,7 @@ export function atlas(entry,ctx,host,anchor=''){
       return
     }
     const {at,zoom,feature:key,find,layer,modify,relocate}=action.dataset
+    if(at==='more'){legendLimit+=pageSize;return legend()}
     if(zoom!==undefined)return camera.zoom(Number(zoom))
     if(key)return select(key)
     if(layer!==undefined){

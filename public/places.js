@@ -104,6 +104,7 @@ export function openPlaces(ctx,{id,query='',map,file,mark,jump,attach,card,locat
     for(let parent=byId.get(p.parent);parent&&!chain.includes(parent);parent=byId.get(parent.parent))chain.unshift(parent)
     const children=rows.filter(row=>row.parent===p.id)
     const links=pins.get(p.id)||[]
+    const nearby=!links.length&&chain.findLast(parent=>pins.has(parent.id))
     const cards=[...new Set([...links.map(m=>m.pin.target),...(cardsByPlace.get(p.id)||[])].filter(Boolean))].map(k=>ctx.index?.byId.get(k))
       .filter(e=>e?.kind==='lokacja'&&!e.deleted)
     const pane=find('.pg-main')
@@ -115,6 +116,7 @@ export function openPlaces(ctx,{id,query='',map,file,mark,jump,attach,card,locat
         ${mark&&!here(p)?btn('data-mark-place class="primary"','Umieść na mapie','map-pin-plus'):''}</div>
       <div class="pg-chips">
         ${links.map(({entry,pin},i)=>btn('data-jump="'+i+'"',entry.id===map?.id&&pin.file===file?'Pokaż na planszy':entry.title,'map-pin')).join('')}
+        ${nearby?btn('data-area="'+esc(nearby.id)+'"','Pokaż okolicę · '+nearby.name,'map'):''}
         ${cards.map(c=>btn('data-card="'+esc(c.id)+'"','Karta · '+c.title,'book-open')).join('')}
       </div>
       ${children.length?`<details class="pg-children" ${children.length<=6?'open':''}><summary>Podległe miejsca · ${children.length}</summary>
@@ -147,8 +149,9 @@ export function openPlaces(ctx,{id,query='',map,file,mark,jump,attach,card,locat
       find('.pg-groups').scrollIntoView?.({block:'start'})
       return load()
     }
-    if(a.jump!==undefined){
-      const point=pins.get(current.id)[Number(a.jump)]
+    if(a.jump!==undefined||a.area){
+      const points=pins.get(a.area||current.id)
+      const point=a.area?(points.find(m=>m.entry.id===map?.id&&m.pin.file===file)||points[0]):points[Number(a.jump)]
       box.close()
       if(jump)return jump(point.entry,point.i)
       return ctx.atlas(point.entry,point.i)
