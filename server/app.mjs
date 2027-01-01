@@ -9,6 +9,7 @@ import { readTiles } from './tiles.mjs'
 import { placesApi } from './places.mjs'
 import { createScreens } from './screens.mjs'
 import { createBoards } from './boards.mjs'
+import { createCollections } from './collections.mjs'
 import { createCalendar } from './calendar.mjs'
 import { createRelations } from './relations.mjs'
 import { createDecisions } from './decisions.mjs'
@@ -45,6 +46,7 @@ export function application(db,folder,network=[],{decisions,travel,places}={}) {
   const store=createStore(db),auth=createAuth(db),attempts=new Map()
   const screens=createScreens(db,store)
   const boards=createBoards(db,store)
+  const collections=createCollections(db,store)
   const calendar=createCalendar(db,store)
   const relations=createRelations(db,store)
   decisions??=createDecisions(folder,store)
@@ -152,6 +154,7 @@ export function application(db,folder,network=[],{decisions,travel,places}={}) {
         case '/api/calendar':return json(calendar.read(scope))
         case '/api/relations':return json(relations.read(scope))
         case '/api/decisions':return json(decisions.read(scope))
+        case '/api/collections':return json(collections.read(scope))
         case '/api/network':return json(network)
         case '/api/players':return json(auth.players(user))
         case '/api/version':return json({version:store.version()})
@@ -184,6 +187,7 @@ export function application(db,folder,network=[],{decisions,travel,places}={}) {
         case '/api/calendar':return json(calendar.write(scope,data))
         case '/api/relations':return json(relations.write(scope,data))
         case '/api/decisions':return json(decisions.write(scope,data))
+        case '/api/collections':return json(collections.write(scope,data))
         case '/api/player':return json(auth.addPlayer(user,data.login,data.password))
         case '/api/reset':return json(auth.resetPassword(user,data.id,data.password))
         case '/api/remove':return json(auth.removePlayer(user,data.id))

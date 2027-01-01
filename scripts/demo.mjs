@@ -16,6 +16,8 @@ import {exampleBoard} from './example-board.mjs'
 import {exampleCalendar} from './example-calendar.mjs'
 import {exampleRelations} from './example-relations.mjs'
 import {examplePlaces} from './example-places.mjs'
+import {exampleCollections} from './example-collections.mjs'
+import {createCollections} from '../server/collections.mjs'
 
 export function createDemoServer(folder='.tmp/demo'){
   const db=new DatabaseSync(':memory:')
@@ -25,6 +27,7 @@ export function createDemoServer(folder='.tmp/demo'){
   const gm=auth.setup('Mistrz Gry',password)
   const active=auth.login(gm.login,password)
   store.importVault('graufeld','Dzwony nad Graufeld',exampleEntries(folder))
+  createCollections(db,store).write('graufeld',{rev:0,folders:exampleCollections()})
   const rels=createRelations(db,store)
   for(const edge of exampleRelations()){
     rels.write('graufeld',{rev:rels.read('graufeld').rev,op:'save',edge})
@@ -75,7 +78,7 @@ Jost jest bratem Elsy. Jego miejsce na promie pozostaje wolne. W księdze załog
       res.writeHead(403).end()
       return
     }
-    if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/boards','/api/calendar','/api/relations','/api/decisions','/api/screen','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
+    if(req.method!=='GET'&&!['/api/image','/api/campaign','/api/entry','/api/reorder','/api/transfer','/api/boards','/api/collections','/api/calendar','/api/relations','/api/decisions','/api/screen','/api/preview','/api/publish','/api/player','/api/remove','/api/reset','/api/revoke'].includes(req.url)){
       res.writeHead(403).end()
       return
     }
