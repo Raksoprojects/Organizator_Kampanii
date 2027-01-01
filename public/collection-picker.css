@@ -1,0 +1,29 @@
+dialog.co-picker{width:min(670px,95vw);padding:20px;overflow-wrap:anywhere}
+.co-picker .dialoghead{margin-bottom:8px}
+.co-picker form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.co-picker .cp-target,.co-picker .cp-pages,.co-picker footer{display:flex;align-items:center;gap:8px}
+.co-picker .cp-target{color:var(--gold);font-size:13px;margin-bottom:4px}
+.co-picker .cp-tools{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,36%)}
+.co-picker .cp-pages small{margin-right:auto;font-variant-numeric:tabular-nums}
+.co-picker .cp-pages button{padding:7px}
+.co-picker .cp-results{max-height:min(350px,38dvh);overflow-y:auto;overscroll-behavior:contain;background:#121b22;border:1px solid var(--edge);border-radius:10px}
+.co-picker .cp-results label{display:flex;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;line-height:1.4}
+.co-picker .cp-results label+label{border-top:1px solid var(--edge)}
+.co-picker .cp-results label:hover{background:#ffffff08}
+.co-picker .cp-results label:has(:checked){background:#423426;color:#ffdda7}
+.co-picker .cp-results input{accent-color:var(--gold);height:18px;width:18px;flex:none;margin:0}
+.co-picker .cp-results small{display:block;font-weight:400;margin-top:3px}
+.co-picker .cp-results svg{color:var(--gold)}
+.co-picker .cp-results p{padding:14px}
+.co-picker .cp-chosen{display:flex;flex-wrap:wrap;gap:6px;max-height:14dvh;overflow-y:auto;padding:3px}
+.co-picker .cp-chosen button{border-radius:16px;padding:6px 10px;color:#b1e6d7;background:#1a3838;border-color:#396160;font-size:12px}
+.co-picker .cp-chosen svg{width:14px;height:14px}
+.co-picker footer{justify-content:flex-end}
+@media(max-width:540px){
+  dialog.co-picker{padding:14px;max-height:96dvh}
+  .co-picker .cp-tools{grid-template-columns:minmax(0,1fr)}
+  .co-picker .cp-tools input,.co-picker .cp-tools select{font-size:16px}
+  .co-picker .cp-pages button{padding:10px}
+  .co-picker .cp-results{max-height:35dvh}
+  .co-picker footer button{padding:11px 9px}
+}

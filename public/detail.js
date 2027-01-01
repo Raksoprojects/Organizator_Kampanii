@@ -1,6 +1,7 @@
 import { categories, dialog, excerpt, clean } from './common.js'
 import { fold } from './links.js'
 import { openPlaces } from './places.js'
+import { assignCollections } from './collection-links.js'
 import { evidence, evidenceLabel, sessionLinks } from './evidence.js'
 import { approximate, chapterName, chapterOf, confirmed, isOpen, timelineGroup } from './dates.js'
 import { parseDates } from './calendar-ki.js'
@@ -611,6 +612,7 @@ export function showEntry(el, e, ctx) {
       ${timelineGroup(e)==='plany' ? button('screen','panels-top-left','Prowadź sesję') : ''}
       ${scope!=='world'&&timelineGroup(e)!=='plany'&&isMaterial(e) ? button('attach','panels-top-left','Na ekran MG') : ''}
       ${button('board', 'layout-dashboard', 'Na tablicę')}
+      ${button('collections', 'folder-tree', 'Kategorie karty')}
       ${e.kind === 'mapa' && images.length ? button('atlas', 'map-pinned', 'Otwórz mapę') : ''}
       ${e.kind === 'lokacja' ? button('places', 'book-open-text', 'Kompendium miejsc') : ''}
       ${button('pin', e.pinned ? 'pin-off' : 'pin', e.pinned ? 'Odepnij' : 'Przypnij')}
@@ -710,6 +712,7 @@ export function showEntry(el, e, ctx) {
       case 'graph': return ctx.go('graph', e.id)
       case 'atlas': return ctx.atlas(e)
       case 'places': return openPlaces(ctx,{location:e})
+      case 'collections': return assignCollections(ctx,e)
       case 'edit': return ctx.edit(e)
       case 'timeline': return ctx.go('timeline',e.id)
       case 'calendar': return ctx.go('calendar', String(range.start))

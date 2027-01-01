@@ -8,7 +8,7 @@ function check(valid,message='Sprawdź dane spisu treści.'){
 const key=value=>typeof value==='string'&&value.length<=512&&value.trim()&&!value.includes('\0')
 const folderId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(value)
 
-function validate(folders,previous,store,scope){
+function validate(folders,previous,entries,scope){
   check(Array.isArray(folders)&&folders.length<=500,'Spis może zawierać do 500 kategorii.')
   const tree=new Map()
   const prior=new Map(previous.map(f=>[f.id,new Set(f.entries)]))
@@ -37,7 +37,13 @@ function validate(folders,previous,store,scope){
     }
   }
   if(added.size){
-    for(const entry of store.read(scope))if(!entry.deleted)added.delete(entry.id)
+    // Najpierw wspólne karty, potem wersje kampanii. Nie wczytuj treści całej biblioteki.
+    const active=new Set()
+    for(const row of entries.iterate(scope)){
+      if(row.deleted)active.delete(row.id)
+      else active.add(row.id)
+    }
+    for(const id of active)added.delete(id)
     check(!added.size,'Wybrana karta jest niedostępna. Sprawdź kampanię i kosz.')
   }
   return [...tree.values()]
@@ -48,6 +54,7 @@ export function createCollections(db,store){
     scope TEXT PRIMARY KEY, rev INTEGER NOT NULL, folders TEXT NOT NULL
   ) STRICT`)
   const get=db.prepare('SELECT rev,folders FROM collections WHERE scope=?')
+  const entries=db.prepare("SELECT id,deleted FROM entries WHERE scope='world' OR scope=? ORDER BY scope='world' DESC")
   const put=db.prepare(`INSERT INTO collections(scope,rev,folders) VALUES(?,?,?)
     ON CONFLICT(scope) DO UPDATE SET rev=excluded.rev,folders=excluded.folders`)
   function read(scope){
@@ -62,7 +69,7 @@ export function createCollections(db,store){
     try{
       const current=read(scope)
       if(current.rev!==data.rev)fail(409,'Spis treści zmienił się na innym urządzeniu. Wczytaj nowszą wersję.')
-      const folders=validate(data.folders,current.folders,store,scope)
+      const folders=validate(data.folders,current.folders,entries,scope)
       const rev=current.rev+1
       put.run(scope,rev,JSON.stringify(folders))
       db.exec('COMMIT')

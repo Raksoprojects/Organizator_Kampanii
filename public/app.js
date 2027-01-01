@@ -17,6 +17,7 @@ import {showBoards} from './boards.js'
 import {showCalendar} from './calendar.js'
 import {showRelations} from './relations.js'
 import {showDecisions} from './decisions.js'
+import {showCollections} from './collections.js'
 
 const app=document.querySelector('#app')
 let user,campaigns=[],scope,entries=[],trash=[],index,bodies,version,loading=0
@@ -38,6 +39,7 @@ const nav=[
   ['boards','waypoints','Tablice fabuły'],
   ['decisions','notebook-tabs','Ustalenia MG'],
   ['library','library','Biblioteka'],
+  ['collections','list-tree','Spis treści'],
   ['pins','pin','Przypięte'],
   ['evidence','book-check','Przegląd MG'],
   ['review','link-2-off','Brakujące linki'],
@@ -164,6 +166,11 @@ function context(){
       if(!active()||view!=='relations'||id===key)return
       id=key
       history.replaceState(history.state,'','#'+route('relations',id))
+    },
+    collectionRoute:key=>{
+      if(!active()||view!=='collections'||id===key)return
+      id=key
+      history.replaceState(history.state,'','#'+route('collections',id))
     },
     screenSaved:async(dest,key)=>{
       if(active()&&await load(scope)&&active())go(dest,key,true)
@@ -347,6 +354,7 @@ function draw(){
   else if(view==='calendar')screen=showCalendar(el,ctx,id)
   else if(view==='relations')screen=showRelations(el,ctx,id)
   else if(view==='decisions')screen=showDecisions(el,ctx)
+  else if(view==='collections')screen=showCollections(el,ctx,id)
   else if(view==='entry')screen=showEntry(el,index.byId.get(id),ctx)
   else if(view==='players')showPlayers(el,ctx).catch(notice)
   else if(view==='timeline'){

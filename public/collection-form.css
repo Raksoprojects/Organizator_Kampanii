@@ -1,0 +1,16 @@
+.collection-form fieldset{margin:0;border:0;padding:0;min-width:0}
+.collection-form legend{padding:0 0 6px;font-size:13px;font-weight:520;color:#dedcd6}
+.collection-form select{width:100%;text-overflow:ellipsis}
+.collection-form .row.end{margin-top:0;flex-wrap:wrap}
+.collection-form .error{overflow-wrap:anywhere}
+.collection-icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.collection-icons label{position:relative;cursor:pointer}
+.collection-icons input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+.collection-icons span{display:grid;place-items:center;min-height:44px;background:#141e26;color:#b1bfcb;border:1px solid var(--edge);border-radius:8px}
+.collection-icons label:hover span{border-color:#788999}
+.collection-icons input:checked+span{background:#463627;border-color:#bc8a50;color:var(--gold)}
+.collection-icons input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:390px){
+  .collection-icons{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .collection-form .row.end button{flex:auto;min-height:44px}
+}

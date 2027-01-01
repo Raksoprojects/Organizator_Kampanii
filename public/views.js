@@ -112,7 +112,7 @@ export function catalogue(el,ctx,view,id) {
   const kinds=Object.keys(cats).filter(k=>items.some(e=>e.kind===k))
   const statusOf=e=>e.status?.trim()||''
   const statuses=[...new Set(items.map(statusOf).filter(s=>s.length<32))].sort()
-  el.innerHTML=`<div class="view-head"><h1>${title}</h1>${kind?`<button class="primary" data-new="${esc(kind)}">${icon('plus')} Dodaj wpis</button>`:''}</div>
+  el.innerHTML=`<div class="view-head"><h1>${title}</h1>${view==='library'?`<button data-view="collections">${icon('list-tree')} Spis treści</button>`:''}${kind?`<button class="primary" data-new="${esc(kind)}">${icon('plus')} Dodaj wpis</button>`:''}</div>
    <div class="filters"><input type="search" placeholder="Filtruj wpisy…" aria-label="Filtruj wpisy">
    ${many?`<select aria-label="Rodzaj"><option value="">Wszystkie rodzaje</option>${kinds.map(k=>`<option value="${k}">${cats[k][0]} (${pick(items,k).length})</option>`).join('')}</select>`:''}
    <select aria-label="Status" class="statuses"><option value="">Każdy status</option>${statuses.map(s=>`<option>${esc(s||'Bez statusu')}</option>`).join('')}</select></div>
